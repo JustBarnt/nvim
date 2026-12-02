@@ -37,11 +37,18 @@ https://claude.ai/artifact/7qftLHYET4nCY8D8Y1hnh9. Read it before starting a ste
 Run all of these before saying a change works, and report which ones passed:
 
 ```pwsh
-stylua --check .
-nvim --headless "+qa"   # any output on stderr or a non-zero exit is a failure
+pwsh scripts/check.ps1
 ```
 
-- Tests: mini.test, added in step 1. The run command goes here once it exists.
+It runs `stylua --check .`, a headless start in the terminal and as VSNeo (`g:vsneo` set; any output is a
+failure), then the tests. Tests alone, from the repo root:
+
+```pwsh
+nvim --headless --noplugin -u tests/minit.lua -c "lua MiniTest.run()"
+```
+
+- Tests use mini.test with a child Neovim per case (`tests/test_*.lua`, helpers in `tests/helpers.lua`). Test data
+  lives in the git-ignored `.tests/` folder, never in the real data folders.
 - VSNeo behavior can't be tested here. Say so, and list what Brent should check in Visual
   Studio (`:VSNeoInfo`, `:messages`).
 

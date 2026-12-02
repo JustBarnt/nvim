@@ -36,6 +36,8 @@ Added as each rewrite step lands.
 
 ## Development
 ```pwsh
-stylua --check .
-nvim --headless "+qa"
+pwsh scripts/check.ps1
 ```
+
+Runs `stylua`, a headless start in the terminal and as VSNeo, and the mini.test suites in `tests/`. How the tests
+work and how to add one: [tests/README.md](tests/README.md).
