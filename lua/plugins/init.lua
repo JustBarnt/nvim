@@ -3,4 +3,5 @@ return {
   { import = "plugins.editing" },
   { import = "plugins.coding" },
   { import = "plugins.lsp" },
+  { import = "plugins.formatting" },
 }

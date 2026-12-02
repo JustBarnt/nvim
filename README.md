@@ -17,11 +17,12 @@ The config is being rewritten in steps. Sections are filled in as each step land
 - `fd`
 - A `C` compiler, `tar` and `curl`
 - `tree-sitter-cli` 0.26.1+, installed with a package manager, not npm
+- The Rust toolchain (`cargo`): blink.cmp's fuzzy matcher is built from source
 
 ### Optional
 - `lazygit`
 - `delta`
-- `nu` (Nushell)
+- `nu` (Nushell). Formatting Nushell files currently requires `topiary-cli` (`cargo install topiary-cli`)
 - [rex](https://www.superlogical.com/) or `wezterm`
 - Visual Studio with VSNeo
 

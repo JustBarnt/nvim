@@ -3,6 +3,7 @@
   "blink.cmp": { "branch": "main", "commit": "775f04214f163b3f8e0f0e464b5b437a363485e4" },
   "blink.lib": { "branch": "main", "commit": "5c8115d95a46aaaf5097fb375d9ef934de0da8d4" },
   "classlayout.nvim": { "branch": "master", "commit": "d756a3b0aa4972f79818f19162eb32d6b483e6bb" },
+  "conform.nvim": { "branch": "master", "commit": "3b3a6a296e1bb25ae31d7f41db53be7913a3ed82" },
   "crates.nvim": { "branch": "main", "commit": "7039bc1d130e424232a7aa64ceddb170a154ff5b" },
   "easy-dotnet.nvim": { "branch": "main", "commit": "b44a8672706c14298876330bc405271220af6aa0" },
   "flash.nvim": { "branch": "main", "commit": "c511b9f31bb1b4f00f93e88d8788656ce5e0da28" },
