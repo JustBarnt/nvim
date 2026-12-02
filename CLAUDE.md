@@ -41,7 +41,8 @@ pwsh scripts/check.ps1
 ```
 
 It runs `stylua --check .`, a headless start in the terminal and as VSNeo (`g:vsneo` set; any output is a
-failure), then the tests. Tests alone, from the repo root:
+failure), then the tests. Every check uses the tests' data folders in `.tests/xdg` with `NVIM_CONFIG_TEST=1`, so it
+never installs plugins or parsers into the real data folders. Tests alone, from the repo root:
 
 ```pwsh
 nvim --headless --noplugin -u tests/minit.lua -c "lua MiniTest.run()"

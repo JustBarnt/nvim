@@ -12,6 +12,8 @@ vim.env.NVIM_APPNAME = vim.fs.basename(root)
 vim.env.XDG_DATA_HOME = cache .. "/xdg/data"
 vim.env.XDG_STATE_HOME = cache .. "/xdg/state"
 vim.env.XDG_CACHE_HOME = cache .. "/xdg/cache"
+-- The config skips Treesitter parser installs under this, so a test run compiles nothing.
+vim.env.NVIM_CONFIG_TEST = "1"
 
 local mini_path = cache .. "/deps/mini.nvim"
 if not vim.uv.fs_stat(mini_path) then

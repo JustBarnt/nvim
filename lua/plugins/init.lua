@@ -1,2 +1,4 @@
--- Specs arrive in steps 3 to 5, one per file under lua/plugins/<area>/.
-return {}
+-- lazy.nvim imports this file and lua/plugins/*.lua; folders under lua/plugins/ need their own import.
+return {
+  { import = "plugins.editing" },
+}

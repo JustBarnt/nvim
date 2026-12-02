@@ -1,0 +1,107 @@
+local H = dofile("tests/helpers.lua")
+
+local eq = MiniTest.expect.equality
+local child = MiniTest.new_child_neovim()
+
+local vsneo_plugins = {
+  "nvim-surround",
+  "nvim-treesitter",
+  "nvim-treesitter-textobjects",
+  "sort.nvim",
+  "ts-comments.nvim",
+}
+
+local T = MiniTest.new_set {
+  hooks = {
+    pre_once = function()
+      H.start(child)
+    end,
+    post_once = child.stop,
+  },
+}
+
+--- Plugins whose cond allows them in this host, loaded yet or not (sort.nvim waits for :Sort), sorted.
+local function enabled_plugins()
+  local names = child.lua_get([[
+    vim.tbl_map(function(p) return p.name end, vim.tbl_filter(function(p)
+      return p._.cond ~= false and p.name ~= "lazy.nvim"
+    end, require("lazy").plugins()))
+  ]])
+  table.sort(names)
+  return names
+end
+
+T["vsneo enables exactly the five vsneo plugins"] = function()
+  H.start(child, { vsneo = true })
+  eq(enabled_plugins(), vsneo_plugins)
+end
+
+T["terminal enables the vsneo plugins and the terminal-only ones"] = function()
+  H.start(child)
+  local expected = vim.list_extend(vim.deepcopy(vsneo_plugins), { "flash.nvim", "guess-indent.nvim", "nvim-autopairs" })
+  table.sort(expected)
+  eq(enabled_plugins(), expected)
+end
+
+T["treesitter autocmds only in the terminal"] = MiniTest.new_set {
+  parametrize = { { "terminal" }, { "vsneo" } },
+}
+
+T["treesitter autocmds only in the terminal"]["highlight group"] = function(host)
+  H.start(child, { vsneo = host == "vsneo" })
+  -- In VSNeo the group is never created, and nvim_get_autocmds raises on an unknown group.
+  local count = child.lua_get([[
+    (function()
+      local ok, cmds = pcall(vim.api.nvim_get_autocmds, { group = "barnt/treesitter" })
+      return ok and #cmds or 0
+    end)()
+  ]])
+  eq(count, host == "vsneo" and 0 or 1)
+end
+
+T["textobject moves"] = MiniTest.new_set {
+  parametrize = { { "terminal" }, { "vsneo" } },
+}
+
+-- Neovim bundles a lua parser, so this needs no install.
+T["textobject moves"]["]f is a buffer keymap with a desc in a lua buffer"] = function(host)
+  H.start(child, { vsneo = host == "vsneo" })
+  child.lua([[vim.bo.filetype = "lua"]])
+  eq(child.lua_get([[vim.fn.maparg("]f", "n", false, true).desc]]), "Next Function Start")
+end
+
+T["git grammars"] = MiniTest.new_set {
+  hooks = {
+    pre_case = function()
+      H.start(child)
+      -- A fake parser and a fake fetched folder: .git/HEAD is all the hook reads, so no network or real repo.
+      child.lua([[
+        _G.fake_url = "https://example.invalid/tree-sitter-fixture"
+        _G.fake_rev = "0123456789abcdef0123456789abcdef01234567"
+        _G.fake_dir = Utils.treesitter.grammar_dir(_G.fake_url)
+        vim.fn.mkdir(_G.fake_dir .. "/.git", "p")
+      ]])
+    end,
+  },
+}
+
+--- Adds the fake parser, fires TSUpdate the way nvim-treesitter does before an install, then returns its path.
+--- The parser is added before the event, as nvim-treesitter reloads its own table before firing it.
+local function fixture_path_after_update(head)
+  child.lua("vim.fn.writefile({ ... }, _G.fake_dir .. '/.git/HEAD')", { head })
+  return child.lua_get([[(function()
+    require("nvim-treesitter.parsers").fixture = { install_info = { url = _G.fake_url, revision = _G.fake_rev } }
+    vim.api.nvim_exec_autocmds("User", { pattern = "TSUpdate" })
+    return require("nvim-treesitter.parsers").fixture.install_info.path or vim.NIL
+  end)()]])
+end
+
+T["git grammars"]["uses the fetched folder at the pinned revision"] = function()
+  eq(fixture_path_after_update(child.lua_get("_G.fake_rev")), child.lua_get("_G.fake_dir"))
+end
+
+T["git grammars"]["keeps the download when the revision differs"] = function()
+  eq(fixture_path_after_update("ffffffffffffffffffffffffffffffffffffffff"), vim.NIL)
+end
+
+return T

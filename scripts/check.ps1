@@ -7,9 +7,21 @@ $failed = [System.Collections.Generic.List[string]]::new()
 
 # Neovim finds a config at $XDG_CONFIG_HOME/$NVIM_APPNAME, so pointing both at this folder checks this checkout,
 # whatever it is named (nvim-next during the rewrite, nvim after the merge).
-$saved = @{ NVIM_APPNAME = $env:NVIM_APPNAME; XDG_CONFIG_HOME = $env:XDG_CONFIG_HOME }
-$env:NVIM_APPNAME = Split-Path $root -Leaf
-$env:XDG_CONFIG_HOME = Split-Path $root -Parent
+# Data, state and cache go to the tests' folders, and NVIM_CONFIG_TEST skips parser installs, so a check never
+# installs plugins or parsers into the Neovim you use. Same environment as tests/minit.lua.
+$checkEnv = @{
+  NVIM_APPNAME     = Split-Path $root -Leaf
+  XDG_CONFIG_HOME  = Split-Path $root -Parent
+  XDG_DATA_HOME    = Join-Path $root '.tests/xdg/data'
+  XDG_STATE_HOME   = Join-Path $root '.tests/xdg/state'
+  XDG_CACHE_HOME   = Join-Path $root '.tests/xdg/cache'
+  NVIM_CONFIG_TEST = '1'
+}
+$saved = @{}
+foreach ($name in $checkEnv.Keys) {
+  $saved[$name] = [Environment]::GetEnvironmentVariable($name)
+  [Environment]::SetEnvironmentVariable($name, $checkEnv[$name])
+}
 
 function Invoke-Check {
   param(
@@ -37,8 +49,10 @@ try {
   Invoke-Check 'tests' { nvim --headless --noplugin -u tests/minit.lua -c 'lua MiniTest.run()' }
 } finally {
   Pop-Location
-  $env:NVIM_APPNAME = $saved.NVIM_APPNAME
-  $env:XDG_CONFIG_HOME = $saved.XDG_CONFIG_HOME
+  # A $null value removes the variable, so ones that were unset before end up unset again.
+  foreach ($name in $saved.Keys) {
+    [Environment]::SetEnvironmentVariable($name, $saved[$name])
+  }
 }
 
 if ($failed.Count -gt 0) {
