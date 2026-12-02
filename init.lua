@@ -8,4 +8,19 @@ end
 vim.g.mapleader = " "
 vim.g.maplocalleader = "\\"
 
+_G.Utils = require("utils")
+
+require("user.options")
+require("user.filetypes")
+
+if vim.g.vsneo then
+  require("user.vsneo")
+  require("user.keymaps_vsneo")
+else
+  require("user.keymaps_terminal")
+end
+
+require("user.keymaps")
+require("user.autocmds")
+
 require("user.lazy").setup()
