@@ -50,6 +50,9 @@ function M.opts(is_vsneo)
     change_detection = { enabled = not is_vsneo },
     rocks = { enabled = false },
     ui = { border = "rounded", backdrop = 25 },
+    -- The lockfile lives in the config folder, which is this repo, so test and check runs rewrote it. Under
+    -- NVIM_CONFIG_TEST it goes to the data folder instead, which tests and checks isolate in .tests/.
+    lockfile = vim.env.NVIM_CONFIG_TEST == "1" and vim.fs.joinpath(vim.fn.stdpath("data"), "lazy-lock.json") or nil,
   }
 end
 

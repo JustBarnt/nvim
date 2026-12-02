@@ -25,6 +25,15 @@ T["terminal start has no errors"] = function()
   eq(child.lua_get("vim.g.vsneo"), vim.NIL)
 end
 
+-- The repo's lazy-lock.json changes only when you update plugins yourself, never in a test or check run.
+T["tests use their own lockfile, not the repo's"] = function()
+  H.start(child)
+  local lockfile = vim.fs.normalize(child.lua_get([[require("lazy.core.config").options.lockfile]]))
+  local test_data = vim.fs.normalize(child.lua_get([[vim.fn.stdpath("data")]]))
+  eq(vim.startswith(lockfile, test_data), true)
+  eq(lockfile ~= vim.fs.joinpath(H.root, "lazy-lock.json"), true)
+end
+
 T["vsneo start has no errors"] = function()
   H.start(child, { vsneo = true })
   expect_clean_start()
