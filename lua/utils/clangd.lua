@@ -1,13 +1,6 @@
 -- Gives clangd the right compile_commands.json and toolchain for a project, with no symlink or manual step.
 -- Everything except vcvars_env only reads files, so tests can run it on fixture folders without a compiler.
-
--- TODO: Manual checks still open (verified on Waku so far: preset database, VS 2026 clangd, gd into headers).
---       Run them against a small CMake test project with these layouts:
---       - compile_commands.json at the project root, and in build/ directly
---       - a GCC/MinGW or clang build: --query-driver in the clangd log, system headers resolve
---       - no database: one notification naming :ClangdDatabase and <leader>cD, not one per file
---       - <leader>cD refuses a folder without compile_commands.json; the right folder restarts clangd with it
---       - the chosen folder survives a Neovim restart
+-- Manual test projects for every layout: D:\clangd-tests (setup.ps1 rebuilds them, README.md lists the checks).
 
 ---@class utils.clangd
 local M = {}

@@ -12,6 +12,10 @@ local base = {
 ---@type vim.lsp.Config
 return {
   cmd = function(dispatchers, config)
+    -- No root marker (a loose .cpp outside any project): plain clangd, nothing to detect or save a choice for.
+    if not config.root_dir then
+      return vim.lsp.rpc.start(base, dispatchers)
+    end
     local cmd, env = Utils.clangd.command(config.root_dir, base)
     return vim.lsp.rpc.start(cmd, dispatchers, { cwd = config.root_dir, env = env })
   end,
