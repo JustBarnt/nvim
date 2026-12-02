@@ -5,6 +5,7 @@ return {
   dependencies = { "mason-org/mason.nvim" },
   config = function()
     vim.lsp.config("*", { capabilities = Utils.lsp.capabilities() })
+    Utils.clangd.setup()
 
     for _, tool in ipairs(require("user.lsp")) do
       if tool.lsp then
