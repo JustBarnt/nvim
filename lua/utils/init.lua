@@ -1,6 +1,9 @@
 --- `Utils.<name>` loads lua/utils/<name>.lua on first use.
 ---@class utils
+---@field blink utils.blink
+---@field lsp utils.lsp
 ---@field treesitter utils.treesitter
+---@field ui utils.ui
 ---@field wezterm utils.wezterm
 local M = {}
 

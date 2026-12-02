@@ -1,4 +1,6 @@
 -- lazy.nvim imports this file and lua/plugins/*.lua; folders under lua/plugins/ need their own import.
 return {
   { import = "plugins.editing" },
+  { import = "plugins.coding" },
+  { import = "plugins.lsp" },
 }

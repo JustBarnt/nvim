@@ -1,0 +1,32 @@
+-- blink.cmp v2, from the main branch (no v2 release tag yet). The fuzzy matcher is built from source with cargo:
+-- blink's prebuilt download uses curl, which antivirus blocks at work. v2 only downloads when download() is called.
+-- Tests skip the build (NVIM_CONFIG_TEST) and use the Lua matcher instead.
+local is_test = vim.env.NVIM_CONFIG_TEST == "1"
+
+return {
+  "saghen/blink.cmp",
+  version = false,
+  branch = "main",
+  dependencies = { "saghen/blink.lib" },
+  event = { "InsertEnter", "CmdlineEnter" },
+  build = function()
+    if not is_test then
+      -- Use `gb` in :Lazy to rebuild.
+      require("blink.cmp").build():pwait()
+    end
+  end,
+  ---@module "blink.cmp"
+  ---@type blink.cmp.Config
+  opts = function()
+    local blink = Utils.blink
+    return {
+      appearance = blink.appearance,
+      fuzzy = { implementation = is_test and "lua" or "prefer_rust_with_warning" },
+      keymap = blink.keymap,
+      cmdline = blink.cmdline,
+      completion = blink.completion,
+      signature = blink.signature,
+      sources = blink.sources,
+    }
+  end,
+}

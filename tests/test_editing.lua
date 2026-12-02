@@ -36,11 +36,15 @@ T["vsneo enables exactly the five vsneo plugins"] = function()
   eq(enabled_plugins(), vsneo_plugins)
 end
 
-T["terminal enables the vsneo plugins and the terminal-only ones"] = function()
+T["terminal enables the vsneo plugins and the terminal-only editing ones"] = function()
   H.start(child)
+  -- Other steps add more terminal plugins, so this checks inclusion, not the exact list.
+  local enabled = enabled_plugins()
   local expected = vim.list_extend(vim.deepcopy(vsneo_plugins), { "flash.nvim", "guess-indent.nvim", "nvim-autopairs" })
-  table.sort(expected)
-  eq(enabled_plugins(), expected)
+  local missing = vim.tbl_filter(function(name)
+    return not vim.list_contains(enabled, name)
+  end, expected)
+  eq(missing, {})
 end
 
 T["treesitter autocmds only in the terminal"] = MiniTest.new_set {

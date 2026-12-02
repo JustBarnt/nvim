@@ -18,6 +18,7 @@ if vim.g.vsneo then
   require("user.keymaps_vsneo")
 else
   require("user.keymaps_terminal")
+  require("user.diagnostics")
 end
 
 require("user.keymaps")
