@@ -3,6 +3,7 @@
 ---@field blink utils.blink
 ---@field clangd utils.clangd
 ---@field cmake utils.cmake
+---@field dap utils.dap
 ---@field files utils.files
 ---@field format utils.format
 ---@field git utils.git

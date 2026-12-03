@@ -1,4 +1,5 @@
--- Every language server and formatter, and where it comes from. One entry per tool:
+-- Every language server, formatter and debug adapter, and where it comes from. One entry per tool (adapters, like
+-- formatters, have only `mason`; their nvim-dap setup is in lua/utils/dap.lua):
 --   lsp             lspconfig name: enabled with vim.lsp.enable. Settings live in after/lsp/<lsp>.lua, named exactly so.
 --   mason           mason package: installed when missing. Absent when the tool comes from elsewhere.
 --   only_if_missing executable name: install the mason package only when no such executable is on PATH.

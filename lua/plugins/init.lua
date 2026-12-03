@@ -6,4 +6,5 @@ return {
   { import = "plugins.lsp" },
   { import = "plugins.formatting" },
   { import = "plugins.git" },
+  { import = "plugins.dap" },
 }
