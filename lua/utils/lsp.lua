@@ -69,7 +69,7 @@ function M.enable_features(client, buf)
   end
 end
 
---- LSP keys for one buffer. Goto and symbol keys open snacks pickers; gra waits for tiny-code-action (step 5b).
+--- LSP keys for one buffer. Goto and symbol keys open snacks pickers; gra opens tiny-code-action.
 ---@param buf integer
 ---@param client_name string
 function M.set_keymaps(buf, client_name)
@@ -96,7 +96,7 @@ function M.set_keymaps(buf, client_name)
   map("n", "grc", picker("lsp_incoming_calls"),      "Incoming Calls")
   map("n", "gro", picker("lsp_outgoing_calls"),      "Outgoing Calls")
   map("n", "grs", picker("lsp_symbols"),             "Document Symbols")
-  map({ "n", "v" }, "gra", vim.lsp.buf.code_action,   "Code Actions")
+  map({ "n", "v" }, "gra", function() require("tiny-code-action").code_action() end, "Code Actions")
   -- stylua: ignore end
 
   if client_name ~= "rust-analyzer" then

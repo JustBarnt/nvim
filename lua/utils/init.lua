@@ -2,6 +2,7 @@
 ---@class utils
 ---@field blink utils.blink
 ---@field clangd utils.clangd
+---@field files utils.files
 ---@field format utils.format
 ---@field lsp utils.lsp
 ---@field treesitter utils.treesitter

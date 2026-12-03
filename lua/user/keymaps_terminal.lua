@@ -7,9 +7,7 @@ map("n", "<leader>|", "<C-w>v", { desc = "Split Window Right" })
 -- Lazy
 map("n", "<leader>l", "<CMD>Lazy<CR>", { desc = "Lazy" })
 
--- Buffer navigation
-map("n", "<S-h>", "<CMD>bprevious<CR>", { desc = "Previous Buffer" })
-map("n", "<S-l>", "<CMD>bnext<CR>", { desc = "Next Buffer" })
+-- Buffer navigation: <S-h>/<S-l> are bufferline's (lua/plugins/ui/bufferline.lua), to follow its tab order.
 map("n", "<leader>bD", "<CMD>bd<CR>", { desc = "Delete Buffer and Window" })
 
 map("n", "<leader>Rn", function()

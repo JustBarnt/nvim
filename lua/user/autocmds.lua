@@ -158,9 +158,4 @@ autocmd({ "InsertEnter", "WinLeave" }, {
   end,
 })
 
-autocmd("FileType", {
-  group = augroup("barnt/help_split", { clear = true }),
-  desc = "Open help in a vertical split",
-  pattern = "help",
-  command = "wincmd L",
-})
+-- Help windows are placed by edgy (lua/plugins/ui/edgy.lua): at the bottom, 20 lines high.

@@ -72,6 +72,23 @@ local function pick_terminal()
   }
 end
 
+-- ╭─────────────────────────────────────────────────────────╮
+-- │ Previews                                                │
+-- ╰─────────────────────────────────────────────────────────╯
+
+--- snacks' file preview, with the file's line count in the title ("clangd.lua - 412 lines"). Counts only the file
+--- being previewed, not every row in the list. snacks sets the title before its size check, so the count shows even
+--- for a file too big to preview.
+---@param ctx snacks.picker.preview.ctx
+local function preview_with_line_count(ctx)
+  local path = Snacks.picker.util.path(ctx.item)
+  local lines = path and Utils.files.line_count(path)
+  if lines then
+    ctx.item.preview_title = ("%s - %d lines"):format(vim.fs.basename(path), lines)
+  end
+  return Snacks.picker.preview.file(ctx)
+end
+
 -- stylua: ignore
 local keys = {
   -- Most used
@@ -144,11 +161,17 @@ return {
       previewers = {
         diff = { cmd = "delta" },
         file = {
+          -- Larger files show only "large file > 1MB" (snacks' text, whatever this limit is), but still open.
           max_size = 1024 * 1024 * 4, -- 4MB
           max_line_length = 2000,
         },
       },
       sources = {
+        -- The pickers that preview files get the line count in the preview title.
+        files = { preview = preview_with_line_count },
+        grep = { preview = preview_with_line_count },
+        grep_word = { preview = preview_with_line_count },
+        grep_buffers = { preview = preview_with_line_count },
         explorer = {
           ignored = true,
           win = {
