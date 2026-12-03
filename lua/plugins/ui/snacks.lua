@@ -76,16 +76,57 @@ end
 -- │ Previews                                                │
 -- ╰─────────────────────────────────────────────────────────╯
 
+-- Lines shown around a grep match in a large file, and from the top of a large file without one.
+local CONTEXT, HEAD = 30, 100
+
+--- Large files (over previewers.file.max_size): instead of snacks' "large file" message, show only part of the
+--- file: CONTEXT lines around a grep match, else the first HEAD lines. utils/files reads just those lines, seeking
+--- to a recorded offset, so the file is never loaded whole.
+---@param ctx snacks.picker.preview.ctx
+---@param path string
+---@param total integer the file's line count
+local function preview_large(ctx, path, total)
+  local file_opts = ctx.picker.opts.previewers.file
+  local pos = ctx.item.pos
+  local target = pos and pos[1] or 1
+  local first = pos and math.max(1, target - CONTEXT) or 1
+  local last = pos and math.min(total, target + CONTEXT) or math.min(total, HEAD)
+
+  local lines = Utils.files.read_lines(path, first, last, file_opts.max_line_length)
+  if not lines then
+    return ctx.preview:notify("cannot read " .. path, "error")
+  end
+  ctx.preview:set_title(("%s - %d lines (%d-%d)"):format(vim.fs.basename(path), total, first, last))
+  ctx.preview:set_lines(lines)
+  ctx.preview:highlight { file = path, ft = file_opts.ft }
+
+  -- snacks' loc() would use the real line number as a line of this short buffer, so place the cursor here.
+  local win = ctx.preview.win.win
+  local row = math.min(target - first + 1, #lines)
+  if win and vim.api.nvim_win_is_valid(win) and row >= 1 then
+    pcall(vim.api.nvim_win_set_cursor, win, { row, pos and pos[2] or 0 })
+    vim.api.nvim_win_call(win, function()
+      vim.cmd("norm! zz")
+    end)
+    ctx.preview:wo { cursorline = pos ~= nil }
+  end
+end
+
 --- snacks' file preview, with the file's line count in the title ("clangd.lua - 412 lines"). Counts only the file
---- being previewed, not every row in the list. snacks sets the title before its size check, so the count shows even
---- for a file too big to preview.
+--- being previewed, not every row in the list. Files over previewers.file.max_size get preview_large instead of
+--- snacks' "large file" message.
 ---@param ctx snacks.picker.preview.ctx
 local function preview_with_line_count(ctx)
   local path = Snacks.picker.util.path(ctx.item)
   local lines = path and Utils.files.line_count(path)
-  if lines then
-    ctx.item.preview_title = ("%s - %d lines"):format(vim.fs.basename(path), lines)
+  if not lines then
+    return Snacks.picker.preview.file(ctx)
   end
+  local stat = vim.uv.fs_stat(path)
+  if stat and stat.size > ctx.picker.opts.previewers.file.max_size then
+    return preview_large(ctx, path, lines)
+  end
+  ctx.item.preview_title = ("%s - %d lines"):format(vim.fs.basename(path), lines)
   return Snacks.picker.preview.file(ctx)
 end
 
@@ -161,7 +202,8 @@ return {
       previewers = {
         diff = { cmd = "delta" },
         file = {
-          -- Larger files show only "large file > 1MB" (snacks' text, whatever this limit is), but still open.
+          -- Larger files get the partial preview (preview_large above) in files and grep pickers; other pickers
+          -- show snacks' "large file > 1MB" message (its text, whatever this limit is).
           max_size = 1024 * 1024 * 4, -- 4MB
           max_line_length = 2000,
         },

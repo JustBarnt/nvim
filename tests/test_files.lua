@@ -59,4 +59,38 @@ T["line_count"]["nil for a folder or a missing file"] = function()
   eq(files.line_count(vim.fs.joinpath(dir, "missing")), nil)
 end
 
+T["read_lines"] = MiniTest.new_set()
+
+--- 30,000 lines, each holding its own number: past the 10,000-line offset step, so reads seek mid-file.
+local function numbered(name, ending)
+  local parts = {}
+  for i = 1, 30000 do
+    parts[i] = "line " .. i .. (ending or "\n")
+  end
+  return write(name, table.concat(parts))
+end
+
+T["read_lines"]["reads a range from the middle, past recorded offsets"] = function()
+  local path = numbered("numbered")
+  eq(files.read_lines(path, 25000, 25002), { "line 25000", "line 25001", "line 25002" })
+end
+
+T["read_lines"]["reads at an offset boundary and at the top"] = function()
+  local path = numbered("bounds")
+  eq(files.read_lines(path, 10000, 10001), { "line 10000", "line 10001" })
+  eq(files.read_lines(path, 1, 2), { "line 1", "line 2" })
+end
+
+T["read_lines"]["stops at the end of the file"] = function()
+  eq(files.read_lines(numbered("tail"), 29999, 30005), { "line 29999", "line 30000" })
+end
+
+T["read_lines"]["drops CRLF's carriage return"] = function()
+  eq(files.read_lines(numbered("crlf_numbered", "\r\n"), 20001, 20001), { "line 20001" })
+end
+
+T["read_lines"]["cuts long lines"] = function()
+  eq(files.read_lines(write("long", string.rep("x", 10) .. "\n"), 1, 1, 4), { "xxxx..." })
+end
+
 return T
