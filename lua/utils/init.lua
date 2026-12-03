@@ -4,6 +4,7 @@
 ---@field clangd utils.clangd
 ---@field files utils.files
 ---@field format utils.format
+---@field git utils.git
 ---@field lsp utils.lsp
 ---@field treesitter utils.treesitter
 ---@field ui utils.ui

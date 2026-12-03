@@ -5,4 +5,5 @@ return {
   { import = "plugins.coding" },
   { import = "plugins.lsp" },
   { import = "plugins.formatting" },
+  { import = "plugins.git" },
 }
