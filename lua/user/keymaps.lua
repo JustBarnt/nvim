@@ -50,19 +50,32 @@ local function replace_word()
   local cpos = vim.api.nvim_win_get_cursor(0)
 
   -- One group per prompt, cleared when the prompt closes, so repeated use leaves no autocmds behind.
-  -- vim.ui.input's default prompt is the command line with type "@", which fires CmdlineChanged, not TextChangedI.
   local group = vim.api.nvim_create_augroup("barnt/replace_word", { clear = true })
+  ---@param typed string
+  local function show_count(typed)
+    vim.api.nvim_buf_clear_namespace(bufnr, replace_ns, 0, -1)
+    vim.api.nvim_buf_set_extmark(bufnr, replace_ns, cpos[1] - 1, 0, {
+      virt_text = { { "[" .. #typed .. "]", "Comment" } },
+      virt_text_pos = "eol",
+    })
+  end
   -- The live count is an extmark, and Visual Studio never draws Neovim's extmarks, so VSNeo skips it.
   if not vim.g.vsneo then
+    -- vim.ui.input is either Neovim's own prompt, the command line with type "@", or snacks' input, a buffer with
+    -- filetype snacks_input. Follow whichever is open.
     vim.api.nvim_create_autocmd("CmdlineChanged", {
       group = group,
       pattern = "@",
       callback = function()
-        vim.api.nvim_buf_clear_namespace(bufnr, replace_ns, 0, -1)
-        vim.api.nvim_buf_set_extmark(bufnr, replace_ns, cpos[1] - 1, 0, {
-          virt_text = { { "[" .. #vim.fn.getcmdline() .. "]", "Comment" } },
-          virt_text_pos = "eol",
-        })
+        show_count(vim.fn.getcmdline())
+      end,
+    })
+    vim.api.nvim_create_autocmd("TextChangedI", {
+      group = group,
+      callback = function()
+        if vim.bo.filetype == "snacks_input" then
+          show_count(vim.api.nvim_get_current_line())
+        end
       end,
     })
   end

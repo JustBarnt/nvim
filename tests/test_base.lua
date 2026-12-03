@@ -114,7 +114,8 @@ T["replace word"]["live count only outside vsneo"]["while prompting"] = function
     end
   ]])
   child.type_keys(" rw")
-  eq(child.lua_get("_G.count_autocmds"), host == "vsneo" and 0 or 1)
+  -- Terminal: one for Neovim's own prompt (CmdlineChanged), one for snacks' input buffer (TextChangedI).
+  eq(child.lua_get("_G.count_autocmds"), host == "vsneo" and 0 or 2)
 end
 
 return T

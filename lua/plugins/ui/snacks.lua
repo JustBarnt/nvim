@@ -1,0 +1,212 @@
+-- snacks: pickers, explorer, notifications, input, terminal and smaller UI pieces. Loaded first: other plugins and
+-- keys call Snacks.*, and its notifier replaces vim.notify early.
+
+-- In a split terminal, <C-h/j/k/l> leave the terminal; in a floating one they pass through to the program.
+local function term_nav(dir)
+  ---@param self snacks.terminal
+  return function(self)
+    return self:is_floating() and "<c-" .. dir .. ">" or vim.schedule(function()
+      vim.cmd.wincmd(dir)
+    end)
+  end
+end
+
+-- ╭─────────────────────────────────────────────────────────╮
+-- │ Terminals                                               │
+-- ╰─────────────────────────────────────────────────────────╯
+-- A terminal is identified by its command, folder and the count typed before the key, so `2<C-/>` is a second
+-- terminal. Each keeps running while hidden. Split terminals show "<count>: <program>" in their window bar (snacks).
+
+--- The project root of the current buffer, else Neovim's current folder.
+local function project_root()
+  return vim.fs.root(0, { ".git", "CMakePresets.json", "compile_commands.json", ".clangd" }) or vim.fn.getcwd()
+end
+
+---@param position "bottom"|"float"|"right"
+---@param opts? { cmd?: string[], here?: boolean } here: Neovim's current folder instead of the project root
+local function toggle_terminal(position, opts)
+  opts = opts or {}
+  return function()
+    Snacks.terminal.toggle(opts.cmd, {
+      cwd = opts.here and vim.fn.getcwd() or project_root(),
+      -- These are interactive shells: `exit` means done, so the window closes with the shell. (Builds, whose output
+      -- should stay readable, are overseer's job in 5d.)
+      auto_close = true,
+      win = { position = position },
+    })
+  end
+end
+
+--- <C-/>: from a file, toggles the bottom terminal in the project root. From inside any terminal, hides it.
+--- Hiding by window rather than by toggling again, because inside a terminal the "project root" is not the one the
+--- terminal was opened from, so toggle would open a different terminal instead.
+local function toggle_or_hide()
+  if vim.bo.filetype == "snacks_terminal" then
+    -- pcall: Neovim cannot hide its last window, and then there is nothing to go back to anyway.
+    pcall(vim.api.nvim_win_hide, 0)
+    return
+  end
+  toggle_terminal("bottom")()
+end
+
+--- Picker of the open terminals; picking one shows and focuses it.
+local function pick_terminal()
+  local items = {}
+  for _, term in ipairs(Snacks.terminal.list()) do
+    local info = vim.b[term.buf].snacks_terminal or {}
+    local title = vim.b[term.buf].term_title or ""
+    table.insert(items, { text = ("%s: %s"):format(info.id or "?", title), term = term })
+  end
+  Snacks.picker.pick {
+    title = "Terminals",
+    items = items,
+    format = "text",
+    layout = "select",
+    confirm = function(picker, item)
+      picker:close()
+      if item then
+        item.term:show()
+        item.term:focus()
+      end
+    end,
+  }
+end
+
+-- stylua: ignore
+local keys = {
+  -- Most used
+  { "<leader>.",  function() Snacks.scratch.open() end,              desc = "Scratch Buffer" },
+  { "<leader>e",  function() Snacks.explorer() end,                  desc = "File Explorer" },
+  { "<leader>:",  function() Snacks.picker.command_history() end,    desc = "Command History" },
+  { "g/",         function() Snacks.picker.grep() end,               desc = "Grep" },
+  { "[[",         function() Snacks.words.jump(-vim.v.count1) end,   desc = "Previous Reference" },
+  { "]]",         function() Snacks.words.jump(vim.v.count1) end,    desc = "Next Reference" },
+
+  -- Buffers (moved off <leader>d, which is debug only)
+  { "<leader>bd", function() Snacks.bufdelete() end,                 desc = "Delete Buffer" },
+  { "<leader>bo", function() Snacks.bufdelete.other() end,           desc = "Delete Other Buffers" },
+
+  -- Find
+  { "<leader>ff", function() Snacks.picker.files() end,              desc = "Files" },
+  { "<leader>fp", function() Snacks.picker.projects() end,           desc = "Projects" },
+
+  -- Git
+  { "<leader>gsd", function() Snacks.picker.git_diff() end,          desc = "Search Git Diffs" },
+
+  -- Search
+  { '<leader>s"', function() Snacks.picker.registers() end,          desc = "Registers" },
+  { "<leader>s/", function() Snacks.picker.search_history() end,     desc = "Search History" },
+  { "<leader>sl", function() Snacks.picker.lines() end,              desc = "Buffer Lines" },
+  { "<leader>sb", function() Snacks.picker.grep_buffers() end,       desc = "Grep Buffers" },
+  { "<leader>sw", function() Snacks.picker.grep_word() end,          desc = "Grep Word" },
+  { "<leader>sd", function() Snacks.picker.diagnostics_buffer() end, desc = "Buffer Diagnostics" },
+  { "<leader>sh", function() Snacks.picker.help() end,               desc = "Help Pages" },
+  { "<leader>sH", function() Snacks.picker.highlights() end,         desc = "Highlights" },
+  { "<leader>sn", function() Snacks.picker.notifications() end,      desc = "Notifications" },
+
+  -- Terminal. <C-_> too: some terminals (WezTerm, Windows Terminal) send <C-/> as <C-_>; rex sends <C-/> itself.
+  { "<C-/>",      toggle_or_hide,                       mode = { "n", "t" }, desc = "Toggle Terminal" },
+  { "<C-_>",      toggle_or_hide,                       mode = { "n", "t" }, desc = "Toggle Terminal" },
+  { "<leader>tt", toggle_terminal("bottom"),                         desc = "Terminal (project root)" },
+  { "<leader>tT", toggle_terminal("bottom", { here = true }),        desc = "Terminal (current folder)" },
+  { "<leader>tf", toggle_terminal("float"),                          desc = "Terminal (floating)" },
+  { "<leader>tv", toggle_terminal("right"),                          desc = "Terminal (right split)" },
+  -- A list, not a string: a string command runs through 'shell' (Nushell), a list starts pwsh directly.
+  { "<leader>tp", toggle_terminal("bottom", { cmd = { "pwsh" } }),  desc = "PowerShell Terminal" },
+  { "<leader>sT", pick_terminal,                                     desc = "Terminals" },
+
+  -- Misc
+  { "<leader>cr", function() Snacks.debug.run() end,                 desc = "Execute Lua Code" },
+}
+
+return {
+  "folke/snacks.nvim",
+  priority = 1000,
+  lazy = false,
+  keys = keys,
+  ---@type snacks.Config
+  opts = {
+    animate = { enabled = true },
+    bufdelete = { enabled = true },
+    explorer = { enabled = true, replace_netrw = true, trash = true },
+    input = { enabled = true },
+    image = { enabled = true },
+    lazygit = { enabled = vim.fn.executable("lazygit") == 1 },
+    notifier = { enabled = true, style = "minimal", refresh = 50, top_down = false },
+    picker = {
+      enabled = true,
+      debug = { score = true },
+      formatters = {
+        file = {
+          filename_first = true,
+        },
+      },
+      previewers = {
+        diff = { cmd = "delta" },
+        file = {
+          max_size = 1024 * 1024 * 4, -- 4MB
+          max_line_length = 2000,
+        },
+      },
+      sources = {
+        explorer = {
+          ignored = true,
+          win = {
+            list = {
+              keys = {
+                ["A"] = "explorer_add_dotnet",
+              },
+            },
+          },
+          actions = {
+            -- "A" in the explorer: a new .NET item (class, interface, ...) through easy-dotnet, in the folder
+            -- under the cursor, then select it.
+            explorer_add_dotnet = function(picker)
+              local dir = picker:dir()
+              require("easy-dotnet").create_new_item(dir, function(item_path)
+                local tree = require("snacks.explorer.tree")
+                local actions = require("snacks.explorer.actions")
+                tree:open(dir)
+                tree:refresh(dir)
+                actions.update(picker, { target = item_path })
+                picker:focus()
+              end)
+            end,
+          },
+        },
+      },
+      win = {
+        preview = {
+          wo = {
+            statuscolumn = "",
+          },
+        },
+      },
+    },
+    -- When doing `nvim <filename>`, show the file before plugins finish loading.
+    quickfile = { enabled = true },
+    rename = { enabled = true },
+    scratch = { enabled = true },
+    scroll = { enabled = true },
+    statuscolumn = {
+      enabled = true,
+      left = { "mark", "sign" },
+      right = { "fold", "git" },
+      folds = { open = true, git_hl = false },
+      git = { patterns = { "GitSign", "MiniDiffSign" } },
+      refresh = 50,
+    },
+    terminal = {
+      enabled = true,
+      win = {
+        keys = {
+          nav_h = { "<C-h>", term_nav("h"), desc = "Go to Left Window", expr = true, mode = "t" },
+          nav_j = { "<C-j>", term_nav("j"), desc = "Go to Lower Window", expr = true, mode = "t" },
+          nav_k = { "<C-k>", term_nav("k"), desc = "Go to Upper Window", expr = true, mode = "t" },
+          nav_l = { "<C-l>", term_nav("l"), desc = "Go to Right Window", expr = true, mode = "t" },
+        },
+      },
+    },
+    words = { enabled = true },
+  },
+}

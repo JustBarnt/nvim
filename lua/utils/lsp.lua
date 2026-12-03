@@ -69,28 +69,34 @@ function M.enable_features(client, buf)
   end
 end
 
---- LSP keys for one buffer. Picker keys use vim.lsp.buf until the picker arrives in step 5.
+--- LSP keys for one buffer. Goto and symbol keys open snacks pickers; gra waits for tiny-code-action (step 5b).
 ---@param buf integer
 ---@param client_name string
 function M.set_keymaps(buf, client_name)
   local function map(mode, lhs, rhs, desc)
     vim.keymap.set(mode, lhs, rhs, { buffer = buf, desc = desc })
   end
+  ---@param name string snacks picker
+  local function picker(name)
+    return function()
+      Snacks.picker[name]()
+    end
+  end
 
   -- stylua: ignore start
-  map("n", "K",   vim.lsp.buf.hover,           "Hover")
-  map("i", "<C-s>", vim.lsp.buf.signature_help, "Signature Help")
-  map("n", "grn", vim.lsp.buf.rename,          "Symbol Rename")
-  map("n", "grh", vim.lsp.buf.typehierarchy,   "Show Type Hierarchy")
-  map("n", "gd",  vim.lsp.buf.definition,      "Goto Definition")
-  map("n", "gD",  vim.lsp.buf.declaration,     "Goto Declaration")
-  map("n", "grr", vim.lsp.buf.references,      "Goto References")
-  map("n", "grt", vim.lsp.buf.type_definition, "Goto Type Definition")
-  map("n", "gri", vim.lsp.buf.implementation,  "Goto Implementation")
-  map("n", "grc", vim.lsp.buf.incoming_calls,  "Incoming Calls")
-  map("n", "gro", vim.lsp.buf.outgoing_calls,  "Outgoing Calls")
-  map("n", "grs", vim.lsp.buf.document_symbol, "Document Symbols")
-  map({ "n", "v" }, "gra", vim.lsp.buf.code_action, "Code Actions")
+  map("n", "K",   vim.lsp.buf.hover,                 "Hover")
+  map("i", "<C-s>", vim.lsp.buf.signature_help,       "Signature Help")
+  map("n", "grn", vim.lsp.buf.rename,                "Symbol Rename")
+  map("n", "grh", vim.lsp.buf.typehierarchy,         "Show Type Hierarchy")
+  map("n", "gd",  picker("lsp_definitions"),         "Goto Definition")
+  map("n", "gD",  picker("lsp_declarations"),        "Goto Declaration")
+  map("n", "grr", picker("lsp_references"),          "Goto References")
+  map("n", "grt", picker("lsp_type_definitions"),    "Goto Type Definition")
+  map("n", "gri", picker("lsp_implementations"),     "Goto Implementation")
+  map("n", "grc", picker("lsp_incoming_calls"),      "Incoming Calls")
+  map("n", "gro", picker("lsp_outgoing_calls"),      "Outgoing Calls")
+  map("n", "grs", picker("lsp_symbols"),             "Document Symbols")
+  map({ "n", "v" }, "gra", vim.lsp.buf.code_action,   "Code Actions")
   -- stylua: ignore end
 
   if client_name ~= "rust-analyzer" then

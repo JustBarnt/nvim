@@ -10,7 +10,7 @@ map("n", "<leader>l", "<CMD>Lazy<CR>", { desc = "Lazy" })
 -- Buffer navigation
 map("n", "<S-h>", "<CMD>bprevious<CR>", { desc = "Previous Buffer" })
 map("n", "<S-l>", "<CMD>bnext<CR>", { desc = "Next Buffer" })
-map("n", "<leader>dB", "<CMD>bd<CR>", { desc = "Delete Buffer and Window" })
+map("n", "<leader>bD", "<CMD>bd<CR>", { desc = "Delete Buffer and Window" })
 
 map("n", "<leader>Rn", function()
   local session = vim.fn.stdpath("state") .. "/restart_session.vim"

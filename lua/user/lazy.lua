@@ -45,7 +45,7 @@ function M.opts(is_vsneo)
         return plugin.vsneo == true
       end or nil,
     },
-    install = { missing = not is_vsneo, colorscheme = { "habamax" } },
+    install = { missing = not is_vsneo, colorscheme = { "tokyobones", "habamax" } },
     checker = { enabled = not is_vsneo, notify = false },
     change_detection = { enabled = not is_vsneo },
     rocks = { enabled = false },

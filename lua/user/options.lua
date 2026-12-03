@@ -101,7 +101,13 @@ opt.timeoutlen = 300
 opt.updatetime = 300
 
 -- UI and Appearance
+-- 3 in both hosts: VSNeo draws a statusline under each Visual Studio editor only when laststatus is 2.
 opt.laststatus = 3
+-- Terminal only, so VSNeo never draws this statusline in Visual Studio.
+if not vim.g.vsneo then
+  opt.statusline = "%{%v:lua.require'utils.statusline'.render()%}"
+  require("utils.statusline").setup()
+end
 opt.ruler = false
 opt.showmode = false
 opt.termguicolors = true

@@ -1,7 +1,7 @@
 return {
   "GustavEikaas/easy-dotnet.nvim",
-  -- Starts Roslyn for C#, so Roslyn is not in lua/user/lsp.lua. nvim-dap and snacks return as dependencies in step 5.
-  dependencies = { "nvim-lua/plenary.nvim" },
+  -- Starts Roslyn for C#, so Roslyn is not in lua/user/lsp.lua. nvim-dap returns as a dependency in step 5e.
+  dependencies = { "nvim-lua/plenary.nvim", "folke/snacks.nvim" },
   opts = {
     managed_terminal = {
       auto_hide = true, -- auto hides terminal if exit code is 0
@@ -126,8 +126,7 @@ return {
     -- if no picker is specified, the plugin will determine
     -- the available one automatically with this priority:
     -- telescope -> fzf -> snacks ->  basic
-    -- "basic" (vim.ui.select) until the snacks picker arrives in step 5.
-    picker = "basic",
+    picker = "snacks",
     background_scanning = true,
     notifications = {
       --Set this to false if you have configured lualine to avoid double logging
