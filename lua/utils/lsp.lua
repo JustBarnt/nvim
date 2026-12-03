@@ -1,5 +1,192 @@
+-- TODO: Manual check still open on Waku (the home PC has no VS Clang tools, so it runs mason's clangd):
+--       - open a C++ file in Waku's project, run :LspInfo
+--       - clangd's executable is VS 2026's VC\Tools\Llvm\x64\bin\clangd.exe, not mason's
+--       - VCToolsVersion in its environment matches the toolset Waku's preset builds with
+
 ---@class utils.lsp
 local M = {}
+
+---@class utils.lsp.Started
+---@field cmd string[]
+---@field env? table<string, string>
+
+-- What a server's `cmd` function started, keyed by name and root. Neovim keeps only the function in
+-- client.config.cmd, so without this nothing can show which executable and environment a client runs with.
+---@type table<string, utils.lsp.Started>
+M.started = {}
+
+---@param name string
+---@param root? string
+local function started_key(name, root)
+  return name .. "\0" .. (root or "")
+end
+
+--- Records the command and environment a server's `cmd` function starts, for :LspInfo.
+---@param name string client name, as in vim.lsp.config
+---@param root? string the client's root_dir
+---@param cmd string[]
+---@param env? table<string, string>
+function M.record(name, root, cmd, env)
+  M.started[started_key(name, root)] = { cmd = vim.deepcopy(cmd), env = env and vim.deepcopy(env) }
+end
+
+--- The command and environment a client was started with: its table cmd, else what its cmd function recorded.
+---@param client vim.lsp.Client
+---@return utils.lsp.Started?
+function M.started_by(client)
+  local cmd = client.config.cmd
+  if type(cmd) == "table" then
+    return { cmd = cmd, env = client.config.cmd_env }
+  end
+  return M.started[started_key(client.name, client.root_dir)]
+end
+
+-- Environment values such as INCLUDE and LIB run to hundreds of characters.
+local max_value = 120
+
+--- The .exe a Windows .cmd shim runs, such as mason's bin/clangd.CMD:
+--- "%dp0%\..\packages\clangd\clangd_23.1.0\bin\clangd.exe" %*, where %dp0% is the shim's own folder.
+---@param path string
+---@return string?
+function M.shim_target(path)
+  if not path:lower():match("%.cmd$") and not path:lower():match("%.bat$") then
+    return nil
+  end
+  local file = io.open(path, "r")
+  if not file then
+    return nil
+  end
+  local content = file:read("*a")
+  file:close()
+  local relative = content:match('"%%dp0%%[\\/]*([^"]-%.[Ee][Xx][Ee])"')
+  if not relative then
+    return nil
+  end
+  local target = vim.fs.joinpath(vim.fs.dirname(path), (relative:gsub("\\", "/")))
+  local real = vim.uv.fs_realpath(target)
+  return vim.fs.normalize(real or target)
+end
+
+--- "clangd version 23.1.0" rather than "clangd clangd version 23.1.0": clangd's version already names it.
+---@param server? lsp.ServerInfo
+---@return string
+local function server_text(server)
+  if not (server and server.name) then
+    return "(not reported)"
+  end
+  if not server.version then
+    return server.name
+  end
+  return vim.startswith(server.version, server.name) and server.version or (server.name .. " " .. server.version)
+end
+
+--- The :LspInfo report, as markdown lines.
+---@param all boolean every client, not only the current buffer's
+---@return string[]
+function M.info_lines(all)
+  local clients = vim.lsp.get_clients(not all and { bufnr = 0 } or nil)
+  local lines = {
+    all and "# LSP clients" or "# LSP clients in this buffer",
+    "",
+    "Log: `" .. vim.lsp.log.get_filename() .. "`",
+    "",
+  }
+  local function add(line)
+    table.insert(lines, line)
+  end
+  if #clients == 0 then
+    add(all and "No LSP clients are running." or "No LSP clients are attached to this buffer. `:LspInfo!` lists all.")
+    return lines
+  end
+
+  for _, client in ipairs(clients) do
+    add(("## %s (id %d, %s)"):format(client.name, client.id, client:is_stopped() and "stopped" or "running"))
+    add("")
+    add("- Server: " .. server_text(client.server_info))
+
+    local started = M.started_by(client)
+    if started then
+      local exe = vim.fn.exepath(started.cmd[1])
+      if exe == "" then
+        add("- Executable: `" .. started.cmd[1] .. "` (not found on PATH)")
+      else
+        exe = vim.fs.normalize(exe)
+        add("- Executable: `" .. exe .. "`")
+        local target = M.shim_target(exe)
+        if target then
+          add("  - Runs: `" .. target .. "`")
+        end
+      end
+      if #started.cmd > 1 then
+        add("- Arguments: `" .. table.concat(started.cmd, " ", 2) .. "`")
+      end
+      if started.env and next(started.env) then
+        add("- Environment:")
+        local names = vim.tbl_keys(started.env)
+        table.sort(names)
+        for _, name in ipairs(names) do
+          local value = started.env[name]
+          if #value > max_value then
+            value = value:sub(1, max_value) .. "…"
+          end
+          add(("  - `%s=%s`"):format(name, value))
+        end
+      end
+    else
+      add("- Executable: (started by a `cmd` function that does not call Utils.lsp.record)")
+    end
+
+    add("- Root: " .. (client.root_dir and ("`" .. client.root_dir .. "`") or "(none: single file)"))
+    for _, folder in ipairs(client.workspace_folders or {}) do
+      add("  - Workspace folder: `" .. vim.uri_to_fname(folder.uri) .. "`")
+    end
+    local buffers = {}
+    for buf in pairs(client.attached_buffers) do
+      local name = vim.api.nvim_buf_get_name(buf)
+      table.insert(buffers, name ~= "" and vim.fn.fnamemodify(name, ":~:.") or ("[No Name " .. buf .. "]"))
+    end
+    table.sort(buffers)
+    add("- Buffers: " .. (#buffers > 0 and table.concat(buffers, ", ") or "(none)"))
+    add("- Filetypes: " .. table.concat(client.config.filetypes or {}, ", "))
+    add("- Offset encoding: " .. client.offset_encoding)
+    add("")
+  end
+  return lines
+end
+
+--- Shows the :LspInfo report in a float. `q` or <Esc> closes it.
+---@param all boolean
+function M.info(all)
+  local lines = M.info_lines(all)
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, lines)
+  vim.bo[buf].filetype = "markdown"
+  vim.bo[buf].modifiable = false
+  vim.bo[buf].bufhidden = "wipe"
+
+  local widest = 0
+  for _, line in ipairs(lines) do
+    widest = math.max(widest, vim.api.nvim_strwidth(line))
+  end
+  local width = math.min(math.max(widest + 2, 60), math.floor(vim.o.columns * 0.9))
+  local height = math.max(math.min(#lines, math.floor(vim.o.lines * 0.8)), 1)
+  local win = vim.api.nvim_open_win(buf, true, {
+    relative = "editor",
+    width = width,
+    height = height,
+    row = math.floor((vim.o.lines - height) / 2) - 1,
+    col = math.floor((vim.o.columns - width) / 2),
+    border = "rounded",
+    title = " LspInfo ",
+    title_pos = "center",
+    style = "minimal",
+  })
+  vim.wo[win].wrap = true
+  vim.wo[win].conceallevel = 2
+  for _, key in ipairs { "q", "<Esc>" } do
+    vim.keymap.set("n", key, "<Cmd>close<CR>", { buffer = buf, nowait = true, desc = "Close LspInfo" })
+  end
+end
 
 --- Whether mason should install a tool. A tool with `only_if_missing` is installed only when no such executable is
 --- on PATH, so a system install (LLVM's or Visual Studio's clangd) wins when present.

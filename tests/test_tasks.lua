@@ -1,0 +1,340 @@
+local H = dofile("tests/helpers.lua")
+local cmake = dofile("lua/utils/cmake.lua")
+
+local eq = MiniTest.expect.equality
+local child = MiniTest.new_child_neovim()
+
+local root ---@type string
+
+---@param files table<string, table>
+local function presets(files)
+  for name, data in pairs(files) do
+    vim.fn.writefile({ vim.json.encode(data) }, vim.fs.joinpath(root, name))
+  end
+end
+
+local T = MiniTest.new_set()
+
+T["cmake presets"] = MiniTest.new_set {
+  hooks = {
+    pre_case = function()
+      root = vim.fs.normalize(vim.fn.tempname())
+      vim.fn.mkdir(root, "p")
+    end,
+    post_case = function()
+      vim.fn.delete(root, "rf")
+    end,
+  },
+}
+
+T["cmake presets"]["build and configure presets, hidden ones left out"] = function()
+  presets {
+    ["CMakePresets.json"] = {
+      version = 3,
+      configurePresets = { { name = "base", hidden = true }, { name = "x64-release", inherits = "base" } },
+      buildPresets = { { name = "build-release", configurePreset = "x64-release" } },
+    },
+  }
+  eq(cmake.names(root, "buildPresets"), { "build-release" })
+  eq(cmake.names(root, "configurePresets"), { "x64-release" })
+end
+
+T["cmake presets"]["user presets first, and win a shared name"] = function()
+  presets {
+    ["CMakePresets.json"] = { version = 3, buildPresets = { { name = "shared", jobs = 1 }, { name = "project" } } },
+    ["CMakeUserPresets.json"] = { version = 3, buildPresets = { { name = "mine" }, { name = "shared", jobs = 8 } } },
+  }
+  eq(cmake.names(root, "buildPresets"), { "mine", "shared", "project" })
+  eq(cmake.presets(root, "buildPresets").shared.jobs, 8)
+end
+
+T["cmake presets"]["root is found from a subfolder"] = function()
+  presets { ["CMakePresets.json"] = { version = 3 } }
+  vim.fn.mkdir(vim.fs.joinpath(root, "src/deep"), "p")
+  eq(vim.fs.normalize(cmake.root(vim.fs.joinpath(root, "src/deep"))), root)
+end
+
+-- The shape of Waku's CMakePresets.json: MSVC marked by architecture strategy "external".
+local waku = {
+  version = 6,
+  configurePresets = {
+    { name = "base", hidden = true, generator = "Ninja", binaryDir = "${sourceDir}/build/${presetName}" },
+    {
+      name = "arm64-release",
+      inherits = "base",
+      architecture = { value = "arm64", strategy = "external" },
+    },
+    { name = "x64-release", inherits = "base", architecture = { value = "x64", strategy = "external" } },
+    { name = "mingw", inherits = "base" },
+    {
+      name = "cl-base",
+      hidden = true,
+      cacheVariables = { CMAKE_CXX_COMPILER = { type = "FILEPATH", value = "cl.exe" } },
+    },
+    { name = "cl-debug", inherits = { "base", "cl-base" } },
+  },
+  buildPresets = {
+    { name = "arm64-release", configurePreset = "arm64-release" },
+    { name = "x64-release", configurePreset = "x64-release" },
+  },
+}
+
+T["cmake presets"]["msvc arch from Waku's presets"] = function()
+  presets { ["CMakePresets.json"] = waku }
+  eq(cmake.msvc_arch(root, "x64-release"), "x64")
+  eq(cmake.msvc_arch(root, "arm64-release"), "arm64")
+  eq(cmake.msvc_arch(root, "mingw"), nil)
+  eq(cmake.msvc_arch(root, "cl-debug"), "x64")
+  eq(cmake.msvc_arch(root, "missing"), nil)
+end
+
+T["cmake presets"]["build preset leads to its configure preset"] = function()
+  presets { ["CMakePresets.json"] = waku }
+  eq(cmake.build_configure_preset(root, "arm64-release"), "arm64-release")
+  eq(cmake.build_configure_preset(root, "missing"), nil)
+end
+
+T["cmake presets"]["inherits cycle ends"] = function()
+  presets {
+    ["CMakePresets.json"] = {
+      version = 3,
+      configurePresets = { { name = "a", inherits = "b" }, { name = "b", inherits = "a" } },
+    },
+  }
+  eq(cmake.msvc_arch(root, "a"), nil)
+end
+
+T["msvc"] = MiniTest.new_set {
+  hooks = {
+    pre_case = function()
+      H.start(child)
+    end,
+    post_once = child.stop,
+  },
+}
+
+T["msvc"]["vcvarsall argument is host_target"] = function()
+  local msvc = dofile("lua/utils/msvc.lua")
+  eq(msvc.arg("arm64", "x64"), "x64_arm64")
+  eq(msvc.arg("x64", "x64"), "x64")
+  eq(msvc.arg("X64", "x64"), "x64")
+end
+
+T["msvc"]["call line pins the toolset and fails loudly"] = function()
+  local msvc = dofile("lua/utils/msvc.lua")
+  local install = vim.fs.normalize(vim.fn.tempname())
+  local build = vim.fs.joinpath(install, "VC/Auxiliary/Build")
+  vim.fn.mkdir(build, "p")
+  vim.fn.writefile({}, vim.fs.joinpath(build, "vcvarsall.bat"))
+  local vcvars = vim.fs.joinpath(build, "vcvarsall.bat"):gsub("/", "\\")
+  eq(
+    msvc.call_line("x64_arm64", { install = install, toolset = "14.44" }),
+    ('call "%s" x64_arm64 -vcvars_ver=14.44 >nul || exit /b 1'):format(vcvars)
+  )
+  eq(msvc.call_line("x64", { install = install }), ('call "%s" x64 >nul || exit /b 1'):format(vcvars))
+  vim.fn.delete(install, "rf")
+  -- An install that is gone has no vcvarsall.bat.
+  eq(msvc.call_line("x64", { install = install }), nil)
+end
+
+-- These run vcvarsall.bat, so they need Visual Studio with two toolsets (Brent's machines have 14.44 and 14.51).
+T["msvc"]["real vcvarsall: pinned toolset, and clangd's fallback"] = function()
+  local msvc = dofile("lua/utils/msvc.lua")
+  local vcvars = msvc.vcvarsall()
+  if not vcvars then
+    MiniTest.skip("no Visual Studio with the C++ tools")
+  end
+  local install = vim.fs.normalize(vcvars):match("^(.-)/VC/Auxiliary/Build/vcvarsall%.bat$")
+  local toolsets = vim.fn.readdir(vim.fs.joinpath(install, "VC/Tools/MSVC"))
+  if #toolsets < 2 then
+    MiniTest.skip("only one MSVC toolset installed")
+  end
+  table.sort(toolsets)
+  local oldest = toolsets[1]
+  eq(msvc.env("x64", { install = install, toolset = oldest }).VCToolsVersion, oldest)
+
+  -- clangd: a toolset that is not installed falls back to the install's newest, with a warning.
+  local result = child.lua(
+    [[
+    local install, missing = ...
+    local warnings = {}
+    vim.notify_once = function(msg) table.insert(warnings, msg) end
+    local env = require("utils.clangd").vcvars_env("x64", { install = install, toolset = missing })
+    return { version = env and env.VCToolsVersion, warnings = warnings }
+  ]],
+    { install, "14.99" }
+  )
+  eq(result.version, toolsets[#toolsets])
+  eq(#result.warnings, 1)
+  eq(result.warnings[1]:find("14.99", 1, true) ~= nil, true)
+end
+
+T["overseer"] = MiniTest.new_set {
+  hooks = {
+    pre_case = function()
+      H.start(child)
+    end,
+    post_once = child.stop,
+  },
+}
+
+T["overseer"]["the cmake generator and Git Checkout are registered"] = function()
+  child.lua([[require("lazy").load { plugins = { "overseer.nvim" } }]])
+  local names = child.lua_get([[(function()
+    local names = {}
+    for _, t in ipairs(require("utils.overseer").templates) do table.insert(names, t.name) end
+    return names
+  end)()]])
+  eq(names, { "cmake", "git checkout" })
+  eq(child.lua_get("vim.v.errmsg"), "")
+end
+
+T["overseer"]["one ready-to-run entry per preset, found from a subfolder"] = function()
+  local dir = vim.fs.normalize(vim.fn.tempname())
+  vim.fn.mkdir(vim.fs.joinpath(dir, "src"), "p")
+  vim.fn.writefile({ vim.json.encode(waku) }, vim.fs.joinpath(dir, "CMakePresets.json"))
+  local result = child.lua(
+    [[
+    local dir = ...
+    local tasks = require("utils.overseer").cmake_tasks(dir .. "/src")
+    local by_name, names = {}, {}
+    for _, t in ipairs(tasks) do
+      by_name[t.name] = t
+      table.insert(names, t.name)
+    end
+    return {
+      names = names,
+      params = vim.tbl_map(function(t) return t.params == nil end, tasks),
+      fresh = by_name["cmake configure mingw --fresh"].builder().cmd,
+      plain = by_name["cmake configure mingw"].builder().cmd,
+      build = by_name["cmake build arm64-release"].builder().cmd[1],
+      none = require("utils.overseer").cmake_tasks(vim.fn.tempname()),
+    }
+  ]],
+    { dir }
+  )
+  vim.fn.delete(dir, "rf")
+  eq(result.names, {
+    "cmake configure arm64-release",
+    "cmake configure arm64-release --fresh",
+    "cmake configure x64-release",
+    "cmake configure x64-release --fresh",
+    "cmake configure mingw",
+    "cmake configure mingw --fresh",
+    "cmake configure cl-debug",
+    "cmake configure cl-debug --fresh",
+    "cmake build arm64-release",
+    "cmake build x64-release",
+  })
+  -- No params: overseer runs them without its form.
+  eq(vim.tbl_contains(result.params, false), false)
+  eq(result.plain, { "cmake", "--preset", "mingw" })
+  eq(result.fresh, { "cmake", "--preset", "mingw", "--fresh" })
+  -- A build preset is wrapped through its configure preset's MSVC marker.
+  eq(result.build, "cmd.exe")
+  eq(type(result.none), "string")
+end
+
+T["overseer"]["one checkout entry per local branch, worktree branches left out"] = function()
+  local dir = vim.fs.normalize(vim.fn.tempname())
+  vim.fn.mkdir(dir, "p")
+  local function git(...)
+    local r = vim.system({ "git", "-c", "user.name=test", "-c", "user.email=test@test", ... }, { cwd = dir }):wait()
+    assert(r.code == 0, r.stderr)
+  end
+  git("init", "-q", "-b", "main")
+  git("commit", "-q", "--allow-empty", "-m", "first")
+  git("branch", "feature/a")
+  git("branch", "fix-b")
+  -- Checked out in another worktree, like main in ~/.config/nvim: git won't check it out twice.
+  git("worktree", "add", "-q", dir .. "-wt", "-b", "elsewhere")
+  local result = child.lua(
+    [[
+    local dir = ...
+    local o = require("utils.overseer")
+    local tasks = o.checkout_tasks(dir)
+    return {
+      names = vim.tbl_map(function(t) return t.name end, tasks),
+      params = vim.tbl_map(function(t) return t.params == nil end, tasks),
+      defn = tasks[1].builder(),
+      outside = o.checkout_tasks(vim.fn.tempname()),
+    }
+  ]],
+    { dir }
+  )
+  vim.fn.delete(dir, "rf")
+  vim.fn.delete(dir .. "-wt", "rf")
+  eq(result.names, { "git checkout feature/a", "git checkout fix-b" })
+  eq(vim.tbl_contains(result.params, false), false)
+  eq(result.defn.cmd, { "git", "checkout", "feature/a" })
+  eq(vim.fs.normalize(result.defn.cwd), dir)
+  eq(result.outside, "Not a git repository")
+end
+
+T["overseer"]["quickfix cursor stays at the bottom when the task finishes"] = function()
+  local script = vim.fs.normalize(vim.fn.tempname()) .. ".lua"
+  vim.fn.writefile({ 'for i = 1, 60 do print("line " .. i) end' }, script)
+  local lines = child.lua(
+    [[
+    require("lazy").load { plugins = { "overseer.nvim" } }
+    local overseer = require("overseer")
+    local script = ...
+    local function run(components)
+      vim.fn.setqflist({}, "f")
+      local task = overseer.new_task {
+        cmd = { vim.v.progpath, "--clean", "--headless", "-l", script },
+        components = components,
+      }
+      task:start()
+      vim.wait(10000, function() return task:is_complete() end, 20)
+      local winid = vim.fn.getqflist({ winid = 0 }).winid
+      local line = vim.api.nvim_win_get_cursor(winid)[1]
+      local last = vim.api.nvim_buf_line_count(vim.api.nvim_win_get_buf(winid))
+      vim.cmd("cclose")
+      return { line = line, last = last }
+    end
+    return {
+      without = run { { "on_output_quickfix", open = true }, "default" },
+      with = run { { "on_output_quickfix", open = true }, "user.qf_keep_cursor", "default" },
+    }
+  ]],
+    { script }
+  )
+  vim.fn.delete(script)
+  -- Without the component the replace on completion moves the window to the first entry: the bug.
+  eq(lines.without.line, 1)
+  eq(lines.with.line, lines.with.last)
+  eq(lines.with.last >= 60, true)
+end
+
+T["overseer"]["MSVC presets run inside vcvarsall.bat, others plainly"] = function()
+  local dir = vim.fs.normalize(vim.fn.tempname())
+  vim.fn.mkdir(dir, "p")
+  vim.fn.writefile({ vim.json.encode(waku) }, vim.fs.joinpath(dir, "CMakePresets.json"))
+  local result = child.lua(
+    [[
+    local root = ...
+    local o = require("utils.overseer")
+    local wrapped = o.cmake_cmd(root, "x64-release", { "cmake", "--preset", "x64-release" })
+    local plain = o.cmake_cmd(root, "mingw", { "cmake", "--preset", "mingw" })
+    local script = wrapped[#wrapped]
+    return { wrapped = wrapped, plain = plain, lines = vim.fn.readfile(script) }
+  ]],
+    { dir }
+  )
+  vim.fn.delete(dir, "rf")
+  eq(result.plain, { "cmake", "--preset", "mingw" })
+  eq({ result.wrapped[1], result.wrapped[2], result.wrapped[3] }, { "cmd.exe", "/d", "/c" })
+  eq(result.lines[1], "@echo off")
+  MiniTest.expect.equality(result.lines[2]:match('^call ".-vcvarsall%.bat" x64 >nul || exit /b 1$') ~= nil, true)
+  eq(result.lines[3], "cmake --preset x64-release")
+  eq(result.lines[4], "exit /b %errorlevel%")
+end
+
+T["overseer"]["keys exist, neonuget is gone"] = function()
+  eq(child.lua_get([[vim.fn.maparg("<leader>or", "n", false, true).desc]]), "Run Overseer Task")
+  eq(child.lua_get([[vim.fn.maparg("<leader>oo", "n", false, true).desc]]), "Overseer Task List")
+  eq(child.lua_get([[require("lazy.core.config").spec.plugins["neonuget"] == nil]]), true)
+end
+
+return T

@@ -41,20 +41,11 @@ local function newest(dirs)
   return dirs[1]
 end
 
---- Configure presets by name, from CMakeUserPresets.json first, then CMakePresets.json.
+--- Configure presets by name, from CMakeUserPresets.json first, then CMakePresets.json (lua/utils/cmake.lua).
 ---@param root string
 ---@return table<string, table>
 local function configure_presets(root)
-  local by_name = {}
-  for _, file in ipairs { "CMakeUserPresets.json", "CMakePresets.json" } do
-    local data = read_json(vim.fs.joinpath(root, file))
-    for _, preset in ipairs(type(data) == "table" and data.configurePresets or {}) do
-      if type(preset) == "table" and preset.name and not by_name[preset.name] then
-        by_name[preset.name] = preset
-      end
-    end
-  end
-  return by_name
+  return (require("utils.cmake").presets(root, "configurePresets"))
 end
 
 --- A preset's binaryDir, following `inherits` to the first parent that sets one.
@@ -246,7 +237,10 @@ function M.detect_toolchain(dir)
 
   local name = vim.fs.basename(compiler):lower():gsub("%.exe$", "")
   if name == "cl" or name == "clang-cl" then
-    return { kind = "msvc", compiler = compiler }
+    -- CMake can write 8.3 short names (.../MSVC/1451~1.362/...), which hide the toolset version msvc_toolchain
+    -- reads. fs_realpath returns the long form. Only for MSVC: --query-driver must match the database's own spelling.
+    local long = vim.uv.fs_realpath(compiler)
+    return { kind = "msvc", compiler = long and vim.fs.normalize(long) or compiler }
   end
   if name:match("g%+%+") or name:match("gcc") or name:match("clang") or name == "c++" or name == "cc" then
     return { kind = "gnu", compiler = compiler }
@@ -265,6 +259,18 @@ function M.vcvars_arch(compiler)
   return host == target and target or (host .. "_" .. target)
 end
 
+--- The Visual Studio install and MSVC toolset a compiler comes from, read from its path:
+--- <install>/VC/Tools/MSVC/<toolset>/bin/Hostx64/x64/cl.exe. clangd's environment and clangd itself come from these,
+--- so headers, libraries and clangd all match what built the project. A clang-cl from Visual Studio
+--- (<install>/VC/Tools/Llvm/...) has an install and no toolset; one from a standalone LLVM has neither.
+---@param compiler string cl.exe or clang-cl path, forward slashes
+---@return utils.msvc.Opts
+function M.msvc_toolchain(compiler)
+  local install = compiler:match("^(.-)/[Vv][Cc]/[Tt]ools/")
+  local toolset = compiler:match("/[Vv][Cc]/[Tt]ools/[Mm][Ss][Vv][Cc]/(%d+%.%d+[%.%d]*)/")
+  return { install = install, toolset = toolset }
+end
+
 --- The clangd that ships with the same Visual Studio install as an MSVC compiler, when that install has the C++ Clang
 --- tools. A clangd older than the compiler's STL crashed on it: Visual Studio 2022's clangd 19 on Visual Studio
 --- 2026's MSVC 14.52 headers with /std:c++latest (Waku). Matching the install keeps clangd as new as the headers.
@@ -276,7 +282,7 @@ function M.msvc_clangd(compiler)
   if name == "clang-cl.exe" or name == "clang-cl" then
     table.insert(candidates, vim.fs.joinpath(vim.fs.dirname(compiler), "clangd.exe"))
   end
-  local install = compiler:match("^(.-)/[Vv][Cc]/[Tt]ools/[Mm][Ss][Vv][Cc]/")
+  local install = M.msvc_toolchain(compiler).install
   if install then
     table.insert(candidates, vim.fs.joinpath(install, "VC/Tools/Llvm/x64/bin/clangd.exe"))
     table.insert(candidates, vim.fs.joinpath(install, "VC/Tools/Llvm/bin/clangd.exe"))
@@ -288,19 +294,8 @@ function M.msvc_clangd(compiler)
   end
 end
 
---- Parses `set` output into a table. Names can hold `_` and `(`, as in ProgramFiles(x86) and VSCMD_ARG_TGT_ARCH.
----@param output string
----@return table<string, string>
-function M.parse_set(output)
-  local env = {}
-  for line in output:gmatch("[^\r\n]+") do
-    local name, value = line:match("^([^=]+)=(.*)$")
-    if name then
-      env[name] = value
-    end
-  end
-  return env
-end
+-- Parses `set` output (lua/utils/msvc.lua).
+M.parse_set = require("utils.msvc").parse_set
 
 -- The vcvarsall.bat variables clang's MSVC toolchain support reads: headers, libraries, and where Visual Studio and
 -- the Windows SDK live. Only these reach clangd. Passing vcvars' whole environment replaced Neovim's, PATH included,
@@ -337,55 +332,43 @@ function M.toolchain_env(env)
   return picked
 end
 
----@type table<string, table<string, string>|false>
-local env_cache = {}
-
---- The environment vcvarsall.bat sets up, for running clangd against an MSVC build. Cached per architecture.
---- Runs a temporary batch file rather than `cmd /c "...vcvarsall.bat" x64 && set`, because cmd's rules for quotes
---- inside /c break on the path's spaces.
+--- The toolchain variables of vcvarsall.bat's environment (lua/utils/msvc.lua), for running clangd against an
+--- MSVC build. Uses the compiler's own install and toolset when given. If that toolset or install is gone (removed
+--- since the build), it falls back to the install's newest toolset, then the newest Visual Studio, and says so.
 ---@param arch string vcvarsall.bat argument, from vcvars_arch
+---@param toolchain? utils.msvc.Opts from msvc_toolchain
 ---@return table<string, string>?
-function M.vcvars_env(arch)
-  if env_cache[arch] ~= nil then
-    return env_cache[arch] or nil
+function M.vcvars_env(arch, toolchain)
+  local msvc = require("utils.msvc")
+  toolchain = toolchain or {}
+  local tries = {
+    toolchain,
+    { install = toolchain.install },
+    {},
+  }
+  for i, opts in ipairs(tries) do
+    -- Skip a try that is the same as the one before it (no toolset, or no install).
+    local same = i > 1 and opts.install == tries[i - 1].install and opts.toolset == tries[i - 1].toolset
+    if not same then
+      local env = msvc.env(arch, opts)
+      if env then
+        if i > 1 then
+          -- Once per message: every clangd start for this compiler takes the same fallback.
+          vim.notify_once(
+            ("clangd: MSVC %s from %s is not installed; using %s."):format(
+              toolchain.toolset or "toolset",
+              toolchain.install or "Visual Studio",
+              env.VCToolsVersion or "the newest"
+            ),
+            vim.log.levels.WARN
+          )
+        end
+        return M.toolchain_env(env)
+      end
+    end
   end
-  env_cache[arch] = false
-
-  local vswhere = vim.fs.joinpath(
-    vim.env["ProgramFiles(x86)"] or "C:/Program Files (x86)",
-    "Microsoft Visual Studio/Installer/vswhere.exe"
-  )
-  local found = vim
-    .system({
-      vswhere,
-      "-latest",
-      "-products",
-      "*",
-      "-requires",
-      "Microsoft.VisualStudio.Component.VC.Tools.x86.x64",
-      "-property",
-      "installationPath",
-    }, { text = true })
-    :wait()
-  local install = found.code == 0 and vim.trim(found.stdout or "") or ""
-  if install == "" then
-    vim.notify("clangd: vswhere found no Visual Studio with the C++ tools", vim.log.levels.WARN)
-    return nil
-  end
-
-  local vcvars = vim.fs.joinpath(install, "VC/Auxiliary/Build/vcvarsall.bat"):gsub("/", "\\")
-  local script = vim.fn.tempname() .. ".bat"
-  vim.fn.writefile({ "@echo off", string.format('call "%s" %s >nul', vcvars, arch), "set" }, script)
-  local result = vim.system({ "cmd.exe", "/d", "/c", script }, { text = true }):wait()
-  os.remove(script)
-  if result.code ~= 0 then
-    vim.notify("clangd: vcvarsall.bat failed: " .. (result.stderr or ""), vim.log.levels.WARN)
-    return nil
-  end
-
-  local env = M.toolchain_env(M.parse_set(result.stdout or ""))
-  env_cache[arch] = env
-  return env
+  vim.notify_once("clangd: vcvarsall.bat failed; clangd runs without the MSVC environment.", vim.log.levels.WARN)
+  return nil
 end
 
 --- Whether the project's .clangd already names a compilation database, which then wins over ours.
@@ -461,7 +444,7 @@ function M.command(root, base)
     return cmd, nil
   end
   cmd[1] = M.msvc_clangd(toolchain.compiler) or cmd[1]
-  return cmd, M.vcvars_env(M.vcvars_arch(toolchain.compiler))
+  return cmd, M.vcvars_env(M.vcvars_arch(toolchain.compiler), M.msvc_toolchain(toolchain.compiler))
 end
 
 --- The project root for the current buffer: its clangd client's root, else the nearest root marker, else the cwd.

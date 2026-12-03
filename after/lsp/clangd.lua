@@ -13,10 +13,13 @@ local base = {
 return {
   cmd = function(dispatchers, config)
     -- No root marker (a loose .cpp outside any project): plain clangd, nothing to detect or save a choice for.
+    -- Each start is recorded for :LspInfo, which can't read a function cmd.
     if not config.root_dir then
+      Utils.lsp.record("clangd", nil, base)
       return vim.lsp.rpc.start(base, dispatchers)
     end
     local cmd, env = Utils.clangd.command(config.root_dir, base)
+    Utils.lsp.record("clangd", config.root_dir, cmd, env)
     return vim.lsp.rpc.start(cmd, dispatchers, { cwd = config.root_dir, env = env })
   end,
   filetypes = { "c", "cpp", "objc", "objcpp", "cuda" },

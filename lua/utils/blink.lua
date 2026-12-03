@@ -89,8 +89,14 @@ M.sources = {
   default = { "lsp", "easy-dotnet", "path", "snippets", "buffer" },
   per_filetype = {
     lua = { inherit_defaults = true, "lazydev" },
+    -- overseer's task form: its argument values (presets, branches), as overseer itself configures for nvim-cmp.
+    OverseerForm = { "overseer", "path" },
   },
   providers = {
+    overseer = {
+      name = "overseer",
+      module = "blink.compat.source",
+    },
     ["easy-dotnet"] = {
       name = "easy-dotnet",
       enabled = true,

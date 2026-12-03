@@ -20,6 +20,12 @@ return {
       kinds[i] = icons[kind] and (icons[kind] .. " " .. kind) or kind
     end
 
+    -- Replaces lspconfig's :LspInfo, an alias for :checkhealth vim.lsp, which shows no executable or environment for a
+    -- server whose cmd is a function (clangd's).
+    vim.api.nvim_create_user_command("LspInfo", function(opts)
+      Utils.lsp.info(opts.bang)
+    end, { bang = true, desc = "LSP clients: server, executable, environment, root (! for every client)" })
+
     vim.api.nvim_create_autocmd("LspAttach", {
       group = vim.api.nvim_create_augroup("barnt/lsp_attach", { clear = true }),
       desc = "LSP keys and features for the attached buffer",

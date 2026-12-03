@@ -4,29 +4,39 @@
 local is_test = vim.env.NVIM_CONFIG_TEST == "1"
 
 return {
-  "saghen/blink.cmp",
-  version = false,
-  branch = "main",
-  dependencies = { "saghen/blink.lib" },
-  event = { "InsertEnter", "CmdlineEnter" },
-  build = function()
-    if not is_test then
-      -- Use `gb` in :Lazy to rebuild.
-      require("blink.cmp").build():pwait()
-    end
-  end,
-  ---@module "blink.cmp"
-  ---@type blink.cmp.Config
-  opts = function()
-    local blink = Utils.blink
-    return {
-      appearance = blink.appearance,
-      fuzzy = { implementation = is_test and "lua" or "prefer_rust_with_warning" },
-      keymap = blink.keymap,
-      cmdline = blink.cmdline,
-      completion = blink.completion,
-      signature = blink.signature,
-      sources = blink.sources,
-    }
-  end,
+  -- Lets blink use nvim-cmp sources: here overseer's, which completes values in its task form. overseer registers
+  -- it through require("cmp"), which blink.compat provides.
+  {
+    "saghen/blink.compat",
+    version = "2.*",
+    lazy = true,
+    opts = {},
+  },
+  {
+    "saghen/blink.cmp",
+    version = false,
+    branch = "main",
+    dependencies = { "saghen/blink.lib" },
+    event = { "InsertEnter", "CmdlineEnter" },
+    build = function()
+      if not is_test then
+        -- Use `gb` in :Lazy to rebuild.
+        require("blink.cmp").build():pwait()
+      end
+    end,
+    ---@module "blink.cmp"
+    ---@type blink.cmp.Config
+    opts = function()
+      local blink = Utils.blink
+      return {
+        appearance = blink.appearance,
+        fuzzy = { implementation = is_test and "lua" or "prefer_rust_with_warning" },
+        keymap = blink.keymap,
+        cmdline = blink.cmdline,
+        completion = blink.completion,
+        signature = blink.signature,
+        sources = blink.sources,
+      }
+    end,
+  },
 }

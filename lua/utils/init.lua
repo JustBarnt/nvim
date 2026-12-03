@@ -2,10 +2,13 @@
 ---@class utils
 ---@field blink utils.blink
 ---@field clangd utils.clangd
+---@field cmake utils.cmake
 ---@field files utils.files
 ---@field format utils.format
 ---@field git utils.git
 ---@field lsp utils.lsp
+---@field msvc utils.msvc
+---@field overseer utils.overseer
 ---@field treesitter utils.treesitter
 ---@field ui utils.ui
 ---@field wezterm utils.wezterm

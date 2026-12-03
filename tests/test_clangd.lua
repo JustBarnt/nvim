@@ -146,6 +146,26 @@ T["vcvars_arch"] = function()
   eq(clangd.vcvars_arch("C:/LLVM/bin/clang-cl.exe"), "x64")
 end
 
+T["msvc_toolchain"] = function()
+  eq(
+    clangd.msvc_toolchain(
+      "C:/Program Files/Microsoft Visual Studio/18/Community/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x64/cl.exe"
+    ),
+    { install = "C:/Program Files/Microsoft Visual Studio/18/Community", toolset = "14.51.36231" }
+  )
+  -- VS 2022, lower case as some generators write it.
+  eq(
+    clangd.msvc_toolchain(
+      "c:/program files/microsoft visual studio/2022/professional/vc/tools/msvc/14.44.35207/bin/hostx64/x86/cl.exe"
+    ),
+    { install = "c:/program files/microsoft visual studio/2022/professional", toolset = "14.44.35207" }
+  )
+  -- Visual Studio's clang-cl: its install, no toolset (vcvarsall picks the newest).
+  eq(clangd.msvc_toolchain("C:/VS/18/Community/VC/Tools/Llvm/x64/bin/clang-cl.exe"), { install = "C:/VS/18/Community" })
+  -- A standalone LLVM: neither, so the newest Visual Studio is used.
+  eq(clangd.msvc_toolchain("C:/LLVM/bin/clang-cl.exe"), {})
+end
+
 -- main's parser used ^(%w+)= and dropped these names.
 T["parse_set keeps names with _ and ("] = function()
   local env =

@@ -95,4 +95,106 @@ T["wants_install"] = function()
   eq(lsp.wants_install({ mason = "stylua" }, false, false), true)
 end
 
+T[":LspInfo"] = MiniTest.new_set {
+  hooks = {
+    pre_case = function()
+      H.start(child)
+    end,
+  },
+}
+
+-- An in-process server: a cmd function returning the RPC table vim.lsp.start accepts. It answers initialize with a
+-- serverInfo, like clangd's "clangd version ...", and records itself as clangd's cmd function does.
+local fake_server = [[
+  local root = ...
+  local long = string.rep("C:\\include;", 30)
+  local client_id = vim.lsp.start({
+    name = "fake",
+    root_dir = root,
+    cmd = function(dispatchers)
+      Utils.lsp.record("fake", root, { vim.v.progpath, "--fake-flag" }, { VCToolsVersion = "14.51.36231", INCLUDE = long })
+      return {
+        request = function(method, _, callback)
+          vim.schedule(function()
+            if method == "initialize" then
+              callback(nil, { capabilities = {}, serverInfo = { name = "fake-server", version = "fake-server version 1.2" } })
+            else
+              callback(nil, nil)
+            end
+          end)
+          return true, 1
+        end,
+        notify = function() return true end,
+        is_closing = function() return false end,
+        terminate = function() end,
+      }
+    end,
+  })
+  vim.wait(2000, function() return vim.lsp.get_client_by_id(client_id).initialized end)
+  return Utils.lsp.info_lines(false)
+]]
+
+T[":LspInfo"]["shows the server, the recorded executable and environment"] = function()
+  child.cmd("enew")
+  child.api.nvim_buf_set_name(0, "Xlspinfo.cpp")
+  local lines = child.lua(fake_server, { H.root })
+  local text = table.concat(lines, "\n")
+  local function has(s)
+    eq(text:find(s, 1, true) ~= nil, true, s)
+  end
+  has("## fake (id ")
+  has("running)")
+  -- The version starts with the name, as clangd's does ("clangd version 23.1.0"); the name isn't shown twice.
+  has("- Server: fake-server version 1.2\n")
+  has("- Executable: `" .. vim.fs.normalize(child.lua_get("vim.v.progpath")) .. "`")
+  has("- Arguments: `--fake-flag`")
+  has("  - `VCToolsVersion=14.51.36231`")
+  -- INCLUDE is cut to one readable line.
+  has("  - `INCLUDE=" .. string.rep("C:\\include;", 30):sub(1, 120) .. "…`")
+  has("- Root: `" .. H.root .. "`")
+  has("- Buffers: Xlspinfo.cpp")
+  has("- Offset encoding: utf-16")
+end
+
+T[":LspInfo"]["a mason .cmd shim leads to the exe it runs"] = function()
+  local dir = vim.fs.normalize(vim.fn.tempname())
+  local exe = vim.fs.joinpath(dir, "packages/clangd/clangd_23.1.0/bin/clangd.exe")
+  vim.fn.mkdir(vim.fs.dirname(exe), "p")
+  vim.fn.writefile({}, exe)
+  vim.fn.mkdir(vim.fs.joinpath(dir, "bin"), "p")
+  local shim = vim.fs.joinpath(dir, "bin/clangd.CMD")
+  -- The last line of mason's shim.
+  vim.fn.writefile({
+    "@ECHO off",
+    [[endLocal & goto #_undefined_# 2>NUL || title %COMSPEC% & "%dp0%\..\packages\clangd\clangd_23.1.0\bin\clangd.exe" %*]],
+  }, shim)
+  local target = child.lua_get("Utils.lsp.shim_target(...)", { shim })
+  local not_shim = child.lua_get("Utils.lsp.shim_target(...)", { exe })
+  vim.fn.delete(dir, "rf")
+  eq(target:lower(), exe:lower())
+  eq(not_shim, vim.NIL)
+end
+
+T[":LspInfo"]["a table cmd is shown with its PATH lookup"] = function()
+  local started = child.lua_get([[Utils.lsp.started_by({ name = "x", config = { cmd = { "nvim", "--stdio" } } })]])
+  eq(started.cmd, { "nvim", "--stdio" })
+  eq(child.lua_get([[Utils.lsp.started_by({ name = "x", config = { cmd = function() end } })]]), vim.NIL)
+end
+
+T[":LspInfo"]["no clients, and the command opens a float that q closes"] = function()
+  eq(
+    child.lua_get("Utils.lsp.info_lines(false)")[5],
+    "No LSP clients are attached to this buffer. `:LspInfo!` lists all."
+  )
+  -- Ours, not lspconfig's alias for :checkhealth vim.lsp.
+  child.lua([[require("lazy").load { plugins = { "nvim-lspconfig" } }]])
+  eq(child.lua_get("vim.api.nvim_get_commands({}).LspInfo.desc"):find("executable", 1, true) ~= nil, true)
+  local wins = #child.api.nvim_list_wins()
+  child.cmd("LspInfo!")
+  eq(#child.api.nvim_list_wins(), wins + 1)
+  eq(child.bo.filetype, "markdown")
+  child.type_keys("q")
+  eq(#child.api.nvim_list_wins(), wins)
+end
+
 return T
