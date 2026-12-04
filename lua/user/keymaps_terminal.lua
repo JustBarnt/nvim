@@ -7,6 +7,11 @@ map("n", "<leader>|", "<C-w>v", { desc = "Split Window Right" })
 -- Lazy
 map("n", "<leader>l", "<CMD>Lazy<CR>", { desc = "Lazy" })
 
+-- Focus mode (lua/utils/focus.lua): on by default, this turns it off and on everywhere.
+map("n", "<leader>uf", function()
+  Utils.focus.toggle()
+end, { desc = "Toggle: Focus Mode" })
+
 -- Buffer navigation: <S-h>/<S-l> are bufferline's (lua/plugins/ui/bufferline.lua), to follow its tab order.
 map("n", "<leader>bD", "<CMD>bd<CR>", { desc = "Delete Buffer and Window" })
 
