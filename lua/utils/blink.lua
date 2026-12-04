@@ -130,4 +130,55 @@ M.sources = {
   },
 }
 
+--- Switches the running blink to the Rust matcher, once the library for blink's current commit is built. Uses
+--- blink.cmp.fuzzy, internal to blink, so a failure (say a blink update renames it) becomes a notification rather than
+--- an error: blink's own setup picks the Rust matcher on the next start anyway.
+---@return boolean switched
+function M.use_rust()
+  local ok, result = pcall(function()
+    local fuzzy = require("blink.cmp.fuzzy")
+    if fuzzy.implementation_type == "rust" then
+      return false
+    end
+    -- Load the library first: set_implementation sets the type before it loads the module, so a failed load there
+    -- would leave blink believing it runs Rust with the Lua matcher in place.
+    require("blink.cmp.fuzzy.rust")
+    fuzzy.set_implementation("rust")
+    -- The frecency database counts as set up once the Lua matcher's no-op setup ran; the Rust one needs its own.
+    fuzzy.has_init_db = false
+    return true
+  end)
+  if not ok then
+    vim.notify(
+      "blink.cmp: built the Rust matcher but couldn't switch to it, restart to use it:\n" .. tostring(result),
+      vim.log.levels.WARN
+    )
+    return false
+  end
+  if result then
+    vim.notify("blink.cmp: switched to the Rust matcher", vim.log.levels.INFO)
+  end
+  return result
+end
+
+--- blink.cmp's build hook. cargo takes 3-5 minutes, and waiting for it (the build's :pwait()) froze Neovim that long, so
+--- the build runs in the background: blink keeps the Lua matcher meanwhile and switches when the build is done. A
+--- session already on the Rust matcher (an update) can't load a second library for the same module, so it is told a
+--- restart is needed instead. blink reports the build's own progress and errors.
+function M.build()
+  local ok, fuzzy = pcall(require, "blink.cmp.fuzzy")
+  local on_rust = ok and fuzzy.implementation_type == "rust"
+  if on_rust then
+    vim.notify(
+      "blink.cmp: a Rust library is already built; a restart will be required once the new build is finished",
+      vim.log.levels.INFO
+    )
+  end
+  require("blink.cmp").build():on_resolve(function()
+    if not on_rust then
+      vim.schedule(M.use_rust)
+    end
+  end)
+end
+
 return M

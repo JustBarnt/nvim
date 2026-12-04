@@ -20,8 +20,8 @@ return {
     event = { "InsertEnter", "CmdlineEnter" },
     build = function()
       if not is_test then
-        -- Use `gb` in :Lazy to rebuild.
-        require("blink.cmp").build():pwait()
+        -- In the background, switching to Rust when done (lua/utils/blink.lua). Use `gb` in :Lazy to rebuild.
+        Utils.blink.build()
       end
     end,
     ---@module "blink.cmp"
