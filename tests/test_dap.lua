@@ -27,10 +27,22 @@ end
 local stepping = { "Step Over", "Step Into", "Step Out", "Restart Frame" }
 local none = { "", "", "", "" }
 
--- main required nvim-dap at startup through Utils.dap.init().
-T["nvim-dap is not loaded and the arrows are not mapped after startup"] = function()
-  eq(child.lua_get("package.loaded.dap == nil"), true)
+T["the arrows are not mapped after startup"] = function()
   eq(arrow_maps(), none)
+end
+
+-- easy-dotnet registers its adapter at startup, which loads nvim-dap with it (5e-3, option A).
+T["easy-dotnet registers its adapter and C# config with nvim-dap"] = function()
+  local result = child.lua([[
+    require("lazy").load { plugins = { "easy-dotnet.nvim" } }
+    local dap = require("dap")
+    return {
+      adapter = type(dap.adapters["easy-dotnet"]),
+      cs = vim.tbl_map(function(c) return c.name end, dap.configurations.cs or {}),
+      mem_cpu_usage = require("easy-dotnet.options").get_option("debugger").mem_cpu_usage,
+    }
+  ]])
+  eq(result, { adapter = "function", cs = { "easy-dotnet" }, mem_cpu_usage = false })
 end
 
 T["a session maps the arrows to stepping, the last one ending removes them"] = function()

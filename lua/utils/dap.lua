@@ -1,5 +1,6 @@
 -- Debugger setup: signs, the stopped-line highlight, step keys that exist only while a session runs, and the
--- adapters and launch configs per language (C and C++ here; C# in 5e-3, PHP in 5e-4).
+-- adapters and launch configs per language (C and C++ here; PHP in 5e-4). C# is easy-dotnet's own
+-- (lua/plugins/lsp/easy-dotnet.lua).
 
 ---@class utils.dap
 local M = {}

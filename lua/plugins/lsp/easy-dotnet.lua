@@ -1,7 +1,10 @@
 return {
   "GustavEikaas/easy-dotnet.nvim",
-  -- Starts Roslyn for C#, so Roslyn is not in lua/user/lsp.lua. nvim-dap returns as a dependency in step 5e.
-  dependencies = { "nvim-lua/plenary.nvim", "folke/snacks.nvim" },
+  -- Starts Roslyn for C#, so Roslyn is not in lua/user/lsp.lua. Also debugs C#: it builds the project, starts its
+  -- bundled netcoredbg and opens the nvim-dap session itself.
+  -- Its setup registers its debug adapter with nvim-dap, so nvim-dap loads at startup with it (about 14 ms, measured
+  -- 2026-12-03); registering it ourselves on nvim-dap's first use would copy easy-dotnet's internals.
+  dependencies = { "nvim-lua/plenary.nvim", "folke/snacks.nvim", "mfussenegger/nvim-dap" },
   opts = {
     managed_terminal = {
       auto_hide = true, -- auto hides terminal if exit code is 0
@@ -24,8 +27,11 @@ return {
       bin_path = nil,
       console = "integratedTerminal", -- Controls where the target app runs: "integratedTerminal" (Neovim buffer) or "externalTerminal" (OS window)
       apply_value_converters = true,
-      -- Off until nvim-dap arrives in step 5.
-      auto_register_dap = false,
+      -- In a .cs file, <leader>dc offers easy-dotnet's config, which opens its project picker (:Dotnet debug
+      -- profile). nvim-dap reports "Run aborted" each time: the config cancels nvim-dap's run to hand over.
+      auto_register_dap = true,
+      -- Samples CPU and memory for two nvim-dap-ui widgets; dap-view can't show them.
+      mem_cpu_usage = false,
       mappings = {
         open_variable_viewer = { lhs = "T", desc = "open variable viewer" },
       },
@@ -118,8 +124,9 @@ return {
     server = {
       ---@type nil | "Off" | "Critical" | "Error" | "Warning" | "Information" | "Verbose" | "All"
       log_level = nil,
-      -- also need nuget installed: `winget install Microsoft.NuGet`
-      use_visual_studio = true,
+      -- Set in config below, per project (lua/utils/dotnet.lua): Visual Studio's MSBuild for .NET Framework projects
+      -- (which also need the nuget CLI: `winget install Microsoft.NuGet`), the SDK's otherwise.
+      use_visual_studio = false,
     },
     -- choose which picker to use with the plugin
     -- possible values are "telescope" | "fzf" | "snacks" | "basic"
@@ -144,4 +151,9 @@ return {
       setqflist = false,
     },
   },
+  config = function(_, opts)
+    -- Here rather than in opts, so the project scan runs only where easy-dotnet loads (never in VSNeo).
+    opts.server.use_visual_studio = Utils.dotnet.use_visual_studio(vim.fn.getcwd())
+    require("easy-dotnet").setup(opts)
+  end,
 }

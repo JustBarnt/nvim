@@ -4,6 +4,7 @@
 ---@field clangd utils.clangd
 ---@field cmake utils.cmake
 ---@field dap utils.dap
+---@field dotnet utils.dotnet
 ---@field files utils.files
 ---@field format utils.format
 ---@field git utils.git

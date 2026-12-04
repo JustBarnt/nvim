@@ -1,6 +1,6 @@
 -- Debugger: nvim-dap, with nvim-dap-view for its windows and inline values. Terminal only: in VSNeo the same
--- <leader>d letters drive Visual Studio's debugger (lua/user/keymaps_vsneo.lua). Loads on the first <leader>d key,
--- or when easy-dotnet or rustaceanvim require("dap") to start a session.
+-- <leader>d letters drive Visual Studio's debugger (lua/user/keymaps_vsneo.lua). Loads at startup with easy-dotnet,
+-- which registers its C# adapter (lua/plugins/lsp/easy-dotnet.lua).
 
 ---@param method string
 local function dap(method)
