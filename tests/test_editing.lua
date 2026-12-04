@@ -108,4 +108,23 @@ T["git grammars"]["keeps the download when the revision differs"] = function()
   eq(fixture_path_after_update("ffffffffffffffffffffffffffffffffffffffff"), vim.NIL)
 end
 
+-- An install at startup runs build before any init and before plugin/ files: no hook and no :TSUpdate yet.
+T["git grammars"]["build works before init and before :TSUpdate exists"] = function()
+  local result = child.lua([[
+    vim.api.nvim_del_augroup_by_name("barnt/treesitter_git")
+    pcall(vim.api.nvim_del_user_command, "TSUpdate")
+    -- The fetch finishes at once, and the update only records its call.
+    local calls = {}
+    Utils.treesitter.fetch = function(_, on_done) on_done({}) end
+    require("nvim-treesitter").update = function(languages, opts)
+      table.insert(calls, { languages = languages == nil and "all" or languages, opts = opts })
+    end
+
+    require("lazy.core.config").plugins["nvim-treesitter"].build()
+    local hooks = vim.api.nvim_get_autocmds({ group = "barnt/treesitter_git", event = "User", pattern = "TSUpdate" })
+    return { calls = calls, hooks = #hooks }
+  ]])
+  eq(result, { calls = { { languages = "all", opts = { summary = true } } }, hooks = 1 })
+end
+
 return T

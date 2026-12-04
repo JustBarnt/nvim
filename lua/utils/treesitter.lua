@@ -74,6 +74,20 @@ function M.use_fetched_grammars()
   end
 end
 
+--- Creates the `User TSUpdate` hook that makes every install compile from the fetched sources. Called from the
+--- plugin's init and again from its build: when lazy.nvim installs a missing plugin at startup, it runs build before
+--- any plugin's init. The augroup is cleared each time, so calling it twice leaves one hook.
+function M.register_fetch_hook()
+  vim.api.nvim_create_autocmd("User", {
+    group = vim.api.nvim_create_augroup("barnt/treesitter_git", { clear = true }),
+    pattern = "TSUpdate",
+    desc = "Compile parsers from grammar sources fetched with git",
+    callback = function()
+      M.use_fetched_grammars()
+    end,
+  })
+end
+
 --- Fetches each language's grammar at the revision nvim-treesitter pins: one commit, no history. Runs in parallel
 --- and calls on_done (scheduled) with the languages that failed.
 ---@param langs string[]

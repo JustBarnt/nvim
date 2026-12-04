@@ -26,20 +26,17 @@ return {
     -- Fetch grammar sources with git first, so the update compiles them instead of downloading with curl.
     -- An update moves the pinned revisions, so the fetch must follow every update.
     build = function()
+      -- When lazy.nvim installs nvim-treesitter at startup (it was missing), build runs before any init and before
+      -- the plugin's plugin/ files are sourced: neither the hook nor :TSUpdate exists yet. So the hook is registered
+      -- here too, and the update goes through the Lua API that :TSUpdate itself calls.
+      Utils.treesitter.register_fetch_hook()
       Utils.treesitter.fetch(ensure_installed, function()
-        vim.cmd("TSUpdate")
+        require("nvim-treesitter").update(nil, { summary = true })
       end)
     end,
     init = function()
-      -- In init, not config: on the first install, build runs before config, and the hook must already exist.
-      vim.api.nvim_create_autocmd("User", {
-        group = vim.api.nvim_create_augroup("barnt/treesitter_git", { clear = true }),
-        pattern = "TSUpdate",
-        desc = "Compile parsers from grammar sources fetched with git",
-        callback = function()
-          Utils.treesitter.use_fetched_grammars()
-        end,
-      })
+      -- In init, not config: on an install or update, build runs before config, and the hook must already exist.
+      Utils.treesitter.register_fetch_hook()
     end,
     opts_extend = { "ensure_installed" },
     opts = { ensure_installed = ensure_installed },
