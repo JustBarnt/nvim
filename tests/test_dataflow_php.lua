@@ -206,6 +206,23 @@ function f($kind, $x) {
   eq(faded(src, 2, "$kind"), { "$r = 0;", "$x" })
 end
 
+T["a case depends on the switch and its own label, not the labels above"] = function()
+  local src = [[
+<?php
+function f($kind, $px, $r) {
+    switch ($kind) {
+        case 1:
+            $r = $px + 1;
+            break;
+        case 2:
+            $r = $px - 1;
+            break;
+    }
+    return $r;
+}]]
+  eq(faded(src, 8, "$px"), { "$r", "$r = $px + 1;", "break;", "break;", "case 1:" })
+end
+
 T["try and catch"] = function()
   local src = [[
 <?php

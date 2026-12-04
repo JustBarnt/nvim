@@ -644,7 +644,7 @@ function B:foreach(node, ctx)
   return { kind = "loop", header = not into and header or nil, body = prog }
 end
 
---- `switch` as an if chain: each section runs only when the ones before didn't match.
+--- `switch`: one branch per section.
 ---@param node TSNode switch_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -658,20 +658,22 @@ function B:switch(node, ctx)
   local header = self:stmt_unit(ctx, ranges)
   self:expr(node:field("value")[1], header)
   local own = not into and header or nil
-  local controls = with(ctx.controls, own)
+  -- A switch jumps straight to the matching label, so a section depends on the switch and its own label only.
+  local switch_controls = with(ctx.controls, own)
   local branches, has_else = {}, false
   for section in statements(body) do
     self:push()
     local label = span(section, keyword(section, ":", true))
     local h
+    local controls = switch_controls
     if keyword(section, "default") then
       has_else = true
       if own then
         table.insert(own.ranges, label)
       end
     else
-      h = into or self:unit({ label }, vim.list_slice(controls))
-      controls = with(controls, not into and h or nil)
+      h = into or self:unit({ label }, vim.list_slice(switch_controls))
+      controls = with(switch_controls, not into and h or nil)
     end
     local prog = {}
     for child in statements(section) do

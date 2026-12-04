@@ -20,9 +20,10 @@ local M = {}
 ---@field occurrences utils.dataflow.Range[] every place the variable under the cursor appears in the function
 
 -- Treesitter language to its rules module. php_only is the same grammar without the HTML around it.
-local LANGS = { lua = "lua", php = "php", php_only = "php", c_sharp = "cs" }
+-- C shares the C++ rules: its grammar has the same node names, without classes and lambdas.
+local LANGS = { lua = "lua", php = "php", php_only = "php", c_sharp = "cs", cpp = "cpp", c = "cpp" }
 -- Filetypes focus mode runs in.
-local FILETYPES = { lua = true, php = true, cs = true }
+local FILETYPES = { lua = true, php = true, cs = true, cpp = true, c = true }
 
 ------------------------------------------------------------------------------------------------------------------------
 -- Pass 2: reaching definitions
@@ -300,7 +301,7 @@ function M.analyze_tree(root, source, row, col, lang)
   return result
 end
 
---- True for the filetypes with rules: Lua, PHP and C#.
+--- True for the filetypes with rules: Lua, PHP, C#, C++ and C.
 ---@param buf integer
 ---@return boolean
 function M.supports(buf)

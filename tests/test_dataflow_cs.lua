@@ -189,6 +189,24 @@ class C {
   eq(faded(src, 2, "kind"), { "int r = 0;", "int x" })
 end
 
+T["a section depends on the switch and its own label, not the labels above"] = function()
+  local src = [[
+class C {
+    int F(int kind, int px, int r) {
+        switch (kind) {
+            case 1:
+                r = px + 1;
+                break;
+            case 2:
+                r = px - 1;
+                break;
+        }
+        return r;
+    }
+}]]
+  eq(faded(src, 8, "px"), { "break;", "break;", "case 1:", "int r", "r = px + 1;" })
+end
+
 T["for, try and an early return"] = function()
   local src = [[
 class C {

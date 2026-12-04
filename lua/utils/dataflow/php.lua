@@ -423,7 +423,7 @@ function B:if_statement(node, ctx)
   return { kind = "if", header = own, branches = branches, has_else = has_else }
 end
 
---- `switch` as an if chain: each case runs only when the ones before didn't match.
+--- `switch`: one branch per case.
 ---@param node TSNode switch_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -438,15 +438,17 @@ function B:switch(node, ctx)
   local header = self:stmt_unit(ctx, ranges)
   self:expr(cond, header)
   local own = not into and header or nil
-  local controls = with(ctx.controls, own)
+  -- A switch jumps straight to the matching label, so a case depends on the switch and its own label only.
+  local switch_controls = with(ctx.controls, own)
   local branches, has_else = {}, false
   for case in statements(block) do
     local value = case:field("value")[1]
     local h
+    local controls = switch_controls
     if case:type() == "case_statement" then
-      h = into or self:unit({ span(case, keyword(case, ":")) }, vim.list_slice(controls))
+      h = into or self:unit({ span(case, keyword(case, ":")) }, vim.list_slice(switch_controls))
       self:expr(value, h)
-      controls = with(controls, not into and h or nil)
+      controls = with(switch_controls, not into and h or nil)
     else
       has_else = true
       if own then
