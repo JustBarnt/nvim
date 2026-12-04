@@ -1,8 +1,3 @@
--- TODO: Manual check still open on Waku (the home PC has no VS Clang tools, so it runs mason's clangd):
---       - open a C++ file in Waku's project, run :LspInfo
---       - clangd's executable is VS 2026's VC\Tools\Llvm\x64\bin\clangd.exe, not mason's
---       - VCToolsVersion in its environment matches the toolset Waku's preset builds with
-
 ---@class utils.lsp
 local M = {}
 

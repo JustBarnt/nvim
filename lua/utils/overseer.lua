@@ -1,10 +1,6 @@
 -- Overseer templates for what overseer cannot discover itself. Node scripts, cargo, just, make and the like come
 -- from overseer's own providers; dotnet from easy-dotnet.
 
--- TODO: Manual check still open on Waku:
---       - <leader>or lists one configure and one build entry per CMake preset
---       - configure finds cl.exe from the MSVC environment, not MinGW's gcc first on PATH
---       - build finishes, errors land in quickfix and the cursor stays where it was (user.qf_keep_cursor)
 local cmake = require("utils.cmake")
 
 ---@class utils.overseer
