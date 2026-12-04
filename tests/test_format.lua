@@ -23,6 +23,9 @@ local T = MiniTest.new_set {
         conform.formatters_by_ft.fakeft = { "fake_upper" }
         conform.formatters_by_ft.brokenft = { "fake_broken" }
         vim.api.nvim_buf_set_lines(0, 0, -1, false, { "log line", "<a>", "<b>", "log line" })
+        -- Close the undo block (:help undo-break). Neovim starts a new one only when it waits for typed input, so
+        -- under load these lines and the test's first change could share one, and `u` would undo both.
+        vim.bo.undolevels = vim.bo.undolevels
         _G.notes = {}
         vim.notify = function(msg) table.insert(_G.notes, msg) end
       ]])
