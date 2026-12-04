@@ -9,7 +9,12 @@ $failed = [System.Collections.Generic.List[string]]::new()
 # whatever it is named (nvim-next during the rewrite, nvim after the merge).
 # Data, state and cache go to the tests' folders, and NVIM_CONFIG_TEST skips parser installs, so a check never
 # installs plugins or parsers into the Neovim you use. Same environment as tests/minit.lua.
+# Neovim bundles only a few parsers. Tests for other languages (PHP in tests/test_dataflow_php.lua) read the ones the
+# terminal config installed, from the real data folder: read only, the check still installs nothing.
+$parserSite = (& nvim --headless --clean -c 'lua io.stdout:write(vim.fn.stdpath("data") .. "/site")' -c 'qa' 2>&1 |
+    Out-String).Trim()
 $checkEnv = @{
+  NVIM_TEST_PARSERS = $parserSite
   NVIM_APPNAME     = Split-Path $root -Leaf
   XDG_CONFIG_HOME  = Split-Path $root -Parent
   XDG_DATA_HOME    = Join-Path $root '.tests/xdg/data'

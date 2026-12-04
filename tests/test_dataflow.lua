@@ -1,5 +1,5 @@
 -- The analysis on its own (lua/utils/dataflow.lua): Lua source in, faded parts out. No editor state, so no child.
-local dataflow = dofile("lua/utils/dataflow.lua")
+local dataflow = require("utils.dataflow")
 
 local eq = MiniTest.expect.equality
 

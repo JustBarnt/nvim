@@ -26,4 +26,9 @@ end
 
 vim.opt.rtp:prepend(mini_path)
 vim.opt.rtp:prepend(root)
+-- Set by scripts/check.ps1: the real data folder's site, for parsers Neovim doesn't bundle (PHP). Appended, so it only
+-- adds what the test folders lack; nothing is installed there.
+if vim.env.NVIM_TEST_PARSERS and vim.env.NVIM_TEST_PARSERS ~= "" then
+  vim.opt.rtp:append(vim.env.NVIM_TEST_PARSERS)
+end
 require("mini.test").setup()
