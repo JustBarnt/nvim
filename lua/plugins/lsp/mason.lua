@@ -33,8 +33,12 @@ return {
 
     registry.refresh(function()
       for _, tool in ipairs(require("user.lsp")) do
-        local ok, pkg = pcall(registry.get_package, tool.mason or "")
-        if ok then
+        -- Tools with no Mason package (nushell's `nu --lsp`) are skipped: looking up "" logs an error at every start.
+        local ok, pkg = false, nil
+        if tool.mason then
+          ok, pkg = pcall(registry.get_package, tool.mason)
+        end
+        if ok and pkg then
           local on_path = tool.only_if_missing ~= nil and vim.fn.executable(tool.only_if_missing) == 1
           if Utils.lsp.wants_install(tool, pkg:is_installed(), on_path) then
             pkg:install()
