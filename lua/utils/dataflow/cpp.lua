@@ -314,13 +314,8 @@ function B:closure(node, u)
   local decl = node:field("declarator")[1]
   self:params(decl and decl:field("parameters")[1], u)
   self:block(node:field("body")[1], { into = u })
-  local locals = {}
-  for i = outer + 1, #self.scopes do
-    for _, var in pairs(self.scopes[i]) do
-      locals[var] = true
-    end
-  end
   self:pop()
+  local locals = self:closure_locals(u, outer)
   -- Writes to copies stay inside the lambda.
   for var in pairs(u.writes) do
     if not before[var] and not locals[var] and not all_by_ref and not by_ref[var.name] then

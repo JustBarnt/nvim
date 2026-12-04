@@ -269,4 +269,17 @@ class C {
   eq(faded(src, 11, "path"), { "Log(e);", "Use(n);", "int fallback = 0;", "return fallback;" })
 end
 
+-- A lambda's own local isn't an outer variable: calls elsewhere don't maybe write it.
+T["a lambda's own locals stay its own"] = function()
+  local src = [[
+class C {
+    int F(int a, int b) {
+        Action<int> add = x => { var t = x * 2; };
+        var r = G(b);
+        return r;
+    }
+}]]
+  eq(faded(src, 5, "r"), { "Action<int> add = x => { var t = x * 2; };", "int a" })
+end
+
 return T

@@ -321,6 +321,25 @@ function Builder:touch_node(root, u, site)
   end
 end
 
+--- The closure's own variables among what it wrote: those not visible outside it. Asked this way round because its
+--- block scopes are closed by the time it is done, so its locals can't be listed from self.scopes.
+---@param u utils.dataflow.Unit
+---@param outer integer how many scopes were open outside the closure
+---@return table<utils.dataflow.Var, true>
+function Builder:closure_locals(u, outer)
+  local locals = {}
+  for var in pairs(u.writes) do
+    local visible = self.outer[var.name] == var
+    for i = 1, math.min(outer, #self.scopes) do
+      visible = visible or self.scopes[i][var.name] == var
+    end
+    if not visible then
+      locals[var] = true
+    end
+  end
+  return locals
+end
+
 --- After a closure was walked into `u`: its writes to outer variables only maybe happen (it runs later, or never), and
 --- any call in the function may be the one running it (see calls_run_closures).
 ---@param u utils.dataflow.Unit

@@ -321,14 +321,8 @@ function B:closure(node, u)
   elseif body then
     self:expr(body:type() == "arrow_expression_clause" and body:named_child(0) or body, u)
   end
-  local locals = {}
-  for i = outer + 1, #self.scopes do
-    for _, var in pairs(self.scopes[i]) do
-      locals[var] = true
-    end
-  end
   self:pop()
-  self:closure_done(u, before, locals)
+  self:closure_done(u, before, self:closure_locals(u, outer))
 end
 
 --- Declares a function's parameters into the innermost scope, written by `u`; returns one unit per parameter when

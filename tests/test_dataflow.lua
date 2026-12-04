@@ -178,4 +178,16 @@ T["occurrences cover every place the variable appears"] = function()
   eq(#result.occurrences, 4) -- the parameter, #set, table.insert(set, ...), #set
 end
 
+-- A closure's own local isn't an outer variable: calls elsewhere don't maybe write it, so a call in the slice doesn't
+-- keep an unrelated closure bright.
+T["a closure's own locals stay its own"] = function()
+  local src = [[
+local function f(a, b)
+  local add = function(x) local t = x * 2 end
+  local r = g(b)
+  return r
+end]]
+  eq(faded(src, 4, "r"), { "a", "local add = function(x) local t = x * 2 end" })
+end
+
 return T

@@ -322,4 +322,15 @@ T["svelte: the script at the cursor is analyzed"] = function()
   eq(texts(result, lines), { "let b = 2;" })
 end
 
+-- A closure's own `const` isn't an outer variable: calls elsewhere don't maybe write it.
+T["a closure's own locals stay its own"] = function()
+  local src = [[
+function f(a, b) {
+  const add = (x) => { const t = x * 2; };
+  const r = g(b);
+  return r;
+}]]
+  eq(faded(src, 4, "r", 1, "javascript"), { "a", "const add = (x) => { const t = x * 2; };" })
+end
+
 return T

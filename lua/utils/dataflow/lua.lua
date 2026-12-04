@@ -142,14 +142,8 @@ function B:closure(node, u)
     self.scopes[#self.scopes].self = { name = "self" }
   end
   self:block(node:field("body")[1], { into = u })
-  local locals = {}
-  for i = outer + 1, #self.scopes do
-    for _, var in pairs(self.scopes[i]) do
-      locals[var] = true
-    end
-  end
   self:pop()
-  self:closure_done(u, before, locals)
+  self:closure_done(u, before, self:closure_locals(u, outer))
 end
 
 --- True when a branch of the if statement can leave the enclosing block: a return, break or goto directly in it.

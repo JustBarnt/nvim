@@ -409,17 +409,7 @@ function B:closure(node, u)
     self:expr(body, u)
   end
   self:pop()
-  -- The closure's own variables: whatever it wrote that isn't visible outside it. Its block scopes are popped by now,
-  -- so they can't be listed from self.scopes.
-  local locals = {}
-  for var in pairs(u.writes) do
-    local visible = self.outer[var.name] == var
-    for i = 1, outer do
-      visible = visible or self.scopes[i][var.name] == var
-    end
-    locals[var] = not visible or nil
-  end
-  self:closure_done(u, before, locals)
+  self:closure_done(u, before, self:closure_locals(u, outer))
 end
 
 --- Declares a function's parameters. With `u` they go into it (a closure inside); without, each gets its own unit,

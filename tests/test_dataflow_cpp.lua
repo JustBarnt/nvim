@@ -283,4 +283,16 @@ int f(const char* path) {
   eq(faded(src, 10, "path"), { "int fallback = 0;", "log(e);", "return fallback;", "use(n);" })
 end
 
+-- A lambda's own local isn't an outer variable: calls elsewhere don't maybe write it. Only a by-reference lambda can
+-- show it: a `[]` or `[=]` lambda's writes are all dropped as writes to copies.
+T["a lambda's own locals stay its own"] = function()
+  local src = [[
+int f(int a, int b) {
+  auto add = [&](int x) { int t = x * 2; };
+  int r = g(b);
+  return r;
+}]]
+  eq(faded(src, 4, "r"), { "auto add = [&](int x) { int t = x * 2; };", "int a" })
+end
+
 return T
