@@ -21,9 +21,33 @@ local M = {}
 
 -- Treesitter language to its rules module. php_only is the same grammar without the HTML around it.
 -- C shares the C++ rules: its grammar has the same node names, without classes and lambdas.
-local LANGS = { lua = "lua", php = "php", php_only = "php", c_sharp = "cs", cpp = "cpp", c = "cpp" }
--- Filetypes focus mode runs in.
-local FILETYPES = { lua = true, php = true, cs = true, cpp = true, c = true }
+-- JavaScript, TypeScript and TSX share rules: TypeScript's grammar extends JavaScript's.
+local LANGS = {
+  lua = "lua",
+  php = "php",
+  php_only = "php",
+  c_sharp = "cs",
+  cpp = "cpp",
+  c = "cpp",
+  javascript = "js",
+  typescript = "js",
+  tsx = "js",
+}
+-- Filetypes focus mode runs in. svelte and html have no rules of their own: their scripts are analyzed through the
+-- injected javascript or typescript tree at the cursor.
+local FILETYPES = {
+  lua = true,
+  php = true,
+  cs = true,
+  cpp = true,
+  c = true,
+  javascript = true,
+  javascriptreact = true,
+  typescript = true,
+  typescriptreact = true,
+  svelte = true,
+  html = true,
+}
 
 ------------------------------------------------------------------------------------------------------------------------
 -- Pass 2: reaching definitions
@@ -269,16 +293,30 @@ function M.analyze_tree(root, source, row, col, lang)
   local function forward(u)
     return deps_of[u] or {}
   end
-  if b.write_site[id] then
-    -- A write: back through everything this unit computed it from, forward through the reads it reaches.
-    reach(deps(start), deps, slice)
+  --- A write: back through everything the unit computed it from, forward through the reads it reaches.
+  ---@param w utils.dataflow.Unit
+  local function from_write(w)
+    slice[w] = true
+    reach(deps(w), deps, slice)
     local readers = {}
     for _, u in ipairs(b.units) do
-      if u.defs[var] and u.defs[var][start] then
+      if u.defs[var] and u.defs[var][w] then
         table.insert(readers, u)
       end
     end
     reach(readers, forward, slice)
+  end
+  if b.whole_var[id] then
+    -- A declaration without a value (`var x;`) gives the cursor nothing to follow: it stands for the variable, so
+    -- slice from every write of it.
+    reach(start.controls, deps, slice)
+    for _, u in ipairs(b.units) do
+      if u.writes[var] then
+        from_write(u)
+      end
+    end
+  elseif b.write_site[id] then
+    from_write(start)
   else
     -- A read: back through the writes of this variable that reach it, forward through what this unit feeds.
     local seeds = vim.list_slice(start.controls)
@@ -301,7 +339,8 @@ function M.analyze_tree(root, source, row, col, lang)
   return result
 end
 
---- True for the filetypes with rules: Lua, PHP, C#, C++ and C.
+--- True for the filetypes with rules: Lua, PHP, C#, C++, C, JavaScript and TypeScript (with JSX), and the scripts
+--- in svelte and html.
 ---@param buf integer
 ---@return boolean
 function M.supports(buf)
@@ -309,17 +348,26 @@ function M.supports(buf)
 end
 
 --- Analyzes the buffer at a position (0-based row and column). nil when there is nothing to focus or no parser.
+--- Uses the innermost language at the position, so a <script> in svelte or html is analyzed as JavaScript.
 ---@param buf integer
 ---@param row integer
 ---@param col integer
 ---@return utils.dataflow.Result?
 function M.analyze(buf, row, col)
   local ok, parser = pcall(vim.treesitter.get_parser, buf)
-  if not ok or not parser or not M.rules(parser:lang()) then
+  if not ok or not parser then
     return nil
   end
-  local tree = parser:parse()[1]
-  return tree and M.analyze_tree(tree:root(), buf, row, col, parser:lang())
+  -- Parses the injections on this line only, so a large file with many scripts doesn't parse them all.
+  parser:parse { row, row + 1 }
+  local pos = { row, col, row, col }
+  local ltree = parser:language_for_range(pos)
+  local lang = ltree:lang()
+  if not M.rules(lang) then
+    return nil
+  end
+  local tree = ltree:tree_for_range(pos, { ignore_injections = true })
+  return tree and M.analyze_tree(tree:root(), buf, row, col, lang)
 end
 
 return M

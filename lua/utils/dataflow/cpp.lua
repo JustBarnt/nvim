@@ -451,7 +451,7 @@ function B:block(node, ctx)
   while child do
     local item = self:statement(child, ctx)
     table.insert(prog, item)
-    if child:type() == "if_statement" and self:exits(child) then
+    if (child:type() == "if_statement" and self:exits(child)) or child:type() == "try_statement" then
       ctx = self:after_exit(ctx, item)
     end
     child = next_child(iter)
@@ -720,7 +720,11 @@ function B:try(node, ctx)
       -- The catch decides whether its body runs, like an if.
       local prog = self:block(clause_body, { into = into, controls = with(ctx.controls, not into and h or nil) })
       self:pop()
-      table.insert(item.branches, { header = not into and h or nil, body = prog })
+      table.insert(item.branches, {
+        header = not into and h or nil,
+        body = prog,
+        exits = core.may_leave(clause_body, EXITS, R.functions),
+      })
     end
   end
   return item

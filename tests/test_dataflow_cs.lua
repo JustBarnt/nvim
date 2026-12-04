@@ -249,4 +249,24 @@ class C {
   })
 end
 
+T["a catch that returns controls what follows the try"] = function()
+  local src = [[
+class C {
+    int F(string path) {
+        int fallback = 0;
+        try {
+            var n = Read(path);
+            Use(n);
+        } catch (Exception e) {
+            Log(e);
+            return fallback;
+        }
+        return Check(path);
+    }
+}]]
+  -- The last return runs only when nothing was caught, which the catch header decides. Use(n) neither feeds nor reads
+  -- path.
+  eq(faded(src, 11, "path"), { "Log(e);", "Use(n);", "int fallback = 0;", "return fallback;" })
+end
+
 return T

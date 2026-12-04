@@ -28,6 +28,8 @@ local CALLS = {
   object_creation_expression = true,
 }
 local EXITS = { return_statement = true, break_statement = true, continue_statement = true, goto_statement = true }
+-- For a catch body, searched at any depth: `throw` is an expression in PHP 8, so it's matched by itself.
+local CATCH_EXITS = vim.tbl_extend("force", EXITS, { throw_expression = true })
 local SUPERGLOBALS = {
   ["$this"] = true,
   ["$GLOBALS"] = true,
@@ -329,7 +331,7 @@ function B:block(node, ctx)
   for child in body_statements(node) do
     local item = self:statement(child, ctx)
     table.insert(prog, item)
-    if child:type() == "if_statement" and exits(child) then
+    if (child:type() == "if_statement" and exits(child)) or child:type() == "try_statement" then
       ctx = self:after_exit(ctx, item)
     end
   end
@@ -562,7 +564,11 @@ function B:try(node, ctx)
       end
       -- The catch decides whether its body runs, like an if.
       local prog = self:block(clause_body, { into = into, controls = with(ctx.controls, not into and h or nil) })
-      table.insert(item.branches, { header = not into and h or nil, body = prog })
+      table.insert(item.branches, {
+        header = not into and h or nil,
+        body = prog,
+        exits = core.may_leave(clause_body, CATCH_EXITS, R.functions),
+      })
     elseif clause:type() == "finally_clause" then
       item.finally = self:block(clause_body, ctx)
     end

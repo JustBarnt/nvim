@@ -240,4 +240,23 @@ function f($a) {
   eq(faded(src, 9, "$r"), { "$r = 0;" })
 end
 
+T["a catch that returns or throws controls what follows the try"] = function()
+  local src = [[
+<?php
+function f($in) {
+    $out = "";
+    try {
+        $data = parse($in);
+    } catch (Exception $e) {
+        log_it($e);
+        return $out;
+    }
+    return $data;
+}]]
+  -- The return runs only when parse() didn't throw, which the catch header decides.
+  eq(faded(src, 10, "$data"), { '$out = "";', "log_it($e);", "return $out;" })
+  local throws = src:gsub("return %$out;", 'throw new Error("bad");')
+  eq(faded(throws, 10, "$data"), { '$out = "";', "log_it($e);", 'throw new Error("bad");' })
+end
+
 return T

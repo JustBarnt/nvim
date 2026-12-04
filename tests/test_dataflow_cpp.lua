@@ -265,4 +265,22 @@ int f(int *out, int v, int other) {
   eq(faded(src, 1, "v", 1, "c"), { "int *out", "int other", "return other;" })
 end
 
+T["a catch that returns controls what follows the try"] = function()
+  local src = [[
+int f(const char* path) {
+  int fallback = 0;
+  try {
+    int n = read(path);
+    use(n);
+  } catch (const std::exception& e) {
+    log(e);
+    return fallback;
+  }
+  return check(path);
+}]]
+  -- The last return runs only when nothing was caught, which the catch header decides. use(n) neither feeds nor reads
+  -- path.
+  eq(faded(src, 10, "path"), { "int fallback = 0;", "log(e);", "return fallback;", "use(n);" })
+end
+
 return T

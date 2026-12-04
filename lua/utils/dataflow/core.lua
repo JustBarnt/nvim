@@ -24,7 +24,7 @@
 ---@field kind "unit"|"if"|"loop"|"repeat"|"block"|"try"
 ---@field unit? utils.dataflow.Unit
 ---@field header? utils.dataflow.Unit
----@field branches? { header?: utils.dataflow.Unit, body: utils.dataflow.Prog }[] if: in order; try: the catches
+---@field branches? { header?: utils.dataflow.Unit, body: utils.dataflow.Prog, exits?: boolean }[] if: in order; try: the catches, `exits` when one can leave (see may_leave)
 ---@field has_else? boolean
 ---@field body? utils.dataflow.Prog
 ---@field finally? utils.dataflow.Prog
@@ -134,6 +134,27 @@ function M.statements(node)
   end
 end
 
+--- True when an exit is anywhere in the code, nested functions left out. A break in a loop inside it counts too: rare,
+--- and it only keeps code bright.
+---@param node TSNode?
+---@param exits table<string, true> node types that leave: return, break, throw...
+---@param functions table<string, true> the language's function node types
+---@return boolean
+function M.may_leave(node, exits, functions)
+  if not node then
+    return false
+  end
+  if exits[node:type()] then
+    return true
+  end
+  for child in node:iter_children() do
+    if child:named() and not functions[child:type()] and M.may_leave(child, exits, functions) then
+      return true
+    end
+  end
+  return false
+end
+
 ------------------------------------------------------------------------------------------------------------------------
 
 ---@class utils.dataflow.Builder
@@ -145,6 +166,7 @@ end
 ---@field var_of table<integer, utils.dataflow.Var> variable node id to its variable
 ---@field unit_of table<integer, utils.dataflow.Unit> variable node id to the unit it appears in
 ---@field write_site table<integer, true> variable node ids that are written there
+---@field whole_var table<integer, true> variable node ids that stand for the whole variable: a declaration without a value
 ---@field occurrences table<utils.dataflow.Var, TSNode[]>
 ---@field closure_writes table<utils.dataflow.Var, true> outer variables some closure in the function may write
 ---@field has_goto boolean
@@ -163,6 +185,7 @@ function M.builder(source, rules)
     var_of = {},
     unit_of = {},
     write_site = {},
+    whole_var = {},
     occurrences = {},
     closure_writes = {},
     has_goto = false,
@@ -326,13 +349,22 @@ function Builder:calls_run_closures()
 end
 
 --- The context for the statements after an early exit (`if not x then return end`): whether they run depends on that
---- condition, the same as for statements inside an if.
+--- condition, the same as for statements inside an if. After a try, each catch that can leave decides it the same way:
+--- what follows runs only when nothing was caught there.
 ---@param ctx utils.dataflow.Ctx
 ---@param item utils.dataflow.Item
 ---@return utils.dataflow.Ctx
 function Builder:after_exit(ctx, item)
   if item.kind == "if" and item.header then
     return { into = ctx.into, controls = M.with(ctx.controls, item.header) }
+  elseif item.kind == "try" then
+    local controls = ctx.controls
+    for _, catch in ipairs(item.branches) do
+      if catch.exits and catch.header then
+        controls = M.with(controls, catch.header)
+      end
+    end
+    return { into = ctx.into, controls = controls }
   end
   return ctx
 end
