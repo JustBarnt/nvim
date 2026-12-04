@@ -18,6 +18,7 @@ if vim.g.vsneo then
   require("user.keymaps_vsneo")
 else
   require("user.keymaps_terminal")
+  require("user.commands")
   require("user.diagnostics")
   Utils.focus.setup()
 end
