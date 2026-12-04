@@ -17,7 +17,8 @@ return {
     version = false,
     branch = "main",
     dependencies = { "saghen/blink.lib" },
-    event = { "InsertEnter", "CmdlineEnter" },
+    -- No lazy-loading event: Utils.lsp.capabilities() (lua/utils/lsp.lua) requires blink at startup for every
+    -- server's capabilities, which loads it before any event could.
     build = function()
       if not is_test then
         -- In the background, switching to Rust when done (lua/utils/blink.lua). Use `gb` in :Lazy to rebuild.
