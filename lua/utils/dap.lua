@@ -1,5 +1,5 @@
--- Debugger setup shared by every language: signs, the stopped-line highlight, and step keys that exist only while
--- a session runs. Adapters and launch configs come per language (5e-2 C++, 5e-3 C#, 5e-4 PHP).
+-- Debugger setup: signs, the stopped-line highlight, step keys that exist only while a session runs, and the
+-- adapters and launch configs per language (C and C++ here; C# in 5e-3, PHP in 5e-4).
 
 ---@class utils.dap
 local M = {}
@@ -58,7 +58,126 @@ function M.conditional_breakpoint()
   end)
 end
 
+--- Mason's codelldb, started as a server on a free port. The executable itself, not Mason's codelldb.cmd shim, so no
+--- cmd.exe sits between nvim-dap and the adapter. rustaceanvim finds the same install for Rust.
+---@return dap.ServerAdapter
+function M.codelldb_adapter()
+  local exe = Utils.is_win() and "codelldb.exe" or "codelldb"
+  return {
+    type = "server",
+    port = "${port}",
+    executable = {
+      command = vim.fs.joinpath(vim.fn.stdpath("data"), "mason", "packages", "codelldb", "extension", "adapter", exe),
+      args = { "--port", "${port}" },
+      -- nvim-dap's wiki: codelldb on Windows must not be detached.
+      detached = not Utils.is_win(),
+    },
+  }
+end
+
+---@class utils.dap.Target : utils.cmake.Executable
+---@field preset string configure preset whose build folder makes it
+
+--- The executables of every configure preset's build of the project around `dir`, from CMake's file API replies
+--- (lua/utils/cmake.lua). A preset not configured since the query was written has no reply and adds nothing.
+---@param dir string
+---@return utils.dap.Target[] targets, string? root
+function M.cmake_targets(dir)
+  local cmake = Utils.cmake
+  local root = cmake.root(dir)
+  if not root then
+    return {}, nil
+  end
+  local targets = {}
+  local by_name = cmake.presets(root, "configurePresets")
+  for _, preset in ipairs(cmake.names(root, "configurePresets")) do
+    local build_dir = cmake.binary_dir(root, preset, by_name)
+    for _, exe in ipairs(build_dir and cmake.executables(build_dir) or {}) do
+      table.insert(targets, vim.tbl_extend("force", exe, { preset = preset }))
+    end
+  end
+  return targets, root
+end
+
+--- "app (x64-debug)", with the configuration when the build has several: "app (vs, Debug)".
+---@param target utils.dap.Target
+---@return string
+function M.target_label(target)
+  local where = target.multi_config and (target.preset .. ", " .. target.config) or target.preset
+  return string.format("%s (%s)", target.name, where)
+end
+
+--- The CMake target config's `program`: pick a target, build it in an overseer task, then hand nvim-dap its path.
+--- Runs as a coroutine that resumes nvim-dap's, the async form nvim-dap documents for config functions; dap.ABORT
+--- cancels the launch. nvim-dap keeps the resolved path, so a restart (<leader>dr) reuses it without building.
+---@return thread
+function M.cmake_program()
+  return coroutine.create(function(dap_run_co)
+    local function resume(value)
+      -- Overseer completes tasks from a job callback: back on the main loop before nvim-dap continues.
+      vim.schedule(function()
+        coroutine.resume(dap_run_co, value)
+      end)
+    end
+    local dir = vim.fn.expand("%:p:h")
+    local targets, root = M.cmake_targets(dir ~= "" and dir or vim.fn.getcwd())
+    if not root or #targets == 0 then
+      vim.notify(
+        root and "No CMake targets yet: configure a preset with <leader>or, then start debugging again"
+          or "No CMakePresets.json here: use the Executable path config",
+        vim.log.levels.WARN
+      )
+      return resume(require("dap").ABORT)
+    end
+    vim.ui.select(targets, { prompt = "Debug target", format_item = M.target_label }, function(target)
+      if not target then
+        return resume(require("dap").ABORT)
+      end
+      local overseer = require("overseer")
+      local task = overseer.new_task(Utils.overseer.build_target_task(root, target.preset, target))
+      task:subscribe("on_complete", function(_, status)
+        resume(status == overseer.STATUS.SUCCESS and target.path or require("dap").ABORT)
+        return true -- unsubscribe
+      end)
+      task:start()
+    end)
+  end)
+end
+
+--- Asks for an executable, as main's only config did.
+---@return string|dap.Abort
+local function executable_path()
+  local path = vim.fn.input { prompt = "Path to executable: ", default = vim.fn.getcwd() .. "/", completion = "file" }
+  return path ~= "" and path or require("dap").ABORT
+end
+
+--- Launch configs for C and C++, both under codelldb.
+---@return dap.Configuration[]
+function M.cpp_configurations()
+  return {
+    {
+      name = "CMake target",
+      type = "codelldb",
+      request = "launch",
+      program = M.cmake_program,
+      cwd = "${workspaceFolder}",
+    },
+    {
+      name = "Executable path",
+      type = "codelldb",
+      request = "launch",
+      program = executable_path,
+      cwd = "${workspaceFolder}",
+    },
+  }
+end
+
 function M.setup()
+  local dap = require("dap")
+  dap.adapters.codelldb = M.codelldb_adapter()
+  dap.configurations.c = M.cpp_configurations()
+  dap.configurations.cpp = M.cpp_configurations()
+
   vim.api.nvim_set_hl(0, "DapStoppedLine", { default = true, link = "Visual" })
   for name, sign in pairs(Utils.ui.icons.dap) do
     sign = type(sign) == "table" and sign or { sign }
@@ -67,7 +186,7 @@ function M.setup()
       { text = sign[1], texthl = sign[2] or "DiagnosticInfo", linehl = sign[3], numhl = sign[3] }
     )
   end
-  require("dap").listeners.on_session["user.dap"] = M.on_session
+  dap.listeners.on_session["user.dap"] = M.on_session
 end
 
 return M

@@ -94,6 +94,46 @@ T["cmake presets"]["build preset leads to its configure preset"] = function()
   eq(cmake.build_configure_preset(root, "missing"), nil)
 end
 
+T["cmake presets"]["build folder follows inherits and expands the preset name"] = function()
+  presets { ["CMakePresets.json"] = waku }
+  eq(cmake.binary_dir(root, "x64-release"), root .. "/build/x64-release")
+  eq(cmake.binary_dir(root, "cl-debug"), root .. "/build/cl-debug")
+  eq(cmake.binary_dir(root, "missing"), nil)
+end
+
+T["cmake presets"]["file api query is written once"] = function()
+  local build = root .. "/build/x64"
+  cmake.query_codemodel(build)
+  cmake.query_codemodel(build)
+  eq(vim.fn.filereadable(build .. "/.cmake/api/v1/query/client-nvim/codemodel-v2"), 1)
+end
+
+T["cmake presets"]["file api: no reply yet"] = function()
+  eq(cmake.executables(root .. "/build/x64"), nil)
+end
+
+T["cmake presets"]["file api: a single-config build's executable"] = function()
+  local build = root .. "/build/ninja"
+  H.cmake_reply(build, { { name = "Debug", exe = "app.exe" } })
+  eq(cmake.executables(build), {
+    { name = "app", path = build .. "/app.exe", config = "Debug", multi_config = false },
+  })
+end
+
+T["cmake presets"]["file api: a multi-config build lists Debug and RelWithDebInfo"] = function()
+  local build = root .. "/build/vs"
+  H.cmake_reply(build, {
+    { name = "Debug", exe = "Debug/app.exe" },
+    { name = "Release", exe = "Release/app.exe" },
+    { name = "MinSizeRel", exe = "MinSizeRel/app.exe" },
+    { name = "RelWithDebInfo", exe = "RelWithDebInfo/app.exe" },
+  })
+  eq(cmake.executables(build), {
+    { name = "app", path = build .. "/Debug/app.exe", config = "Debug", multi_config = true },
+    { name = "app", path = build .. "/RelWithDebInfo/app.exe", config = "RelWithDebInfo", multi_config = true },
+  })
+end
+
 T["cmake presets"]["inherits cycle ends"] = function()
   presets {
     ["CMakePresets.json"] = {
@@ -205,9 +245,9 @@ T["overseer"]["one ready-to-run entry per preset, found from a subfolder"] = fun
     return {
       names = names,
       params = vim.tbl_map(function(t) return t.params == nil end, tasks),
-      fresh = by_name["cmake configure mingw --fresh"].builder().cmd,
-      plain = by_name["cmake configure mingw"].builder().cmd,
-      build = by_name["cmake build arm64-release"].builder().cmd[1],
+      fresh = by_name["cmake configure --fresh (mingw)"].builder().cmd,
+      plain = by_name["cmake configure (mingw)"].builder().cmd,
+      build = by_name["cmake build (arm64-release)"].builder().cmd[1],
       none = require("utils.overseer").cmake_tasks(vim.fn.tempname()),
     }
   ]],
@@ -215,16 +255,16 @@ T["overseer"]["one ready-to-run entry per preset, found from a subfolder"] = fun
   )
   vim.fn.delete(dir, "rf")
   eq(result.names, {
-    "cmake configure arm64-release",
-    "cmake configure arm64-release --fresh",
-    "cmake configure x64-release",
-    "cmake configure x64-release --fresh",
-    "cmake configure mingw",
-    "cmake configure mingw --fresh",
-    "cmake configure cl-debug",
-    "cmake configure cl-debug --fresh",
-    "cmake build arm64-release",
-    "cmake build x64-release",
+    "cmake configure (arm64-release)",
+    "cmake configure --fresh (arm64-release)",
+    "cmake configure (x64-release)",
+    "cmake configure --fresh (x64-release)",
+    "cmake configure (mingw)",
+    "cmake configure --fresh (mingw)",
+    "cmake configure (cl-debug)",
+    "cmake configure --fresh (cl-debug)",
+    "cmake build (arm64-release)",
+    "cmake build (x64-release)",
   })
   -- No params: overseer runs them without its form.
   eq(vim.tbl_contains(result.params, false), false)
@@ -233,6 +273,37 @@ T["overseer"]["one ready-to-run entry per preset, found from a subfolder"] = fun
   -- A build preset is wrapped through its configure preset's MSVC marker.
   eq(result.build, "cmd.exe")
   eq(type(result.none), "string")
+end
+
+T["overseer"]["configure writes the file api query; one target builds in its preset's folder"] = function()
+  local dir = vim.fs.normalize(vim.fn.tempname())
+  vim.fn.mkdir(dir, "p")
+  vim.fn.writefile({ vim.json.encode(waku) }, vim.fs.joinpath(dir, "CMakePresets.json"))
+  local result = child.lua(
+    [[
+    local dir = ...
+    local o = require("utils.overseer")
+    local by_name = {}
+    for _, t in ipairs(o.cmake_tasks(dir)) do by_name[t.name] = t end
+    by_name["cmake configure (mingw)"].builder()
+    local single = { name = "app", path = "", config = "Debug", multi_config = false }
+    local multi = { name = "app", path = "", config = "RelWithDebInfo", multi_config = true }
+    return {
+      query = vim.fn.filereadable(dir .. "/build/mingw/.cmake/api/v1/query/client-nvim/codemodel-v2"),
+      single = o.build_target_task(dir, "mingw", single).cmd,
+      multi = o.build_target_task(dir, "mingw", multi).cmd,
+      names = { o.build_target_task(dir, "mingw", single).name, o.build_target_task(dir, "mingw", multi).name },
+      msvc = o.build_target_task(dir, "x64-release", single).cmd[1],
+    }
+  ]],
+    { dir }
+  )
+  vim.fn.delete(dir, "rf")
+  eq(result.query, 1)
+  eq(result.single, { "cmake", "--build", dir .. "/build/mingw", "--target", "app" })
+  eq(result.multi, { "cmake", "--build", dir .. "/build/mingw", "--target", "app", "--config", "RelWithDebInfo" })
+  eq(result.msvc, "cmd.exe")
+  eq(result.names, { "cmake build app (mingw)", "cmake build app (mingw, RelWithDebInfo)" })
 end
 
 T["overseer"]["one checkout entry per local branch, worktree branches left out"] = function()

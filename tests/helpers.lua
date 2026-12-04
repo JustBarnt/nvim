@@ -68,4 +68,34 @@ function H.vsneo_calls_for(child, mode, lhs)
   )
 end
 
+--- Writes a CMake file API codemodel reply into `build`, laid out as CMake 4.3 wrote it for a Ninja and a Visual
+--- Studio build: an index file, a codemodel listing each configuration's targets, a file per target. Each
+--- configuration has an `app` executable (its .exe and .pdb) and the ALL_BUILD utility target. An older index that
+--- points at nothing is written too: the index whose name sorts last must win.
+---@param build string
+---@param configs { name: string, exe: string }[]
+function H.cmake_reply(build, configs)
+  local dir = vim.fs.joinpath(build, ".cmake", "api", "v1", "reply")
+  vim.fn.mkdir(dir, "p")
+  local function write(name, data)
+    vim.fn.writefile({ vim.json.encode(data) }, vim.fs.joinpath(dir, name))
+  end
+  local configurations = {}
+  for i, config in ipairs(configs) do
+    local app, all = "target-app-" .. i .. ".json", "target-all-" .. i .. ".json"
+    local pdb = (config.exe:gsub("%.exe$", ".pdb"))
+    write(app, { name = "app", type = "EXECUTABLE", artifacts = { { path = config.exe }, { path = pdb } } })
+    write(all, { name = "ALL_BUILD", type = "UTILITY" })
+    table.insert(configurations, {
+      name = config.name,
+      targets = { { name = "ALL_BUILD", jsonFile = all }, { name = "app", jsonFile = app } },
+    })
+  end
+  write("codemodel-v2-1.json", { configurations = configurations })
+  write("index-2026-01-01T00-00-00-0000.json", { reply = {} })
+  write("index-2026-12-03T00-00-00-0000.json", {
+    reply = { ["client-nvim"] = { ["codemodel-v2"] = { jsonFile = "codemodel-v2-1.json" } } },
+  })
+end
+
 return H

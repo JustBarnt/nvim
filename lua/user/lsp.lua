@@ -37,4 +37,7 @@ return {
   { mason = "clang-format" },
   { mason = "prettier" },
   { mason = "xmlformatter" },
+
+  -- debug adapters (lua/utils/dap.lua)
+  { mason = "codelldb" },
 }

@@ -41,62 +41,6 @@ local function newest(dirs)
   return dirs[1]
 end
 
---- Configure presets by name, from CMakeUserPresets.json first, then CMakePresets.json (lua/utils/cmake.lua).
----@param root string
----@return table<string, table>
-local function configure_presets(root)
-  return (require("utils.cmake").presets(root, "configurePresets"))
-end
-
---- A preset's binaryDir, following `inherits` to the first parent that sets one.
----@param by_name table<string, table>
----@param preset table
----@param seen? table<string, boolean>
----@return string?
-local function binary_dir(by_name, preset, seen)
-  if preset.binaryDir then
-    return preset.binaryDir
-  end
-  seen = seen or {}
-  if seen[preset.name] then
-    return nil
-  end
-  seen[preset.name] = true
-  local parents = type(preset.inherits) == "string" and { preset.inherits } or preset.inherits or {}
-  for _, name in ipairs(parents) do
-    local parent = by_name[name]
-    local dir = parent and binary_dir(by_name, parent, seen)
-    if dir then
-      return dir
-    end
-  end
-end
-
---- Expands the CMake preset macros a binaryDir uses. ${presetName} is the preset being configured, even when the
---- binaryDir comes from a parent.
----@param dir string
----@param root string
----@param preset_name string
----@return string
-local function expand(dir, root, preset_name)
-  local macros = {
-    sourceDir = root,
-    sourceParentDir = vim.fs.dirname(root),
-    sourceDirName = vim.fs.basename(root),
-    presetName = preset_name,
-  }
-  dir = dir:gsub("%${(%w+)}", function(name)
-    return macros[name]
-  end)
-  dir = dir:gsub("%$env{([%w_]+)}", function(name)
-    return vim.env[name] or ""
-  end)
-  if not vim.fs.normalize(dir):match("^%a:/") and not vim.startswith(dir, "/") then
-    dir = vim.fs.joinpath(root, dir)
-  end
-  return vim.fs.normalize(dir)
-end
-
 -- Database folders chosen with :ClangdDatabase, per project root. Kept in the state folder, not the project, so it
 -- works in repos you don't own and never shows in git status. A field so tests can point it at a temporary file.
 M.store_file = vim.fs.joinpath(vim.fn.stdpath("state"), "clangd-databases.json")
@@ -158,14 +102,12 @@ function M.find_database(root)
   end
 
   local from_presets = {}
-  local by_name = configure_presets(root)
-  for name, preset in pairs(by_name) do
-    local dir = binary_dir(by_name, preset)
-    if dir then
-      dir = expand(dir, root, name)
-      if has_database(dir) and not vim.list_contains(from_presets, dir) then
-        table.insert(from_presets, dir)
-      end
+  local cmake = require("utils.cmake")
+  local by_name, names = cmake.presets(root, "configurePresets")
+  for _, name in ipairs(names) do
+    local dir = cmake.binary_dir(root, name, by_name)
+    if dir and has_database(dir) and not vim.list_contains(from_presets, dir) then
+      table.insert(from_presets, dir)
     end
   end
   if #from_presets > 0 then

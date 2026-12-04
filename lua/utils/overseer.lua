@@ -38,11 +38,18 @@ local cmake_components = {
 ---@param root string
 ---@param configure_preset string?
 ---@param cmd string[]
+---@param configures? boolean the task configures `configure_preset`'s build folder
 ---@return overseer.TemplateDefinition
-local function cmake_task(name, root, configure_preset, cmd)
+local function cmake_task(name, root, configure_preset, cmd, configures)
   return {
     name = name,
     builder = function()
+      -- The debugger's CMake target list (utils/dap.lua) comes from this query's reply, which CMake writes only
+      -- when the query existed before it configured.
+      local build_dir = configures and configure_preset and cmake.binary_dir(root, configure_preset)
+      if build_dir then
+        cmake.query_codemodel(build_dir)
+      end
       return {
         cmd = M.cmake_cmd(root, configure_preset, cmd),
         cwd = root,
@@ -61,14 +68,24 @@ function M.cmake_tasks(dir)
   if not root then
     return "No CMakePresets.json or CMakeUserPresets.json"
   end
+  -- Names put the preset in parentheses after the action, as the debugger's target builds do (build_target_task).
   local tasks = {}
   for _, preset in ipairs(cmake.names(root, "configurePresets")) do
-    table.insert(tasks, cmake_task("cmake configure " .. preset, root, preset, { "cmake", "--preset", preset }))
+    table.insert(
+      tasks,
+      cmake_task("cmake configure (" .. preset .. ")", root, preset, { "cmake", "--preset", preset }, true)
+    )
     -- CMake picks the compiler once per build folder and keeps it in CMakeCache.txt, so changing compilers (MinGW
     -- to MSVC) needs a fresh cache. A separate entry: --fresh also drops cache values set by hand.
     table.insert(
       tasks,
-      cmake_task("cmake configure " .. preset .. " --fresh", root, preset, { "cmake", "--preset", preset, "--fresh" })
+      cmake_task(
+        "cmake configure --fresh (" .. preset .. ")",
+        root,
+        preset,
+        { "cmake", "--preset", preset, "--fresh" },
+        true
+      )
     )
   end
   -- --build takes build presets, not configure presets: main offered configure presets here.
@@ -76,7 +93,7 @@ function M.cmake_tasks(dir)
     table.insert(
       tasks,
       cmake_task(
-        "cmake build " .. preset,
+        "cmake build (" .. preset .. ")",
         root,
         cmake.build_configure_preset(root, preset),
         { "cmake", "--build", "--preset", preset }
@@ -84,6 +101,27 @@ function M.cmake_tasks(dir)
     )
   end
   return tasks
+end
+
+--- A task that builds one target in a configure preset's build folder, for the debugger to launch afterwards. Builds
+--- the folder directly: a project may have no build preset for the configure preset.
+---@param root string
+---@param preset string configure preset
+---@param exe utils.cmake.Executable
+---@return overseer.TaskDefinition
+function M.build_target_task(root, preset, exe)
+  local cmd = { "cmake", "--build", cmake.binary_dir(root, preset) or "", "--target", exe.name }
+  if exe.multi_config then
+    vim.list_extend(cmd, { "--config", exe.config })
+  end
+  -- Named like the debugger's target picker, so builds of two configurations don't look alike in the task list.
+  local where = exe.multi_config and (preset .. ", " .. exe.config) or preset
+  return {
+    name = string.format("cmake build %s (%s)", exe.name, where),
+    cmd = M.cmake_cmd(root, preset, cmd),
+    cwd = root,
+    components = cmake_components,
+  }
 end
 
 --- One entry per local branch, as for CMake presets: the picker lists them all. Branches checked out in a worktree
