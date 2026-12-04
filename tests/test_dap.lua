@@ -84,6 +84,75 @@ T["loading nvim-dap registers codelldb and both C/C++ configs"] = function()
   eq(result, { adapter = true, c = { "CMake target", "Executable path" }, cpp = { "CMake target", "Executable path" } })
 end
 
+T["loading nvim-dap registers the php adapter and configs"] = function()
+  local result = child.lua([[
+    local dap = require("dap")
+    return {
+      command = dap.adapters.php.command,
+      script = dap.adapters.php.args[1]:match("mason/packages/php%-debug%-adapter/extension/out/phpDebug%.js$") ~= nil,
+      names = vim.tbl_map(function(c) return c.name end, dap.configurations.php),
+    }
+  ]])
+  eq(result, {
+    command = "node",
+    script = true,
+    names = { "Serve and listen", "Listen for Xdebug", "Run this file" },
+  })
+end
+
+T["php-debug.ini next to the php on PATH is used for debug runs"] = function()
+  local dir = vim.fs.normalize(vim.fn.tempname())
+  vim.fn.mkdir(dir, "p")
+  vim.fn.writefile({}, vim.fs.joinpath(dir, "php.exe"))
+  local result = child.lua(
+    [[
+    local dir = ...
+    vim.env.PATH = dir .. ";" .. vim.env.PATH
+    local without = Utils.dap.php_ini_args()
+    vim.fn.writefile({}, vim.fs.joinpath(dir, "php-debug.ini"))
+    local with = Utils.dap.php_ini_args()
+    local run_file = require("dap").configurations.php[3].runtimeArgs()
+    return { without = without, with = with, run_file = run_file[2] }
+  ]],
+    { dir }
+  )
+  vim.fn.delete(dir, "rf")
+  local ini = vim.fs.joinpath(dir, "php-debug.ini")
+  eq(result, { without = {}, with = { "-c", ini }, run_file = ini })
+end
+
+T["Serve and listen starts the cake server once"] = function()
+  local dir = vim.fs.normalize(vim.fn.tempname())
+  vim.fn.mkdir(vim.fs.joinpath(dir, "Application", "Console"), "p")
+  vim.fn.writefile({ "@echo off" }, vim.fs.joinpath(dir, "Application", "Console", "cake.bat"))
+  local result = child.lua(
+    [[
+    local dir = ...
+    vim.cmd.cd(dir)
+    require("lazy").load { plugins = { "overseer.nvim" } }
+    -- The real task would start php -S on port 80: a stand-in with its name stays up like a server instead.
+    local real = Utils.overseer.cake_server_task
+    Utils.overseer.cake_server_task = function(d, app)
+      local def = real(d, app)
+      def.cmd = { "ping", "-n", "30", "127.0.0.1" }
+      return def
+    end
+    local ports = { Utils.dap.serve_port(), Utils.dap.serve_port() }
+    Utils.overseer.cake_server_task = real
+    local overseer = require("overseer")
+    local tasks = overseer.list_tasks {
+      filter = function(task) return task.name == Utils.overseer.CAKE_SERVER end,
+    }
+    local count, running = #tasks, tasks[1] and tasks[1].status
+    for _, task in ipairs(tasks) do task:dispose(true) end
+    return { ports = ports, count = count, running = running == overseer.STATUS.RUNNING }
+  ]],
+    { dir }
+  )
+  vim.fn.delete(dir, "rf")
+  eq(result, { ports = { 9003, 9003 }, count = 1, running = true })
+end
+
 T["CMake targets come from each preset's file api reply, labelled by preset"] = function()
   local dir = vim.fs.normalize(vim.fn.tempname())
   vim.fn.mkdir(dir, "p")

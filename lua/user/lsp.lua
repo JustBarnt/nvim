@@ -40,4 +40,5 @@ return {
 
   -- debug adapters (lua/utils/dap.lua)
   { mason = "codelldb" },
+  { mason = "php-debug-adapter" },
 }

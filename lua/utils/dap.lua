@@ -1,5 +1,5 @@
 -- Debugger setup: signs, the stopped-line highlight, step keys that exist only while a session runs, and the
--- adapters and launch configs per language (C and C++ here; PHP in 5e-4). C# is easy-dotnet's own
+-- adapters and launch configs per language (C, C++ and PHP here). C# is easy-dotnet's own
 -- (lua/plugins/lsp/easy-dotnet.lua).
 
 ---@class utils.dap
@@ -173,11 +173,97 @@ function M.cpp_configurations()
   }
 end
 
+-- Xdebug connects here: xdebug.client_port in php.ini must match.
+M.xdebug_port = 9003
+
+--- `-c <php-debug.ini>` when a php-debug.ini sits next to the php on PATH, else nothing. At work, the ionCube Loader
+--- in php.ini crashes PHP once Xdebug's debugger is on, and the project needs ionCube, so debug runs use a copy of
+--- php.ini without it (Brent keeps the two in step).
+---@return string[]
+function M.php_ini_args()
+  local php = vim.fn.exepath("php")
+  local ini = php ~= "" and vim.fs.joinpath(vim.fs.dirname(php), "php-debug.ini") or nil
+  return ini and vim.uv.fs_stat(ini) and { "-c", ini } or {}
+end
+
+--- Mason's php-debug-adapter (vscode-php-debug), run with node directly rather than through Mason's .cmd shim.
+---@return dap.ExecutableAdapter
+function M.php_adapter()
+  return {
+    type = "executable",
+    command = "node",
+    args = {
+      vim.fs.joinpath(
+        vim.fn.stdpath("data"),
+        "mason",
+        "packages",
+        "php-debug-adapter",
+        "extension",
+        "out",
+        "phpDebug.js"
+      ),
+    },
+  }
+end
+
+--- "Serve and listen"'s port: starts the cake server task (lua/utils/overseer.lua) unless it already runs. nvim-dap calls
+--- a config's function fields when the config is used, so this runs on each start, not when the config is defined.
+---@return integer
+function M.serve_port()
+  local dir = vim.fn.getcwd()
+  local app = Utils.overseer.cake_app(dir)
+  if not app then
+    vim.notify("No <app>\\Console\\cake.bat under " .. dir .. ": listening only", vim.log.levels.WARN)
+    return M.xdebug_port
+  end
+  local overseer = require("overseer")
+  local running = overseer.list_tasks {
+    status = overseer.STATUS.RUNNING,
+    filter = function(task)
+      return task.name == Utils.overseer.CAKE_SERVER
+    end,
+  }
+  if #running == 0 then
+    overseer.new_task(Utils.overseer.cake_server_task(dir, app)):start()
+  end
+  return M.xdebug_port
+end
+
+--- PHP configs. The cake server task turns the debugger on for every request it serves; a server started another way
+--- needs that from its own php.ini or flags.
+---@return dap.Configuration[]
+function M.php_configurations()
+  return {
+    { name = "Serve and listen", type = "php", request = "launch", port = M.serve_port },
+    -- No program: the adapter only waits for Xdebug to connect, from a server started some other way.
+    { name = "Listen for Xdebug", type = "php", request = "launch", port = M.xdebug_port },
+    {
+      name = "Run this file",
+      type = "php",
+      request = "launch",
+      program = "${file}",
+      cwd = "${fileDirname}",
+      port = M.xdebug_port,
+      -- Debugger on for this run only, whatever php.ini says; it starts at once, without a trigger. A function, so
+      -- php-debug.ini is looked for when the config starts.
+      runtimeArgs = function()
+        return vim.list_extend(M.php_ini_args(), {
+          "-dxdebug.mode=debug",
+          "-dxdebug.start_with_request=yes",
+          "-dxdebug.client_port=" .. M.xdebug_port,
+        })
+      end,
+    },
+  }
+end
+
 function M.setup()
   local dap = require("dap")
   dap.adapters.codelldb = M.codelldb_adapter()
   dap.configurations.c = M.cpp_configurations()
   dap.configurations.cpp = M.cpp_configurations()
+  dap.adapters.php = M.php_adapter()
+  dap.configurations.php = M.php_configurations()
 
   vim.api.nvim_set_hl(0, "DapStoppedLine", { default = true, link = "Visual" })
   for name, sign in pairs(Utils.ui.icons.dap) do
