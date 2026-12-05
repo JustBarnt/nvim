@@ -74,7 +74,8 @@ return {
           if Utils.treesitter.have(ev.match, "highlights") then
             pcall(vim.treesitter.start, ev.buf)
           end
-          if Utils.treesitter.have(ev.match, "indents") then
+          -- XML gets Neovim's own indent instead: Treesitter's is too slow there (Utils.treesitter.xml_indent).
+          if not Utils.treesitter.xml_indent(ev.buf, ev.match) and Utils.treesitter.have(ev.match, "indents") then
             vim.bo[ev.buf].indentexpr = "v:lua.Utils.treesitter.indentexpr()"
           end
           if Utils.treesitter.have(ev.match, "folds") then

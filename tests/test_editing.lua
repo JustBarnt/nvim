@@ -63,6 +63,54 @@ T["treesitter autocmds only in the terminal"]["highlight group"] = function(host
   eq(count, host == "vsneo" and 0 or 1)
 end
 
+-- Treesitter's indentexpr walks the whole file on every call: 5.8 s per new line in a 2.4 MB XML file.
+T["xml indents with Neovim's own script, correctly and fast"] = function()
+  H.start(child)
+  child.lua("vim.opt.rtp:append(...)", { vim.env.NVIM_TEST_PARSERS or "" })
+  local result = child.lua([=[
+    local lines = { "<root>" }
+    for i = 1, 5000 do
+      vim.list_extend(lines, {
+        "  <record id=\"" .. i .. "\">",
+        "    <items>",
+        "      <item key=\"a\">first</item>",
+        "    </items>",
+        "  </record>",
+      })
+    end
+    table.insert(lines, "</root>")
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+    vim.bo.filetype = "xml"
+    vim.bo.shiftwidth = 2
+    vim.bo.expandtab = true
+    local r = { expr = vim.bo.indentexpr }
+    -- Line 3 is `    <items>` of record 1: a new line under it goes one level in.
+    vim.api.nvim_win_set_cursor(0, { 3, 0 })
+    vim.cmd([[exe "normal! o<x/>\<Esc>"]])
+    r.under_open = vim.fn.indent(4)
+    -- Line 6 is now `    </items>`: a new line after it stays at its level.
+    vim.api.nvim_win_set_cursor(0, { 6, 0 })
+    vim.cmd([[exe "normal! o<y/>\<Esc>"]])
+    r.after_close = vim.fn.indent(7)
+    vim.cmd("normal! 12000G")
+    local s = vim.uv.hrtime()
+    vim.cmd([[exe "normal! o<z/>\<Esc>"]])
+    r.fast = (vim.uv.hrtime() - s) / 1e6 < 500
+    -- Other languages keep Treesitter's indent (C++ has its indent queries; Lua has none, so it uses GetLuaIndent).
+    vim.cmd("enew!")
+    vim.bo.filetype = "cpp"
+    r.cpp_expr = vim.bo.indentexpr
+    return r
+  ]=])
+  eq(result, {
+    expr = "XmlIndentGet(v:lnum,0)",
+    under_open = 6,
+    after_close = 4,
+    fast = true,
+    cpp_expr = "v:lua.Utils.treesitter.indentexpr()",
+  })
+end
+
 T["textobject moves"] = MiniTest.new_set {
   parametrize = { { "terminal" }, { "vsneo" } },
 }

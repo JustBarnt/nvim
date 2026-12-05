@@ -148,4 +148,23 @@ function M.indentexpr()
   return M.have(nil, "indents") and require("nvim-treesitter").indentexpr() or -1
 end
 
+-- Filetypes Neovim indents with runtime/indent/xml.vim.
+local XML_FILETYPES = { xml = true, xsd = true, xslt = true, svg = true }
+
+--- For XML filetypes, indents with Neovim's own XmlIndentGet instead of Treesitter; true when it did. nvim-treesitter's
+--- indentexpr collects the indent captures of the whole file on every call (get_indents in nvim-treesitter's
+--- indent.lua, cached per tree root, and every edit makes a new root): 5.8 s per new line in a 2.4 MB XML file, against
+--- 27 ms here. The second argument is 0, not the script's own 1: with 1 it finds tags through regex syntax groups,
+--- which Treesitter highlighting replaces, and indents nothing.
+---@param buf integer
+---@param ft string
+---@return boolean
+function M.xml_indent(buf, ft)
+  if not XML_FILETYPES[ft] or vim.fn.exists("*XmlIndentGet") == 0 then
+    return false
+  end
+  vim.bo[buf].indentexpr = "XmlIndentGet(v:lnum,0)"
+  return true
+end
+
 return M
