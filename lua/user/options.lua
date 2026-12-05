@@ -99,6 +99,11 @@ opt.wrap = false
 -- Timing
 opt.timeoutlen = 300
 opt.updatetime = 300
+-- Treesitter's background parse gives up for good once it has used 'redrawtime' in total (LanguageTree:_async_parse
+-- in runtime/lua/vim/treesitter/languagetree.lua), and the file then stays unhighlighted: a 10 MB XML file needs about
+-- 5 s, the default is 2 s. It parses in 3 ms slices, so the extra time doesn't block the screen. Also the per-redraw
+-- limit for regex syntax and 'hlsearch', where a pathological pattern can now hold a redraw up to 10 s.
+opt.redrawtime = 10000
 
 -- UI and Appearance
 -- 3 in both hosts: VSNeo draws a statusline under each Visual Studio editor only when laststatus is 2.

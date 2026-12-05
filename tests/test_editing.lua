@@ -63,6 +63,62 @@ T["treesitter autocmds only in the terminal"]["highlight group"] = function(host
   eq(count, host == "vsneo" and 0 or 1)
 end
 
+-- Treesitter's background parse gives up after 'redrawtime' in total, and a file whose parse takes longer is never
+-- highlighted. Checked on screen: asking Treesitter for the captures at a position parses on the spot, so it finds them
+-- even when nothing is drawn.
+T["a large xml file gets highlighted"] = function()
+  H.start(child)
+  child.lua("vim.opt.rtp:append(...)", { vim.env.NVIM_TEST_PARSERS or "" })
+  child.lua("vim.o.lines = 20; vim.o.columns = 100")
+  local path = vim.fn.tempname() .. ".xml"
+  local lines = { "<root>" }
+  -- About 11 MB, as Brent's largest files: its parse takes longer than the 2 s 'redrawtime' default (6 MB didn't).
+  for i = 1, 24000 do
+    vim.list_extend(lines, {
+      '  <record id="' .. i .. '" type="entry" status="active">',
+      "    <name>Record number " .. i .. " with some text</name>",
+      '    <value unit="ms" precision="2">' .. i .. "</value>",
+      "    <items>",
+      '      <item key="a">first item of ' .. i .. "</item>",
+      '      <item key="b">second item of ' .. i .. "</item>",
+      '      <item key="c"><![CDATA[raw <data> ' .. i .. "]]></item>",
+      "    </items>",
+      "    <!-- a comment inside the record -->",
+      "    <description>Some longer description text for record " .. i .. ", to make lines wider.</description>",
+      "  </record>",
+    })
+  end
+  table.insert(lines, "</root>")
+  vim.fn.writefile(lines, path)
+  child.lua("vim.lsp.enable('lemminx', false); vim.cmd.edit(...)", { path })
+  --- On the first screen row showing `<record`, whether the tag name and the attribute name after it differ in colour.
+  --- Walks cells, not bytes: 'listchars' draws the space between them as a multi-byte `⋅`.
+  local function tag_and_attribute_differ()
+    local shot = child.get_screenshot()
+    local word = { "<", "r", "e", "c", "o", "r", "d" }
+    for row = 1, #shot.text do
+      local cells = shot.text[row]
+      for col = 1, #cells - #word - 2 do
+        if vim.deep_equal(vim.list_slice(cells, col, col + #word - 1), word) then
+          -- `record` starts one cell after `<`; `id` starts after `<record` and the space cell.
+          return shot.attr[row][col + 1] ~= shot.attr[row][col + #word + 1]
+        end
+      end
+    end
+    return false
+  end
+  local highlighted = false
+  for _ = 1, 30 do
+    child.lua("vim.wait(500, function() return false end, 50); vim.cmd('redraw')")
+    highlighted = tag_and_attribute_differ()
+    if highlighted then
+      break
+    end
+  end
+  vim.fn.delete(path)
+  eq(highlighted, true)
+end
+
 -- Treesitter's indentexpr walks the whole file on every call: 5.8 s per new line in a 2.4 MB XML file.
 T["xml indents with Neovim's own script, correctly and fast"] = function()
   H.start(child)
