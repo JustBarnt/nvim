@@ -26,6 +26,8 @@ return {
   { lsp = "neocmakelsp", mason = "neocmakelsp" },
   { lsp = "nushell" }, -- nu --lsp
   { lsp = "powershell_es", mason = "powershell-editor-services" },
+  -- The Qt installation's qmlls, not Mason's (lua/utils/qml.lua).
+  { lsp = "qmlls" },
   { lsp = "svelte", mason = "svelte-language-server" },
   { lsp = "tailwindcss", mason = "tailwindcss-language-server" },
   -- TypeScript 7's native LSP. lspconfig only accepts a tsc that reports version 7 or newer.

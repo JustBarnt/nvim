@@ -10,7 +10,7 @@ local ensure_installed = {
   "html", "html_tags", "ini", "javascript", "jsdoc", "json",
   "json5", "just", "luadoc",
   "luap", "nu",
-  "powershell", "prisma", "php", "printf", "query",
+  "powershell", "prisma", "php", "printf", "qmljs", "query",
   "regex", "rust", "scheme", "scss", "sql", "svelte", "toml",
   "tsx", "typescript", "vim", "vimdoc", "xml", "yaml",
 }
