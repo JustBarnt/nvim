@@ -20,6 +20,7 @@ M.layout = {
     { "format", 40 },
     { "indent", 10 },
     { "lsp_clients", 15 },
+    { "npp", 75 },
     { "position", 80 },
     { "clock", 20 },
   },
@@ -299,6 +300,12 @@ function components.lsp_clients()
     return nil
   end
   return { icon(icons.misc.lsp), { text = table.concat(names, ", "), hl = "StatusLineDim" } }
+end
+
+--- The cursor's Notepad++ line in a log whose line numbers differ from Notepad++'s (lua/utils/npp.lua).
+function components.npp()
+  local text = require("utils.npp").status()
+  return text and { { text = text, hl = "StatusLineDim" } } or nil
 end
 
 function components.position()

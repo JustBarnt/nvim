@@ -21,6 +21,7 @@ else
   require("user.commands")
   require("user.diagnostics")
   Utils.focus.setup()
+  Utils.npp.setup()
 end
 
 require("user.keymaps")
