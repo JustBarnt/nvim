@@ -75,6 +75,69 @@ local function waku_config_home()
   return vim.env.WAKU_CONFIG_HOME or vim.fs.joinpath(vim.env.USERPROFILE or vim.env.HOME or "~", ".config", "waku")
 end
 
+-- Messages already shown this session, by kind: each problem is said once, not on every qmlls start.
+local warned = {}
+
+---@param key string
+---@param msg string
+local function warn(key, msg)
+  if not warned[key] then
+    warned[key] = true
+    vim.notify("qmlls: " .. msg, vim.log.levels.WARN)
+  end
+end
+
+--- Forgets the messages shown, so they can come again (tests).
+function M.reset_warnings()
+  warned = {}
+end
+
+--- Checks WAKU_QML_MODULES when it is set: the folder exists, and its waku module has the .qmltypes that a Waku build
+--- writes. A configured but unbuilt build folder has the qmldir files without them, and qmlls then knows none of
+--- Waku's C++ types (ShellRoot, PanelWindow...).
+---@param dir string
+local function check_waku_modules(dir)
+  if not is_dir(dir) then
+    warn("waku-missing", ("WAKU_QML_MODULES is %s, which doesn't exist"):format(dir))
+    return
+  end
+  local qmldir = io.open(vim.fs.joinpath(dir, "waku", "qmldir"), "r")
+  if not qmldir then
+    warn(
+      "waku-no-module",
+      ("WAKU_QML_MODULES (%s) has no waku module: point it at Waku's build\\<preset>\\qml_modules"):format(dir)
+    )
+    return
+  end
+  local typeinfo = qmldir:read("*a"):match("\ntypeinfo%s+(%S+)")
+  qmldir:close()
+  if typeinfo and not vim.uv.fs_stat(vim.fs.joinpath(dir, "waku", typeinfo)) then
+    warn(
+      "waku-unbuilt",
+      ("%s has no type files yet: build Waku once (cmake --build --preset <preset> --target all_qmltyperegistrations)"):format(
+        dir
+      )
+    )
+  end
+end
+
+--- on_attach for qmlls: a file that imports Waku's modules while WAKU_QML_MODULES isn't set.
+---@param buf integer
+function M.check_buffer(buf)
+  if vim.env.WAKU_QML_MODULES and vim.env.WAKU_QML_MODULES ~= "" then
+    return
+  end
+  for _, line in ipairs(vim.api.nvim_buf_get_lines(buf, 0, 200, false)) do
+    if line:match("^%s*import%s+waku") or line:match("^%s*import%s+Quickshell") then
+      warn(
+        "waku-unset",
+        "this file imports Waku's modules, but WAKU_QML_MODULES isn't set (Waku's build\\<preset>\\qml_modules)"
+      )
+      return
+    end
+  end
+end
+
 --- The qmlls command for a project. Each import path only when its folder exists:
 --- - WAKU_QML_MODULES, set per machine to Waku's build\<preset>\qml_modules (waku, waku.widgets, Quickshell.*);
 --- - <root>\modules: the project is a Waku config home (the folder with shell.qml, see after/lsp/qmlls.lua), and Waku
@@ -87,6 +150,17 @@ function M.cmd(root)
   local qt = M.qt_dir()
   local exe = qt and vim.fs.joinpath(qt, "bin", "qmlls.exe")
   local cmd = { exe and vim.uv.fs_stat(exe) and exe or "qmlls", "--no-cmake-calls" }
+  if cmd[1] == "qmlls" then
+    warn(
+      "no-qt",
+      vim.fn.executable("qmlls") == 1
+          and "no Qt found (QTDIR, or a kit in " .. M.qt_root .. "): using qmlls from PATH, which may not know Qt's types"
+        or "no Qt found: set QTDIR to a Qt kit (e.g. C:\\Qt\\6.12.0\\msvc2022_64)"
+    )
+  end
+  if vim.env.WAKU_QML_MODULES and vim.env.WAKU_QML_MODULES ~= "" then
+    check_waku_modules(vim.fs.normalize(vim.env.WAKU_QML_MODULES))
+  end
   local seen = {}
   local candidates = {
     vim.env.WAKU_QML_MODULES,

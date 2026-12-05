@@ -10,4 +10,7 @@ return {
     Utils.lsp.record("qmlls", config.root_dir, cmd)
     return vim.lsp.rpc.start(cmd, dispatchers)
   end,
+  on_attach = function(_, buf)
+    Utils.qml.check_buffer(buf)
+  end,
 }

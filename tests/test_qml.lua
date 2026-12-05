@@ -4,8 +4,9 @@ local qml = require("utils.qml")
 
 local eq = MiniTest.expect.equality
 
-local root, saved_root
+local root, saved_root, saved_notify
 local saved_env = {}
+local notes = {}
 local ENV = { "QTDIR", "WAKU_QML_MODULES", "WAKU_CONFIG_HOME" }
 
 ---@param path string
@@ -26,8 +27,15 @@ local T = MiniTest.new_set {
       end
       -- No user plugins folder unless a case makes one.
       vim.env.WAKU_CONFIG_HOME = root .. "/waku-config"
+      notes = {}
+      saved_notify = vim.notify
+      vim.notify = function(msg)
+        table.insert(notes, msg)
+      end
+      qml.reset_warnings()
     end,
     post_case = function()
+      vim.notify = saved_notify
       qml.qt_root = saved_root
       for _, name in ipairs(ENV) do
         vim.env[name] = saved_env[name]
@@ -84,6 +92,56 @@ end
 
 T["without any Qt, a qmlls on PATH"] = function()
   eq(qml.cmd(), { "qmlls", "--no-cmake-calls" })
+end
+
+T["warnings"] = MiniTest.new_set()
+
+T["warnings"]["none when Qt and Waku's built modules are there"] = function()
+  touch(root .. "/Qt/6.12.0/msvc2022_64/bin/qmlls.exe")
+  vim.fn.mkdir(root .. "/mods/waku", "p")
+  vim.fn.writefile({ "module waku", "typeinfo waku_host.qmltypes" }, root .. "/mods/waku/qmldir")
+  touch(root .. "/mods/waku/waku_host.qmltypes")
+  vim.env.WAKU_QML_MODULES = root .. "/mods"
+  qml.cmd()
+  eq(notes, {})
+end
+
+T["warnings"]["no Qt: once, however often qmlls starts"] = function()
+  qml.cmd()
+  qml.cmd()
+  eq(#notes, 1)
+  eq(notes[1]:find("no Qt found", 1, true) ~= nil, true)
+end
+
+T["warnings"]["WAKU_QML_MODULES pointing nowhere"] = function()
+  touch(root .. "/Qt/6.12.0/msvc2022_64/bin/qmlls.exe")
+  vim.env.WAKU_QML_MODULES = root .. "/nowhere"
+  qml.cmd()
+  eq(#notes, 1)
+  eq(notes[1]:find("doesn't exist", 1, true) ~= nil, true)
+end
+
+T["warnings"]["an unbuilt Waku build folder: qmldir without its type file"] = function()
+  touch(root .. "/Qt/6.12.0/msvc2022_64/bin/qmlls.exe")
+  vim.fn.mkdir(root .. "/mods/waku", "p")
+  vim.fn.writefile({ "module waku", "typeinfo waku_host.qmltypes" }, root .. "/mods/waku/qmldir")
+  vim.env.WAKU_QML_MODULES = root .. "/mods"
+  qml.cmd()
+  eq(#notes, 1)
+  eq(notes[1]:find("all_qmltyperegistrations", 1, true) ~= nil, true)
+end
+
+T["warnings"]["a file importing waku without WAKU_QML_MODULES; not for plain Qt Quick"] = function()
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "import QtQuick", "Item {}" })
+  qml.check_buffer(buf)
+  eq(notes, {})
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { "import QtQuick", "import waku", "ShellRoot {}" })
+  qml.check_buffer(buf)
+  qml.check_buffer(buf)
+  vim.api.nvim_buf_delete(buf, { force = true })
+  eq(#notes, 1)
+  eq(notes[1]:find("WAKU_QML_MODULES isn't set", 1, true) ~= nil, true)
 end
 
 T["wiring: qmlls is enabled, rooted at a config home, and qml files get the qmljs parser"] = function()
