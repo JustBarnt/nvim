@@ -18,6 +18,15 @@ local function install_vcvarsall(install)
   return (vim.fs.joinpath(install, "VC/Auxiliary/Build/vcvarsall.bat"):gsub("/", "\\"))
 end
 
+--- vswhere.exe, which the Visual Studio installer puts in the same place for every version.
+---@return string
+function M.vswhere()
+  return vim.fs.joinpath(
+    vim.env["ProgramFiles(x86)"] or "C:/Program Files (x86)",
+    "Microsoft Visual Studio/Installer/vswhere.exe"
+  )
+end
+
 --- vcvarsall.bat of `install`, or of the newest Visual Studio with the C++ tools (found with vswhere, cached).
 ---@param install? string
 ---@return string?
@@ -30,13 +39,9 @@ function M.vcvarsall(install)
     return latest_path or nil
   end
   latest_path = false
-  local vswhere = vim.fs.joinpath(
-    vim.env["ProgramFiles(x86)"] or "C:/Program Files (x86)",
-    "Microsoft Visual Studio/Installer/vswhere.exe"
-  )
   local found = vim
     .system({
-      vswhere,
+      M.vswhere(),
       "-latest",
       "-products",
       "*",

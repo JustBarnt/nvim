@@ -33,3 +33,16 @@ end, {
   range = "%",
   desc = "Append an incrementing counter to the matches of a pattern, per matching line after the first",
 })
+
+-- Schemas for lemminx (lua/utils/xml.lua).
+vim.api.nvim_create_user_command("XmlSchemaAdd", function(opts)
+  Utils.xml.add(opts.args)
+end, {
+  nargs = 1,
+  complete = "file",
+  desc = "Add an XML schema: a folder (used in place), a file (copied) or a URL (downloaded)",
+})
+
+vim.api.nvim_create_user_command("XmlSchemas", function()
+  Utils.xml.show()
+end, { desc = "List the XML schema folders and choose between schemas of one namespace" })
