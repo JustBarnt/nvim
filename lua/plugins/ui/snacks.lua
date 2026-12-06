@@ -190,7 +190,21 @@ return {
     input = { enabled = true },
     image = { enabled = true },
     lazygit = { enabled = vim.fn.executable("lazygit") == 1 },
-    notifier = { enabled = true, style = "minimal", refresh = 50, top_down = false },
+    -- Top right, bordered with the level as a coloured title, so a notification stands out from the code; wide and
+    -- wrapped (styles.notification below), so a long message shows whole. <leader>sn lists them afterwards.
+    notifier = {
+      enabled = true,
+      style = "compact",
+      top_down = true,
+      width = { min = 50, max = 0.6 },
+      height = { min = 1, max = 0.6 },
+      timeout = 5000,
+      refresh = 50,
+    },
+    styles = {
+      -- snacks cuts long lines by default; the notifier sizes its window for wrapped ones.
+      notification = { wo = { wrap = true } },
+    },
     picker = {
       enabled = true,
       debug = { score = true },
