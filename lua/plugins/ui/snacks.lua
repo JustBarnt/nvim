@@ -228,16 +228,30 @@ return {
         grep = { preview = preview_with_line_count },
         grep_word = { preview = preview_with_line_count },
         grep_buffers = { preview = preview_with_line_count },
+        -- The explorer has a second mode, the solution view (lua/utils/solution_view.lua): S switches. Its finder,
+        -- formatter, config hook and actions run Snacks' own in the file view and the solution view's otherwise.
         explorer = {
           ignored = true,
+          finder = function(opts, ctx)
+            return require("utils.solution_view").finder(opts, ctx)
+          end,
+          format = function(item, picker)
+            return require("utils.solution_view").format(item, picker)
+          end,
+          config = function(opts)
+            return require("utils.solution_view").config(opts)
+          end,
           win = {
             list = {
               keys = {
                 ["A"] = "explorer_add_dotnet",
+                ["S"] = "solution_toggle_mode",
+                -- Which solution, when the folder holds several.
+                ["gs"] = "solution_choose",
               },
             },
           },
-          actions = {
+          actions = require("utils.solution_view").actions {
             -- "A" in the explorer: a new .NET item (class, interface, ...) through easy-dotnet, in the folder
             -- under the cursor, then select it.
             explorer_add_dotnet = function(picker)
