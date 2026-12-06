@@ -225,8 +225,62 @@ T["overseer"]["the cmake generator and Git Checkout are registered"] = function(
     for _, t in ipairs(require("utils.overseer").templates) do table.insert(names, t.name) end
     return names
   end)()]])
-  eq(names, { "cmake", "git checkout", "cake" })
+  eq(names, { "cmake", "git checkout", "msbuild", "cake" })
   eq(child.lua_get("vim.v.errmsg"), "")
+end
+
+T["overseer"]["msbuild: build, rebuild and clean per solution configuration, the remembered one first"] = function()
+  local dir = vim.fs.normalize(vim.fn.tempname())
+  vim.fn.mkdir(dir .. "/src", "p")
+  vim.fn.writefile({
+    "Global",
+    "\tGlobalSection(SolutionConfigurationPlatforms) = preSolution",
+    "\t\tDebug|x86 = Debug|x86",
+    "\t\tDebug|x64 = Debug|x64",
+    "\tEndGlobalSection",
+    "EndGlobal",
+  }, dir .. "/App.sln")
+  local result = child.lua(
+    [[
+    local dir = ...
+    local vcxproj = require("utils.vcxproj")
+    -- No Visual Studio needed: a stand-in MSBuild path, and the configuration :VcxprojDatabase remembered.
+    vcxproj.msbuild = function() return "C:/VS/MSBuild.exe" end
+    vcxproj.store_file = dir .. "/configs.json"
+    vcxproj.remember(dir .. "/App.sln", "Debug|x64")
+    local tasks = require("utils.overseer").msbuild_tasks(dir .. "/src")
+    -- Only cmd and cwd: the components table mixes list and keys, which can't cross to this process.
+    local first = tasks[1].builder()
+    return {
+      names = vim.tbl_map(function(t) return t.name end, tasks),
+      first = { cmd = first.cmd, cwd = first.cwd },
+      none = require("utils.overseer").msbuild_tasks(vim.fn.tempname()),
+    }
+  ]],
+    { dir }
+  )
+  vim.fn.delete(dir, "rf")
+  eq(result.names, {
+    "msbuild build App.sln (Debug|x64)",
+    "msbuild rebuild App.sln (Debug|x64)",
+    "msbuild clean App.sln (Debug|x64)",
+    "msbuild build App.sln (Debug|x86)",
+    "msbuild rebuild App.sln (Debug|x86)",
+    "msbuild clean App.sln (Debug|x86)",
+  })
+  eq(result.first.cmd, {
+    "C:/VS/MSBuild.exe",
+    dir .. "/App.sln",
+    "-nologo",
+    "-m",
+    "-v:minimal",
+    "-t:Build",
+    "-p:Configuration=Debug",
+    "-p:Platform=x64",
+    "-p:GenerateFullPaths=true",
+  })
+  eq(result.first.cwd, dir)
+  eq(result.none, "No .slnx, .sln or .vcxproj")
 end
 
 T["overseer"]["the cake server is offered when <app>\\Console\\cake.bat exists, as php -S with xdebug on"] = function()

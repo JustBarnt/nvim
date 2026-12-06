@@ -185,6 +185,59 @@ function M.cake_tasks(dir)
   }
 end
 
+--- MSBuild for the Visual Studio solution (or .vcxproj) around `dir`: build, rebuild and clean, one entry per
+--- configuration, as cmake_tasks lists presets. The configuration :VcxprojDatabase remembered for the solution comes
+--- first. Errors go to quickfix like CMake's (GenerateFullPaths, so their paths open from anywhere).
+---@param dir string
+---@return overseer.TemplateDefinition[]|string
+function M.msbuild_tasks(dir)
+  local vcxproj = require("utils.vcxproj")
+  local solutions = vcxproj.find(dir)
+  if #solutions == 0 then
+    return "No .slnx, .sln or .vcxproj"
+  end
+  local msbuild = vcxproj.msbuild()
+  if not msbuild then
+    return "No Visual Studio with MSBuild"
+  end
+  local tasks = {}
+  for _, solution in ipairs(solutions) do
+    -- The remembered configuration (a project one) leads when the solution has one of the same name; the rest keep the
+    -- solution's order. table.sort isn't stable, so the list is built rather than sorted.
+    local remembered = vcxproj.remembered(solution)
+    local configs = {}
+    for _, config in ipairs(vcxproj.solution_configurations(solution)) do
+      table.insert(configs, config == remembered and 1 or #configs + 1, config)
+    end
+    for _, config in ipairs(configs) do
+      local configuration, platform = config:match("^(.-)|(.+)$")
+      for _, action in ipairs { "Build", "Rebuild", "Clean" } do
+        table.insert(tasks, {
+          name = ("msbuild %s %s (%s)"):format(action:lower(), vim.fs.basename(solution), config),
+          builder = function()
+            return {
+              cmd = {
+                msbuild,
+                solution,
+                "-nologo",
+                "-m",
+                "-v:minimal",
+                "-t:" .. action,
+                "-p:Configuration=" .. configuration,
+                "-p:Platform=" .. platform,
+                "-p:GenerateFullPaths=true",
+              },
+              cwd = vim.fs.dirname(solution),
+              components = cmake_components,
+            }
+          end,
+        })
+      end
+    end
+  end
+  return tasks
+end
+
 --- One entry per local branch, as for CMake presets: the picker lists them all. Branches checked out in a worktree
 --- are left out.
 ---@param dir string
@@ -228,6 +281,12 @@ M.templates = {
     name = "git checkout",
     generator = function(opts)
       return M.checkout_tasks(opts.dir)
+    end,
+  },
+  {
+    name = "msbuild",
+    generator = function(opts)
+      return M.msbuild_tasks(opts.dir)
     end,
   },
   {
