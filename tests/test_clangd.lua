@@ -249,6 +249,61 @@ T["command"]["nothing found: plain clangd and one notification"] = function()
   clangd.command(root, { "no-such-clangd" })
   eq(#notes, 1)
   eq(notes[1]:find(":ClangdDatabase", 1, true) ~= nil, true)
+  eq(notes[1]:find(":VcxprojDatabase", 1, true), nil)
+end
+
+T["command"]["nothing found by a Visual Studio solution: the notification offers :VcxprojDatabase"] = function()
+  project { ["app.sln"] = "", ["src/main.cpp"] = "int main() {}" }
+  clangd.command(at("src"), { "no-such-clangd" })
+  eq(#notes, 1)
+  eq(notes[1]:find(":ClangdDatabase", 1, true) ~= nil, true)
+  eq(notes[1]:find(":VcxprojDatabase (or <leader>cV) to write one from app.sln", 1, true) ~= nil, true)
+end
+
+local saved_cwd
+T["check_dir"] = MiniTest.new_set {
+  hooks = {
+    pre_case = function()
+      saved_cwd = vim.fn.getcwd()
+    end,
+    post_case = function()
+      vim.fn.chdir(saved_cwd)
+    end,
+  },
+}
+
+T["check_dir"]["a solution's folder without a database: the notice, without opening a file"] = function()
+  project { ["app.sln"] = "" }
+  clangd.check_dir(root)
+  eq(#notes, 1)
+  eq(notes[1]:find("write one from app.sln", 1, true) ~= nil, true)
+  -- clangd starting later for the same root says nothing more.
+  clangd.command(root, { "no-such-clangd" })
+  eq(#notes, 1)
+end
+
+T["check_dir"]["a solution in a repository's subfolder, Neovim started there: the repository's root, the solution named"] = function()
+  project { [".git/HEAD"] = "ref: refs/heads/main", ["build/msw/wx.sln"] = "", ["src/a.cpp"] = "" }
+  vim.fn.chdir(at("build/msw"))
+  clangd.check_dir(vim.fn.getcwd())
+  eq(#notes, 1)
+  eq(notes[1]:find("for " .. root .. ".", 1, true) ~= nil, true)
+  eq(notes[1]:find("write one from wx.sln", 1, true) ~= nil, true)
+end
+
+T["check_dir"]["a CMake project without a database: the notice without :VcxprojDatabase"] = function()
+  project { [".git/HEAD"] = "ref: refs/heads/main", ["CMakeLists.txt"] = "project(a)" }
+  clangd.check_dir(root)
+  eq(#notes, 1)
+  eq(notes[1]:find(":VcxprojDatabase", 1, true), nil)
+end
+
+T["check_dir"]["silent for a repository that isn't C/C++, or one with a database"] = function()
+  project { [".git/HEAD"] = "ref: refs/heads/main", ["init.lua"] = "" }
+  clangd.check_dir(root)
+  project { ["app.sln"] = "", ["compile_commands.json"] = gxx_entry }
+  clangd.check_dir(root)
+  eq(notes, {})
 end
 
 T["command"]["unknown compiler: named in the notification"] = function()

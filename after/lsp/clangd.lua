@@ -23,6 +23,12 @@ return {
     return vim.lsp.rpc.start(cmd, dispatchers, { cwd = config.root_dir, env = env })
   end,
   filetypes = { "c", "cpp", "objc", "objcpp", "cuda" },
-  -- CMakePresets.json marks the root of a CMake project whose database is in a preset's build folder.
-  root_markers = { ".clangd", "compile_commands.json", "CMakePresets.json", ".git" },
+  -- CMakePresets.json marks the root of a CMake project whose database is in a preset's build folder. Without a
+  -- marker, the folder of a Visual Studio solution (Utils.clangd.root, shared with the startup notice).
+  root_dir = function(buf, on_dir)
+    local root = Utils.clangd.root(buf)
+    if root then
+      on_dir(root)
+    end
+  end,
 }

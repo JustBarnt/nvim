@@ -341,6 +341,74 @@ local function notify_once(root, message)
   vim.notify(message, vim.log.levels.WARN)
 end
 
+M.root_markers = { ".clangd", "compile_commands.json", "CMakePresets.json", ".git" }
+
+--- clangd's project root for a buffer or file: the nearest root marker, else the folder of a Visual Studio solution, so
+--- :VcxprojDatabase's database applies to it (utils/vcxproj.lua's root() finds the same one).
+---@param source integer|string buffer or file path
+---@return string?
+function M.root(source)
+  return vim.fs.root(source, M.root_markers)
+    or vim.fs.root(source, function(name)
+      return name:lower():match("%.slnx?$") ~= nil
+    end)
+end
+
+--- The Visual Studio solution (or .vcxproj) for a root: at or above it, else at or above the cwd while the cwd is
+--- inside the root. A repository often keeps its solutions in a subfolder (wxWidgets' build\msw), where Brent starts
+--- Neovim, and the root is the repository's.
+---@param root string
+---@return string?
+function M.solution(root)
+  local vcxproj = require("utils.vcxproj")
+  local found = vcxproj.find(root)[1]
+  if found then
+    return found
+  end
+  local cwd = vim.fs.normalize(vim.fn.getcwd())
+  if vim.fs.relpath(root, cwd) then
+    found = vcxproj.find(cwd)[1]
+    return found and vim.fs.relpath(root, found) and found or nil
+  end
+end
+
+--- Says, once per root, that clangd has no database there and how to give it one. A .clangd CompilationDatabase
+--- setting is the user's own answer; clangd reads it without help, so it gets no notice.
+---@param root string
+local function missing_database(root)
+  if M.has_clangd_database_setting(root) then
+    return
+  end
+  local message = ("clangd: no compile_commands.json found for %s. Run :ClangdDatabase (or <leader>cD) to choose its folder."):format(
+    root
+  )
+  -- A Visual Studio project has no database of its own; :VcxprojDatabase writes one from it.
+  local solution = M.solution(root)
+  if solution then
+    message = message
+      .. (" Or run :VcxprojDatabase (or <leader>cV) to write one from %s."):format(vim.fs.basename(solution))
+  end
+  notify_once(root, message)
+end
+
+--- The same notice for the project in `dir` without opening a file, for Neovim started with no file (`vim`) or a
+--- :cd into a project. Only C/C++ projects: a Visual Studio solution, or a CMakeLists.txt at the root; a root marker
+--- alone (.git) says nothing about the language.
+---@param dir string
+function M.check_dir(dir)
+  -- A file path in `dir`: vim.fs.root starts at a path's folder, so the search includes `dir` itself.
+  local root = M.root(vim.fs.normalize(dir) .. "/x")
+  if not root then
+    return
+  end
+  if not (M.solution(root) or vim.uv.fs_stat(vim.fs.joinpath(root, "CMakeLists.txt"))) then
+    return
+  end
+  if not M.find_database(root) then
+    missing_database(root)
+  end
+end
+
 --- clangd's arguments and environment for a project root. When the database or the compiler cannot be worked out,
 --- clangd still starts, and a notification says what to do.
 ---@param root string
@@ -355,19 +423,21 @@ function M.command(root, base)
   end
   local dir = M.find_database(root)
   if not dir then
-    -- A .clangd CompilationDatabase setting is the user's own answer; clangd reads it without help.
-    if not M.has_clangd_database_setting(root) then
-      notify_once(
-        root,
-        ("clangd: no compile_commands.json found for %s. Run :ClangdDatabase (or <leader>cD) to choose its folder."):format(
-          root
-        )
-      )
-    end
+    missing_database(root)
     return cmd, nil
   end
   if not M.has_clangd_database_setting(root) then
     table.insert(cmd, "--compile-commands-dir=" .. dir)
+  end
+  -- A database :VcxprojDatabase wrote, older than a project it came from.
+  local changed = require("utils.vcxproj").stale(dir)
+  if #changed > 0 then
+    notify_once(
+      root .. "#vcxproj",
+      ("clangd: %s changed since the compile_commands.json was written: run :VcxprojDatabase"):format(
+        table.concat(changed, ", ")
+      )
+    )
   end
 
   local toolchain, unknown = M.detect_toolchain(dir)
@@ -396,7 +466,7 @@ local function current_root()
   if client and client.root_dir then
     return client.root_dir
   end
-  return vim.fs.root(0, { ".clangd", "compile_commands.json", "CMakePresets.json", ".git" }) or vim.fn.getcwd()
+  return M.root(0) or vim.fn.getcwd()
 end
 
 --- Restarts clangd for a root, so a newly saved database folder applies now. vim.lsp.enable starts clangd again on
@@ -418,10 +488,11 @@ local function restart(root)
   end
 end
 
---- Saves `dir` as the database folder for the current project and restarts clangd for it.
+--- Saves `dir` as the database folder for a project root and restarts clangd for it. Also used by :VcxprojDatabase
+--- (lua/utils/vcxproj.lua) for the database it writes.
+---@param root string
 ---@param dir string
-local function choose(dir)
-  local root = current_root()
+function M.use(root, dir)
   local ok, err = M.save(root, dir)
   if not ok then
     vim.notify("clangd: " .. err, vim.log.levels.ERROR)
@@ -429,6 +500,12 @@ local function choose(dir)
   end
   vim.notify(("clangd: using %s for %s"):format(M.saved(root), root))
   restart(root)
+end
+
+--- Saves `dir` as the database folder for the current project and restarts clangd for it.
+---@param dir string
+local function choose(dir)
+  M.use(current_root(), dir)
 end
 
 --- :ClangdDatabase [folder] and <leader>cD: choose the compile_commands.json folder for the current project.
@@ -454,6 +531,17 @@ function M.setup()
     "<CMD>ClangdDatabase<CR>",
     { desc = "Choose clangd's compile_commands.json folder" }
   )
+
+  -- clangd starts only with a C/C++ buffer, so its notice would wait for one; Brent mostly starts Neovim with no file.
+  vim.api.nvim_create_autocmd({ "VimEnter", "DirChanged" }, {
+    group = vim.api.nvim_create_augroup("user_clangd_database", { clear = true }),
+    callback = function(ev)
+      if ev.event == "DirChanged" and vim.v.event.scope ~= "global" then
+        return
+      end
+      M.check_dir(vim.fn.getcwd())
+    end,
+  })
 end
 
 return M

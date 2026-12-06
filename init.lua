@@ -22,6 +22,7 @@ else
   require("user.diagnostics")
   Utils.focus.setup()
   Utils.npp.setup()
+  Utils.vcxproj.setup()
 end
 
 require("user.keymaps")
