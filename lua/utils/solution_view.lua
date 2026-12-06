@@ -53,6 +53,8 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 ---so Snacks' reveal (an exact `item.file == path`) finds the row when the project spells the path differently
 ---@field followed? string the main window's file last revealed
 ---@field git_root? string|false the solution's repository; false when it is in none
+---@field loaded table<string, boolean> project ids whose items have been read
+---@field loading? boolean M.load_all is reading the rest
 
 ---@class utils.solution_view.Row: snacks.picker.finder.Item
 ---@field id string the node's
@@ -101,6 +103,8 @@ function M.state(path)
     open = state and state.open or {},
     spelling = state and state.spelling or {},
     followed = state and state.followed,
+    -- Not carried over: the solution read again has new project nodes, none of them read yet.
+    loaded = {},
   }
   states[key] = state
   return state
@@ -160,17 +164,33 @@ end
 --- The rows the picker shows: every node whose parents are all open, depth first, in Solution Explorer's order. With
 --- `marks`, file rows carry git's status and the worst diagnostic, in the fields Snacks' file formatter draws
 --- (`status`, `ignored`, `severity`), as the file view's rows do.
+---
+--- With `all` (a search), every node as if open, for the matcher to narrow; a project not read yet adds no children
+--- (M.load_all reads them in the background, so a search never waits for a whole solution).
 ---@param state utils.solution_view.State
 ---@param marks? utils.solution_view.Marks
+---@param all? boolean
 ---@return utils.solution_view.Row[]
-function M.items(state, marks)
+function M.items(state, marks, all)
   local rows = {} ---@type utils.solution_view.Row[]
+
+  ---@param node utils.solution.Node
+  ---@return utils.solution.Node[]
+  local function kids_of(node)
+    if node.kind ~= "project" then
+      return node.children
+    elseif all and not state.loaded[node.id] then
+      return {}
+    end
+    state.loaded[node.id] = true
+    return children(node)
+  end
 
   ---@param node utils.solution.Node
   ---@param parent? utils.solution_view.Row
   ---@param last boolean
   local function add(node, parent, last)
-    local open = node.kind ~= "file" and M.is_open(state, node)
+    local open = node.kind ~= "file" and (all or M.is_open(state, node))
     local row = {
       id = node.id,
       node = node,
@@ -182,7 +202,9 @@ function M.items(state, marks)
       parent = parent,
       last = last,
       warning = node.warning,
-      missing = node.kind == "file" and node.path ~= nil and vim.uv.fs_stat(node.path) == nil or nil,
+      -- Not in a search: a disk check per file is 57 µs on Windows, 130 of the 157 ms a search of the wxWidgets
+      -- samples' 2270 files took to start. The tree checks only the files it shows.
+      missing = not all and node.kind == "file" and node.path ~= nil and vim.uv.fs_stat(node.path) == nil or nil,
       sort = ("%06d"):format(#rows + 1),
     }
     if marks and node.kind == "file" and node.path then
@@ -193,7 +215,7 @@ function M.items(state, marks)
     end
     table.insert(rows, row)
     if open then
-      local kids = sorted(children(node))
+      local kids = sorted(kids_of(node))
       for i, child in ipairs(kids) do
         add(child, row, i == #kids)
       end
@@ -202,6 +224,50 @@ function M.items(state, marks)
 
   add(state.root, nil, true)
   return rows
+end
+
+-- Milliseconds of project reading per slice in M.load_all, between which the editor runs.
+M.load_slice_ms = 10
+
+--- Reads every project's items in the background, a slice at a time, then calls `on_done` (once all are read). The
+--- wxWidgets samples (130 projects) take 1.7 s in one go, which a search would freeze for. Projects read for the tree
+--- already count as read.
+---@param state utils.solution_view.State
+---@param on_done? fun()
+function M.load_all(state, on_done)
+  if state.loading then
+    return
+  end
+  local queue = {} ---@type utils.solution.Node[]
+  for node in solution.walk(state.root) do
+    if node.kind == "project" and not state.loaded[node.id] then
+      table.insert(queue, node)
+    end
+  end
+  if #queue == 0 then
+    return
+  end
+  state.loading = true
+  local function step()
+    -- At least one project a slice, whatever the time: a while loop that checked the time first would never move on
+    -- with a slice of 0 ms.
+    local start = vim.uv.hrtime()
+    repeat
+      local project = table.remove(queue, 1)
+      children(project)
+      state.loaded[project.id] = true
+    until #queue == 0 or (vim.uv.hrtime() - start) / 1e6 >= M.load_slice_ms
+    -- A timer, not vim.schedule: callbacks scheduled while Neovim runs its queue run in that same pass, so the whole
+    -- load ran without a break for keys (measured: 218 ms in one stretch). A timer gives the event loop a turn.
+    if #queue > 0 then
+      return vim.defer_fn(step, 1)
+    end
+    state.loading = false
+    if on_done then
+      on_done()
+    end
+  end
+  vim.defer_fn(step, 1)
 end
 
 ---@param state utils.solution_view.State
@@ -680,6 +746,17 @@ function M.finder(opts, ctx)
           end
         end)
       end
+      if not ctx.filter:is_empty() then
+        -- A search: the whole tree for the matcher, and the projects not read yet read in the background, the results
+        -- found again once they are in (the explorer's filter.transform runs the finder only when a search starts or
+        -- ends, so typing doesn't come back here).
+        M.load_all(state, function()
+          if not picker.closed and solution_mode(picker) and not picker:filter():is_empty() then
+            picker:find()
+          end
+        end)
+        return M.items(state, marks(), true)
+      end
       return M.items(state, marks())
     end)
     if rows then
@@ -766,6 +843,18 @@ local solution_actions = {} ---@type table<string, fun(picker: snacks.Picker, it
 function solution_actions.confirm(picker, item, action)
   if not item then
     return
+  elseif not picker:filter():is_empty() then
+    -- A search result: as in the file view, the search ends and the row shows in the tree, its parents opened (the
+    -- steps of snacks.explorer.actions.update when searching).
+    local state = picker_solution(picker)
+    local p = item.parent
+    while p do
+      M.set_open(state, p.id, true)
+      p = p.parent
+    end
+    picker.input:set("", "")
+    picker.list.win:focus()
+    refresh(picker, item.id)
   elseif item.dir then
     M.toggle(picker_solution(picker), item.id)
     refresh(picker)
@@ -976,22 +1065,9 @@ end
 
 do
   local group = vim.api.nvim_create_augroup("user_solution_view_marks", { clear = true })
-  -- A save can change git's status; so can a commit made outside Neovim, caught when the focus comes back.
-  vim.api.nvim_create_autocmd("BufWritePost", {
-    group = group,
-    callback = function(ev)
-      M.git_dirty(ev.file)
-    end,
-  })
-  vim.api.nvim_create_autocmd("FocusGained", {
-    group = group,
-    callback = function()
-      M.git_dirty()
-      refresh_open()
-    end,
-  })
-  -- Diagnostics come in bursts while typing: one redraw 200 ms after the last, and none in insert mode (the explorer
-  -- waits the same way), but one when it ends.
+  -- Redraws come in bursts (diagnostics while typing, :wa): one 200 ms after the last, and none in insert mode (the
+  -- explorer waits the same way), but one when it ends. A redraw reads again whatever changed: the solution and project
+  -- files by their times (M.state, solution.items), an SDK project's folder by a scan.
   local timer, waiting = assert(vim.uv.new_timer()), false
   local function later()
     timer:stop()
@@ -1007,6 +1083,22 @@ do
       end)
     )
   end
+  -- A save can change git's status, a project file (a .vcxproj, .filters, .sln) or an SDK project's folder (a new file);
+  -- so can anything done outside Neovim, Visual Studio editing the project included, caught when the focus comes back.
+  vim.api.nvim_create_autocmd("BufWritePost", {
+    group = group,
+    callback = function(ev)
+      M.git_dirty(ev.file)
+      later()
+    end,
+  })
+  vim.api.nvim_create_autocmd("FocusGained", {
+    group = group,
+    callback = function()
+      M.git_dirty()
+      later()
+    end,
+  })
   vim.api.nvim_create_autocmd("DiagnosticChanged", { group = group, callback = later })
   vim.api.nvim_create_autocmd("InsertLeave", {
     group = group,

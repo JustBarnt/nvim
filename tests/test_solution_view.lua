@@ -218,6 +218,47 @@ T["a changed solution file is read again, and open nodes stay open"] = function(
   eq(outline(view.items(assert(view.state(sln)))), { "- S.sln", "  - Group", "    + A", "  + B" })
 end
 
+T["search"] = MiniTest.new_set()
+
+T["search"]["the whole tree, projects not read yet empty until load_all has read them"] = function()
+  local state = app()
+  eq(outline(view.items(state, nil, true)), {
+    "- App.sln",
+    "  - Libraries",
+    "    - Core Libraries",
+    "      - Core",
+    "    - Utils",
+    "  - Solution Items",
+    "      .editorconfig",
+    "      README.md",
+    "  - App",
+    "  - Tool",
+  })
+  -- A slice of 0 ms still reads one project at a time, and finishes.
+  local saved = view.load_slice_ms
+  view.load_slice_ms = 0
+  local done = false
+  view.load_all(state, function()
+    done = true
+  end)
+  eq(done, false)
+  vim.wait(2000, function()
+    return done
+  end, 10)
+  view.load_slice_ms = saved
+  eq(done, true)
+  local lines = outline(view.items(state, nil, true))
+  eq(vim.tbl_contains(lines, "          socket.h"), true)
+  eq(vim.tbl_contains(lines, "        - Header Files"), true)
+  -- Loading again has nothing left to do and calls nothing.
+  local again = false
+  view.load_all(state, function()
+    again = true
+  end)
+  vim.wait(50)
+  eq(again, false)
+end
+
 T["marks"] = MiniTest.new_set()
 
 T["marks"]["git status -z: files, folders, and a rename's old path skipped"] = function()
@@ -651,6 +692,75 @@ T["explorer"]["a changed file with an error shows both marks, as in the file vie
   ]])
   child.stop()
   eq(marks, { " M", 1 })
+end
+
+T["explorer"]["search: matches keep their parents; <CR> ends the search on the row, in the tree"] = function()
+  make_solution(dir)
+  local child = MiniTest.new_child_neovim()
+  open_explorer(child, dir, dir .. "/A/main.cpp")
+  child.lua_get("rows()")
+  -- Header Files is closed, util.h unseen: a search finds it all the same.
+  -- As typing it would: input:set fills the input; typing's TextChanged is what runs the find.
+  child.lua('ex().input:set("util", ""); ex():find()')
+  child.lua("vim.wait(1000, function() return ex():count() > 0 and ex():count() < 6 end, 20)")
+  eq(child.lua_get("rows()"), { "S.sln", "A", "Header Files", "util.h" })
+  child.lua([[
+    for item, idx in ex():iter() do if item.text == "util.h" then ex().list:view(idx) end end
+    ex():action("confirm")
+  ]])
+  child.lua("vim.wait(1000, function() return ex():filter():is_empty() end, 20)")
+  eq(child.lua_get("rows()"), { "S.sln", "A", "Header Files", "util.h", "Resource Files", "Source Files", "main.cpp" })
+  eq(child.lua_get("current()"), "util.h")
+  child.stop()
+end
+
+T["explorer"]["a project file saved in Neovim: the tree reads it again"] = function()
+  make_solution(dir)
+  local child = MiniTest.new_child_neovim()
+  open_explorer(child, dir, dir .. "/A/main.cpp")
+  child.lua_get("rows()")
+  -- In the main window: A.vcxproj gets a new source file, saved with :write.
+  vim.fn.writefile({ "" }, dir .. "/A/extra.cpp")
+  child.lua(
+    [[
+    vim.cmd.wincmd("p")
+    vim.cmd.edit(...)
+    vim.api.nvim_buf_set_lines(0, 1, 1, false, { '<ClCompile Include="extra.cpp" />' })
+    vim.cmd.write()
+  ]],
+    { dir .. "/A/A.vcxproj" }
+  )
+  local found = child.lua([[
+    return vim.wait(3000, function()
+      for item in ex():iter() do if item.text == "extra.cpp" then return true end end
+    end, 50)
+  ]])
+  child.stop()
+  eq(found, true)
+end
+
+T["explorer"]["following: another file in the main window is revealed, the cursor on it"] = function()
+  make_solution(dir)
+  local child = MiniTest.new_child_neovim()
+  open_explorer(child, dir, dir .. "/A/main.cpp")
+  child.lua_get("rows()")
+  child.lua(
+    [[
+    vim.cmd.wincmd("p")
+    vim.cmd.edit(...)
+  ]],
+    { dir .. "/A/util.h" }
+  )
+  local now = child.lua([[
+    vim.wait(3000, function()
+      local item = ex():current()
+      return item and item.text == "util.h"
+    end, 50)
+    return (ex():current() or {}).text
+  ]])
+  eq(now, "util.h")
+  eq(vim.tbl_contains(child.lua_get("rows()"), "util.h"), true)
+  child.stop()
 end
 
 T["explorer"]["Snacks internals the solution view uses"] = function()
