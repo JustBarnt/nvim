@@ -4,6 +4,9 @@ return {
   settings = {
     xml = {
       catalogs = Utils.xml.catalogs(),
+      validation = {
+        filters = Utils.xml.validation_filters(),
+      },
     },
   },
   before_init = function()

@@ -269,6 +269,23 @@ function M.build(opts)
   return { catalog = out, count = vim.tbl_count(picked), conflicts = conflicts }
 end
 
+-- MSBuild's project files: what Visual Studio's Microsoft.Build.xsd (in its schema cache, so in the catalog) describes.
+M.msbuild_pattern = "**{.vcxproj,.vcxproj.filters,.vcxitems,.csproj,.vbproj,.fsproj,.proj,.props,.targets}"
+
+--- lemminx's xml.validation.filters. MSBuild files keep their schema for completion and hover, without schema
+--- validation: any element name is a property or an item type and Condition goes on any of them, which the schema
+--- can't say (19 errors in its own Microsoft.Build.CommonTypes.xsd, and VCProjectVersion, IntDir, Text all reported
+--- as invalid). Visual Studio reports none of these either. The first two filters are lemminx's defaults
+--- (vscode-xml docs/Validation.md), repeated because its docs don't say whether a list replaces them.
+---@return table[]
+function M.validation_filters()
+  return {
+    { pattern = "**.exsd", noGrammar = "ignore", schema = { enabled = "never" } },
+    { pattern = "**{.project,.classpath,plugin.xml,feature.xml,category.xml,.target,.product}", noGrammar = "ignore" },
+    { pattern = M.msbuild_pattern, noGrammar = "ignore", schema = { enabled = "never" } },
+  }
+end
+
 --- lemminx's xml.catalogs: the generated catalog, then the hand-written one when it exists.
 ---@return string[]
 function M.catalogs()

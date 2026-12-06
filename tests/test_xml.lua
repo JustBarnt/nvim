@@ -185,4 +185,23 @@ T["wiring: lemminx reads the generated catalog; the commands exist in the termin
   eq(result, { catalogs = true, add = 2, show = 2 })
 end
 
+T["MSBuild files: schema validation off, lemminx's default filters kept"] = function()
+  local child = MiniTest.new_child_neovim()
+  H.start(child)
+  local filters = child.lua_get("vim.lsp.config.lemminx.settings.xml.validation.filters")
+  child.stop()
+  local by_pattern = {}
+  for _, f in ipairs(filters) do
+    by_pattern[f.pattern] = f
+  end
+  -- lemminx's own two, in case a list replaces them.
+  eq(by_pattern["**.exsd"] ~= nil, true)
+  eq(by_pattern["**{.project,.classpath,plugin.xml,feature.xml,category.xml,.target,.product}"] ~= nil, true)
+  local msbuild = by_pattern[xml.msbuild_pattern]
+  eq(msbuild.schema, { enabled = "never" })
+  for _, ext in ipairs { ".vcxproj", ".vcxproj.filters", ".csproj", ".props", ".targets" } do
+    eq({ ext, xml.msbuild_pattern:find(ext, 1, true) ~= nil }, { ext, true })
+  end
+end
+
 return T
