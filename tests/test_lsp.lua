@@ -197,4 +197,22 @@ T[":LspInfo"]["no clients, and the command opens a float that q closes"] = funct
   eq(#child.api.nvim_list_wins(), wins)
 end
 
+T["jsonls: every schema's fileMatch is a list; the DSC schema only for *.dsc.json"] = function()
+  -- A bare string bound the DSC schema to every JSON file, so a plain file's own keys were never offered.
+  local schemas = child.lua_get([[(function()
+    local out = {}
+    for _, s in ipairs(vim.lsp.config.jsonls.settings.json.schemas) do
+      -- No fileMatch is fine (a schema used only through a file's $schema); a string is the bug.
+      if s.name == "*.dsc.json" or s.name == "CMakePresets.json" or type(s.fileMatch) == "string" then
+        table.insert(out, { name = s.name, fileMatch = s.fileMatch })
+      end
+    end
+    return out
+  end)()]])
+  eq(schemas, {
+    { name = "CMakePresets.json", fileMatch = { "CMakePresets.json", "CMakeUserPresets.json" } },
+    { name = "*.dsc.json", fileMatch = { "*.dsc.json" } },
+  })
+end
+
 return T
