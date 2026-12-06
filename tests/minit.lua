@@ -31,4 +31,42 @@ vim.opt.rtp:prepend(root)
 if vim.env.NVIM_TEST_PARSERS and vim.env.NVIM_TEST_PARSERS ~= "" then
   vim.opt.rtp:append(vim.env.NVIM_TEST_PARSERS)
 end
-require("mini.test").setup()
+-- scripts/check.ps1's -File (paths, ;-separated) and -Filter (text in a case's name, any case). Unset: every case of
+-- every file, mini.test's default.
+local collect = {}
+if vim.env.NVIM_TEST_FILES and vim.env.NVIM_TEST_FILES ~= "" then
+  local files = vim.split(vim.env.NVIM_TEST_FILES, ";", { trimempty = true })
+  collect.find_files = function()
+    return files
+  end
+end
+if vim.env.NVIM_TEST_FILTER and vim.env.NVIM_TEST_FILTER ~= "" then
+  local filter = vim.env.NVIM_TEST_FILTER:lower()
+  collect.filter_cases = function(case)
+    -- desc[1] is the file; the rest are the sets and the case's own name.
+    return table.concat(case.desc, " | ", 2):lower():find(filter, 1, true) ~= nil
+  end
+end
+local execute = {}
+-- Headless (scripts/check.ps1): mini.test's stdout reporter, which passes a run with no case. A -File or -Filter that
+-- matches nothing is a mistake, so that run fails instead.
+if #vim.api.nvim_list_uis() == 0 and (collect.find_files or collect.filter_cases) then
+  local MiniTest = require("mini.test")
+  local stdout = MiniTest.gen_reporter.stdout()
+  local count = 0
+  execute.reporter = {
+    start = function(cases)
+      count = #cases
+      stdout.start(cases)
+    end,
+    update = stdout.update,
+    finish = function()
+      if count == 0 then
+        io.stdout:write("\n\nNo test case matched -File and -Filter.\n")
+        vim.cmd("silent! 1cquit")
+      end
+      stdout.finish()
+    end,
+  }
+end
+require("mini.test").setup { collect = collect, execute = execute }

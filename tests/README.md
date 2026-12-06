@@ -6,17 +6,26 @@ separate Neovim (a child), loads this config in it, and checks the result from t
 
 ## Running
 
-From the repo root:
+`scripts/check.ps1` runs them, from any folder; `scripts/check.nu` is the same from Nushell. `Get-Help
+scripts/check.ps1 -Full` or `nu scripts/check.nu --help` lists every option.
 
 ```pwsh
-# All tests
-nvim --headless --noplugin -u tests/minit.lua -c "lua MiniTest.run()"
-
-# One file
-nvim --headless --noplugin -u tests/minit.lua -c "lua MiniTest.run_file('tests/test_startup.lua')"
+pwsh scripts/check.ps1                                # every check: formatting, both hosts' start, all tests
+pwsh scripts/check.ps1 -File clangd,vcxproj           # only these test files
+pwsh scripts/check.ps1 -File clangd -Filter check_dir # only cases whose name contains check_dir
 ```
 
-`pwsh scripts/check.ps1` runs all tests along with the other checks.
+```nu
+nu scripts/check.nu --file clangd --filter check_dir
+use scripts/check.nu; check --file clangd             # as a command in the shell
+```
+
+The script also gives the tests the PHP parser from your real data folder (read only), which a bare run lacks. Without
+it, from the repo root:
+
+```pwsh
+nvim --headless --noplugin -u tests/minit.lua -c "lua MiniTest.run()"
+```
 
 Without `--headless`, the results open in a floating window instead of printing.
 
