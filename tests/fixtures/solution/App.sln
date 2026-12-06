@@ -1,0 +1,47 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36310.24
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "App", "src\App\App.vcxproj", "{6A1E5B10-0001-4C2A-9F00-000000000001}"
+	ProjectSection(ProjectDependencies) = postProject
+		{6A1E5B10-0002-4C2A-9F00-000000000002} = {6A1E5B10-0002-4C2A-9F00-000000000002}
+	EndProjectSection
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Libraries", "Libraries", "{6A1E5B10-00F1-4C2A-9F00-0000000000F1}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Core Libraries", "Core Libraries", "{6A1E5B10-00F2-4C2A-9F00-0000000000F2}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Core", "src\Core\Core.vcxproj", "{6A1E5B10-0002-4C2A-9F00-000000000002}"
+EndProject
+Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "Utils", "src\Utils\Utils.vcxproj", "{6A1E5B10-0003-4C2A-9F00-000000000003}"
+EndProject
+Project("{9A19103F-16F7-4668-BE54-9A1E7A4F7556}") = "Tool", "tools\Tool\Tool.csproj", "{6A1E5B10-0004-4C2A-9F00-000000000004}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Solution Items", "Solution Items", "{6A1E5B10-00F3-4C2A-9F00-0000000000F3}"
+	ProjectSection(SolutionItems) = preProject
+		.editorconfig = .editorconfig
+		docs\README.md = docs\README.md
+	EndProjectSection
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|x64 = Debug|x64
+		Release|x64 = Release|x64
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{6A1E5B10-0001-4C2A-9F00-000000000001}.Debug|x64.ActiveCfg = Debug|x64
+		{6A1E5B10-0001-4C2A-9F00-000000000001}.Debug|x64.Build.0 = Debug|x64
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{6A1E5B10-00F2-4C2A-9F00-0000000000F2} = {6A1E5B10-00F1-4C2A-9F00-0000000000F1}
+		{6A1E5B10-0002-4C2A-9F00-000000000002} = {6A1E5B10-00F2-4C2A-9F00-0000000000F2}
+		{6A1E5B10-0003-4C2A-9F00-000000000003} = {6A1E5B10-00F1-4C2A-9F00-0000000000F1}
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {6A1E5B10-FFFF-4C2A-9F00-00000000FFFF}
+	EndGlobalSection
+EndGlobal

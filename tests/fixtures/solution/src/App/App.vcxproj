@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64">
+      <Configuration>Debug</Configuration>
+      <Platform>x64</Platform>
+    </ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{6A1E5B10-0001-4C2A-9F00-000000000001}</ProjectGuid>
+    <ThirdParty>$(SolutionDir)third_party\</ThirdParty>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(Configuration)'=='Debug'">
+    <ThirdParty>C:\elsewhere\</ThirdParty>
+  </PropertyGroup>
+  <ItemGroup>
+    <ClCompile Include="main.cpp" />
+    <ClCompile Include="net\socket.cpp">
+      <PrecompiledHeader Condition="'$(Configuration)'=='Debug'">NotUsing</PrecompiledHeader>
+    </ClCompile>
+    <ClCompile Include="$(ThirdParty)fmt\format.cc" />
+    <ClCompile Include="$(GeneratedDir)version.cpp" />
+    <!-- <ClCompile Include="old.cpp" /> -->
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="app.h;net\socket.h" />
+    <ResourceCompile Include="app.rc" />
+    <None Include="assets\*.png" />
+    <Text Include="notes.txt" />
+    <None Include="readme%20first.md" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Core\Core.vcxproj">
+      <Project>{6A1E5B10-0002-4C2A-9F00-000000000002}</Project>
+    </ProjectReference>
+  </ItemGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>

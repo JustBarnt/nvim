@@ -38,7 +38,8 @@ local function read(path)
   return (text:gsub("^\239\187\191", ""))
 end
 
---- The .vcxproj files of a solution (.sln or .slnx), or the project itself. Absolute, normalized paths.
+--- The .vcxproj files of a solution (.sln or .slnx), or the project itself. Absolute, normalized paths, in the order
+--- the solution's tree shows them (lua/utils/solution.lua).
 ---@param path string
 ---@return string[]
 function M.projects(path)
@@ -46,15 +47,10 @@ function M.projects(path)
   if path:lower():match("%.vcxproj$") then
     return { path }
   end
-  local text = read(path) or ""
-  local dir = vim.fs.dirname(path)
   local found = {}
-  local pattern = path:lower():match("%.slnx$") and '<Project%s+[^>]-Path="([^"]+%.vcxproj)"'
-    or '^Project%("[^"]*"%)%s*=%s*"[^"]*",%s*"([^"]+%.vcxproj)"'
-  for line in text:gmatch("[^\r\n]+") do
-    local rel = line:match(pattern)
-    if rel then
-      table.insert(found, vim.fs.normalize(vim.fs.joinpath(dir, (rel:gsub("\\", "/")))))
+  for _, project in ipairs(require("utils.solution").projects(path)) do
+    if project.type == "cpp" then
+      table.insert(found, project.path)
     end
   end
   return found

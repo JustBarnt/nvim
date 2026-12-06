@@ -1,0 +1,24 @@
+<Solution>
+  <Configurations>
+    <BuildType Name="Debug" />
+    <BuildType Name="Release" />
+    <Platform Name="x64" />
+  </Configurations>
+  <Folder Name="/Libraries/">
+    <Project Path="src\Utils\Utils.vcxproj">
+      <BuildDependency Project="src/Core/Core.vcxproj" />
+    </Project>
+  </Folder>
+  <Folder Name="/Libraries/Core Libraries/">
+    <Project Path="src/Core/Core.vcxproj" Id="6a1e5b10-0002-4c2a-9f00-000000000002" />
+  </Folder>
+  <Folder Name="/Solution Items/">
+    <File Path=".editorconfig" />
+    <File Path="docs/README.md" />
+  </Folder>
+  <Project Path="src/App/App.vcxproj">
+    <BuildDependency Project="src/Core/Core.vcxproj" />
+  </Project>
+  <Project Path="tools/Tool/Tool.csproj" />
+  <Project Path="tools/R&amp;D/Lab.vcxproj" />
+</Solution>
