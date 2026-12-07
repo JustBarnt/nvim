@@ -308,6 +308,7 @@ local function md(text, in_table)
   return table.concat(out)
 end
 
+-- md for the other generated pages: the keymaps cheat sheet escapes its descriptions the same way.
 M.escape = md
 
 --- Description lines as Markdown: paragraphs joined, lines led by two spaces kept verbatim in a code block.

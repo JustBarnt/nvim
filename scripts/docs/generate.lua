@@ -53,7 +53,9 @@ end
 
 --- Every generated file, built in memory.
 ---@param root string
----@param opts? { api?: boolean, keymaps?: boolean } api = false leaves out the code reference, keymaps = false the cheat sheet; the tests build small trees, and a tree without an init.lua has no keymaps
+--- `api = false` leaves out the code reference and `keymaps = false` the cheat sheet, for the tests' small trees. A
+--- tree without an init.lua gets no cheat sheet either way.
+---@param opts? { api?: boolean, keymaps?: boolean }
 ---@return docs.Build
 function M.build(root, opts)
   local files, errors, tags = {}, {}, {}

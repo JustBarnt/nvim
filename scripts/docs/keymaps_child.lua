@@ -1,8 +1,8 @@
 -- Runs inside the child Neovim that scripts/docs/keymaps.lua starts: loads the config as one host and writes the
 -- global mappings it set to a JSON file.
 --   nvim --headless -u NONE -l scripts/docs/keymaps_child.lua <root> <terminal|vsneo> <output.json>
--- Rows are { mode, lhs, desc, file, line? }, with file relative to the root. `line` is absent for a key a plugin spec
--- declares: lazy.nvim sets it, so the code that sets it is not in this config.
+-- The file holds { rows, errors }. Rows are { mode, lhs, desc, file, line? }, with file relative to the root. `line`
+-- is absent for a key a plugin spec declares: lazy.nvim sets it, so the code that sets it is not in this config.
 
 local root, host, out = vim.fs.normalize(_G.arg[1]), _G.arg[2], _G.arg[3]
 
@@ -12,7 +12,19 @@ vim.opt.rtp:prepend(root)
 vim.go.loadplugins = true
 if host == "vsneo" then
   vim.g.vsneo = 1
+  -- The vsneo API and these commands exist only inside VSNeo. Stubbed as tests/helpers.lua does, so a config that
+  -- calls them while it starts loads here too.
+  _G.vsneo = setmetatable({}, {
+    __index = function()
+      return function() end
+    end,
+  })
+  vim.api.nvim_create_user_command("Sethandler", function() end, { nargs = "*" })
+  vim.api.nvim_create_user_command("Vsc", function() end, { nargs = "*" })
 end
+
+---@type string[]
+local errors = {}
 
 ---@type { mode: string, lhs: string, desc: string?, file: string, line: integer }[]
 local recorded = {}
@@ -74,17 +86,22 @@ local function add(row)
 end
 
 --- The file under lua/plugins/ that declares each plugin's `keys`, by plugin name. lazy.nvim doesn't keep where a
---- spec came from, so the spec files are loaded once more: they only return tables.
+--- spec came from, so the spec files are loaded once more: they only return tables. lazy.nvim merges the keys of
+--- every spec of a plugin, so when two files give one plugin keys, which file set which key is lost: that is an
+--- error, not a guess.
 ---@return table<string, string>
 local function spec_files()
-  local files = {}
+  local found = {} ---@type table<string, string[]>
   local function walk(spec, file)
     if type(spec) ~= "table" then
       return
     end
     if type(spec[1]) == "string" and spec.keys ~= nil then
       local name = spec.name or spec[1]:match("([^/]+)$"):gsub("%.git$", "")
-      files[name] = files[name] or file
+      found[name] = found[name] or {}
+      if not vim.tbl_contains(found[name], file) then
+        table.insert(found[name], file)
+      end
     end
     for _, child in ipairs(spec) do
       walk(child, file)
@@ -100,6 +117,21 @@ local function spec_files()
       end
     end
   end
+  local files = {}
+  for name, list in pairs(found) do
+    if #list == 1 then
+      files[name] = list[1]
+    else
+      table.sort(list)
+      table.insert(
+        errors,
+        ("keymaps: %s declares keys in %s; give them in one file, so the cheat sheet can say where each is set"):format(
+          name,
+          table.concat(list, " and ")
+        )
+      )
+    end
+  end
   return files
 end
 
@@ -107,7 +139,9 @@ local ok, lazy = pcall(require, "lazy")
 if ok then
   local files = spec_files()
   for _, plugin in ipairs(lazy.plugins()) do
-    -- Not the keys of a plugin that does not load here (VSNeo's cond), nor filetype keys, which are buffer-local.
+    -- plugin._ is lazy.nvim's internal state (no public API has a plugin's cond result or its parsed keys), so a
+    -- lazy.nvim update can break these two lines first. Not the keys of a plugin that does not load here (VSNeo's
+    -- cond), nor filetype keys, which are buffer-local.
     if files[plugin.name] and plugin._.cond ~= false then
       for _, key in pairs(plugin._.handlers and plugin._.handlers.keys or {}) do
         if not key.ft and key.rhs ~= false then
@@ -129,4 +163,4 @@ for _, row in pairs(rows) do
     table.insert(result, row)
   end
 end
-vim.fn.writefile({ vim.json.encode(result) }, out)
+vim.fn.writefile({ vim.json.encode { rows = result, errors = errors } }, out)

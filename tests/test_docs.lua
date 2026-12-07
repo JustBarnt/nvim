@@ -453,6 +453,48 @@ T["keymaps"]["a config that fails to start is an error naming the host"] = funct
   eq(errors[2]:match("as vsneo") ~= nil, true)
 end
 
+T["keymaps"]["the VSNeo child stubs the vsneo API, so a config calling it at start loads"] = function()
+  local root = config_tree()
+  vim.fn.writefile(
+    { 'if vim.g.vsneo then vsneo.cmd("Edit.Find") vim.cmd("Vsc Edit.Find") end' },
+    root .. "/init.lua",
+    "a"
+  )
+  local found, errors = keymaps.collect(root)
+  vim.fn.delete(root, "rf")
+  eq(errors, {})
+  eq(#found.vsneo, 6)
+end
+
+T["keymaps"]["a plugin given keys in two spec files is an error, said once for both hosts"] = function()
+  local root = config_tree()
+  vim.fn.mkdir(root .. "/lua/plugins", "p")
+  for _, name in ipairs { "b", "a" } do
+    vim.fn.writefile(
+      { ('return { "someone/thing.nvim", keys = { { "<leader>%s", "x", desc = "%s" } } }'):format(name, name) },
+      root .. "/lua/plugins/" .. name .. ".lua"
+    )
+  end
+  -- A stand-in for lazy.nvim with the one plugin, so the child reads the spec files.
+  vim.fn.writefile({
+    "return { plugins = function() return { { name = 'thing.nvim', _ = { handlers = { keys = {} } } } } end }",
+  }, root .. "/lua/lazy.lua")
+  local _, errors = keymaps.collect(root)
+  vim.fn.delete(root, "rf")
+  eq(errors, {
+    "keymaps: thing.nvim declares keys in lua/plugins/a.lua and lua/plugins/b.lua; give them in one file, so the "
+      .. "cheat sheet can say where each is set",
+  })
+end
+
+T["keymaps"]["a key with a backtick is an error"] = function()
+  local _, errors = keymaps.page {
+    terminal = { { mode = "n", lhs = "<leader>`", desc = "Mark", file = "init.lua", line = 1 } },
+    vsneo = {},
+  }
+  eq(errors, { "keymaps: init.lua sets <leader>`, and a key with a backtick can't be shown in the cheat sheet" })
+end
+
 T["keymaps"]["the page: a table per mode and file, rows in the order the file sets them, bars escaped"] = function()
   local lines, errors = keymaps.page {
     terminal = {
