@@ -308,6 +308,8 @@ local function md(text, in_table)
   return table.concat(out)
 end
 
+M.escape = md
+
 --- Description lines as Markdown: paragraphs joined, lines led by two spaces kept verbatim in a code block.
 ---@param desc string[]
 ---@return string[]

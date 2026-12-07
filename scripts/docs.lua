@@ -39,7 +39,7 @@ elseif mode == "write" then
   end
   io.stdout:write(("%d file(s) written, %d removed\n"):format(#written, #removed))
 elseif mode == "undocumented" then
-  for _, n in ipairs(generate.build(root).notes) do
+  for _, n in ipairs(generate.build(root, { keymaps = false }).notes) do
     io.stdout:write(n, "\n")
   end
 else

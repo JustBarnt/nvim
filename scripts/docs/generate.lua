@@ -10,11 +10,12 @@ local M = {}
 local here = vim.fs.dirname(vim.fs.normalize((debug.getinfo(1, "S").source:gsub("^@", ""))))
 local vimdoc = dofile(here .. "/vimdoc.lua")
 local api = dofile(here .. "/api.lua")
+local keymaps = dofile(here .. "/keymaps.lua")
 
--- Markdown pages the generator writes itself (the code reference and its index); everything else under docs/ is
--- written by hand.
+-- Markdown pages the generator writes itself (the code reference and its index, the keymaps); everything else under
+-- docs/ is written by hand.
 local function generated_md(rel)
-  return rel:match("^docs/api/") ~= nil or rel == "docs/api.md"
+  return rel:match("^docs/api/") ~= nil or rel == "docs/api.md" or rel == "docs/keymaps.md"
 end
 
 --- The hand-written Markdown pages under docs/, as paths relative to the repo root with /, in a stable order.
@@ -52,7 +53,7 @@ end
 
 --- Every generated file, built in memory.
 ---@param root string
----@param opts? { api?: boolean } api = false leaves out the code reference (the tests build small trees)
+---@param opts? { api?: boolean, keymaps?: boolean } api = false leaves out the code reference, keymaps = false the cheat sheet; the tests build small trees, and a tree without an init.lua has no keymaps
 ---@return docs.Build
 function M.build(root, opts)
   local files, errors, tags = {}, {}, {}
@@ -76,6 +77,15 @@ function M.build(root, opts)
     end
     for _, u in ipairs(undocumented) do
       table.insert(notes, u .. ": no description")
+    end
+  end
+  -- The cheat sheet starts the config twice, so it is only built for a tree that is a config.
+  if not (opts and opts.keymaps == false) and vim.uv.fs_stat(root .. "/init.lua") then
+    local lines, problems = keymaps.build(root)
+    vim.list_extend(errors, problems)
+    if #problems == 0 then
+      files["docs/keymaps.md"] = lines
+      table.insert(sources, { rel = "docs/keymaps.md", lines = lines })
     end
   end
 

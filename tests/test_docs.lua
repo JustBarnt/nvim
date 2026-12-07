@@ -383,6 +383,141 @@ T["api"]["the generator writes the page as Markdown and :help, and checks it lik
   vim.fn.delete(root, "rf")
 end
 
+T["keymaps"] = MiniTest.new_set()
+
+local keymaps = dofile("scripts/docs/keymaps.lua")
+
+--- A small config in a temporary folder: an init.lua that sets keys directly, through a local helper, and as VSNeo
+--- only; one it removes again, one for a single buffer, and one for two modes.
+---@return string root
+local function config_tree()
+  local root = vim.fs.normalize(vim.fn.tempname())
+  vim.fn.mkdir(root, "p")
+  vim.fn.writefile({
+    'vim.keymap.set("n", "<leader>a", "x", { desc = "Alpha" })',
+    "local function helper(lhs, desc)",
+    '  vim.keymap.set("n", lhs, "x", { desc = desc })',
+    "end",
+    'helper("<leader>b", "Beta")',
+    'helper("<leader>c", "Gamma")',
+    'vim.keymap.set("n", "<leader>gone", "x", { desc = "Gone" })',
+    'vim.keymap.del("n", "<leader>gone")',
+    'vim.keymap.set("n", "<leader>buf", "x", { desc = "Buffer", buffer = true })',
+    'vim.keymap.set({ "n", "x" }, "<leader>m", "x", { desc = "Two modes" })',
+    'if vim.g.vsneo then vim.keymap.set("n", "<leader>v", "x", { desc = "Only VSNeo" }) end',
+  }, root .. "/init.lua")
+  return root
+end
+
+--- "mode lhs file:line" of each key, for a short comparison.
+---@param rows docs.Keymap[]
+---@return string[]
+local function summary(rows)
+  local out = vim.tbl_map(function(row)
+    return ("%s %s %s:%s"):format(row.mode, row.lhs, row.file, row.line)
+  end, rows)
+  table.sort(out)
+  return out
+end
+
+T["keymaps"]["each host's global keys, with the line that sets them; removed and buffer-local keys left out"] = function()
+  local root = config_tree()
+  local found, errors = keymaps.collect(root)
+  vim.fn.delete(root, "rf")
+  eq(errors, {})
+  -- A key a local helper sets is placed at the line that calls the helper, not at the helper's own line.
+  eq(summary(found.terminal), {
+    "n <leader>a init.lua:1",
+    "n <leader>b init.lua:5",
+    "n <leader>c init.lua:6",
+    "n <leader>m init.lua:10",
+    "x <leader>m init.lua:10",
+  })
+  eq(summary(found.vsneo), {
+    "n <leader>a init.lua:1",
+    "n <leader>b init.lua:5",
+    "n <leader>c init.lua:6",
+    "n <leader>m init.lua:10",
+    "n <leader>v init.lua:11",
+    "x <leader>m init.lua:10",
+  })
+end
+
+T["keymaps"]["a config that fails to start is an error naming the host"] = function()
+  local root = config_tree()
+  vim.fn.writefile({ 'error("broken")' }, root .. "/init.lua")
+  local _, errors = keymaps.collect(root)
+  vim.fn.delete(root, "rf")
+  eq(#errors, 2)
+  eq(errors[1]:match("^keymaps: the config did not start cleanly as terminal") ~= nil, true)
+  eq(errors[2]:match("as vsneo") ~= nil, true)
+end
+
+T["keymaps"]["the page: a table per mode and file, the line column only where lines are known, bars escaped"] = function()
+  local lines, errors = keymaps.page {
+    terminal = {
+      { mode = "n", lhs = "<leader>|", desc = "Split", file = "lua/user/a.lua", line = 3 },
+      { mode = "n", lhs = "<leader>x", desc = "Uses `<cword>` | or", file = "lua/user/a.lua", line = 1 },
+      { mode = "n", lhs = "s", desc = "Flash", file = "lua/plugins/flash.lua" },
+      { mode = "i", lhs = "<C-y>", desc = "Accept", file = "lua/user/a.lua", line = 9 },
+    },
+    vsneo = {},
+  }
+  eq(errors, {})
+  eq(vim.list_slice(lines, 7, #lines), {
+    "## Terminal",
+    "",
+    "### Terminal, normal mode",
+    "",
+    "Set in `lua/plugins/flash.lua`:",
+    "",
+    "| Key | What it does |",
+    "| --- | --- |",
+    "| `s` | Flash |",
+    "",
+    "Set in `lua/user/a.lua`:",
+    "",
+    "| Key | What it does | Line |",
+    "| --- | --- | --- |",
+    "| `<leader>x` | Uses `<cword>` \\| or | 1 |",
+    "| `<leader>\\|` | Split | 3 |",
+    "",
+    "### Terminal, insert mode",
+    "",
+    "Set in `lua/user/a.lua`:",
+    "",
+    "| Key | What it does | Line |",
+    "| --- | --- | --- |",
+    "| `<C-y>` | Accept | 9 |",
+    "",
+    "## VSNeo",
+  })
+end
+
+T["keymaps"]["a mode the cheat sheet has no name for is an error"] = function()
+  local _, errors = keymaps.page { terminal = { { mode = "l", lhs = "a", file = "init.lua", line = 1 } }, vsneo = {} }
+  eq(errors, { "keymaps: init.lua sets a in mode 'l', which the cheat sheet has no name for" })
+end
+
+T["keymaps"]["the generator writes the cheat sheet as Markdown and :help, and checks it"] = function()
+  local root = config_tree()
+  local build = generate.build(root)
+  eq(build.errors, {})
+  eq(build.files["docs/keymaps.md"][1], "# Keymaps")
+  eq(vim.tbl_contains(build.files["docs/keymaps.md"], "### VSNeo, normal mode"), true)
+  eq(build.files["doc/config-keymaps.txt"][1]:match("^%*config%-keymaps%.txt%*") ~= nil, true)
+  eq(build.files["doc/tags"][1]:match("^config%-keymaps\t") ~= nil, true)
+  generate.write(root)
+  eq((generate.check(root)), {})
+  -- A key added to the config makes the committed page stale.
+  vim.fn.writefile({ 'vim.keymap.set("n", "<leader>z", "x", { desc = "Zeta" })' }, root .. "/init.lua", "a")
+  eq((generate.check(root)), { "doc/config-keymaps.txt: stale", "docs/keymaps.md: stale" })
+  -- A tree without an init.lua is not a config: no cheat sheet, and no child is started.
+  vim.fn.delete(root .. "/init.lua")
+  eq(generate.build(root).files["docs/keymaps.md"], nil)
+  vim.fn.delete(root, "rf")
+end
+
 T[":help finds the generated tags"] = function()
   local dir = vim.fs.normalize(vim.fn.tempname())
   vim.fn.mkdir(dir .. "/doc", "p")

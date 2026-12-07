@@ -674,3 +674,17 @@ config-api-xml-utilsxmlstate	config-api-xml.txt	/*config-api-xml-utilsxmlstate*
 config-api-xml-validation_filters	config-api-xml.txt	/*config-api-xml-validation_filters*
 config-api-xml-vs_schema_dir	config-api-xml.txt	/*config-api-xml-vs_schema_dir*
 config-api-xml-write_state	config-api-xml.txt	/*config-api-xml-write_state*
+config-keymaps	config-keymaps.txt	/*config-keymaps*
+config-keymaps-terminal	config-keymaps.txt	/*config-keymaps-terminal*
+config-keymaps-terminal-command-line-mode	config-keymaps.txt	/*config-keymaps-terminal-command-line-mode*
+config-keymaps-terminal-normal-mode	config-keymaps.txt	/*config-keymaps-terminal-normal-mode*
+config-keymaps-terminal-operator-pending-mode	config-keymaps.txt	/*config-keymaps-terminal-operator-pending-mode*
+config-keymaps-terminal-terminal-mode	config-keymaps.txt	/*config-keymaps-terminal-terminal-mode*
+config-keymaps-terminal-visual-and-select-mode	config-keymaps.txt	/*config-keymaps-terminal-visual-and-select-mode*
+config-keymaps-terminal-visual-mode	config-keymaps.txt	/*config-keymaps-terminal-visual-mode*
+config-keymaps-vsneo	config-keymaps.txt	/*config-keymaps-vsneo*
+config-keymaps-vsneo-insert-mode	config-keymaps.txt	/*config-keymaps-vsneo-insert-mode*
+config-keymaps-vsneo-normal-mode	config-keymaps.txt	/*config-keymaps-vsneo-normal-mode*
+config-keymaps-vsneo-operator-pending-mode	config-keymaps.txt	/*config-keymaps-vsneo-operator-pending-mode*
+config-keymaps-vsneo-visual-and-select-mode	config-keymaps.txt	/*config-keymaps-vsneo-visual-and-select-mode*
+config-keymaps-vsneo-visual-mode	config-keymaps.txt	/*config-keymaps-vsneo-visual-mode*
