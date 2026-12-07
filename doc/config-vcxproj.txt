@@ -29,11 +29,16 @@ Command or key             What it does
 Without a path, the command looks for a solution from the current file's
 folder (Neovim's working directory when there is no file):
 
-1. The nearest folder at or above it that holds a `.slnx` or `.sln`. All of
-   that folder's solutions are candidates.
-2. When no folder holds one, the nearest folder at or above it that holds
+1. The solution whose database the file's clangd already uses. A library with
+   its own solution inside a solution that builds it shares the outer
+   solution's clangd (clangd's project root |config-clangd-the-project-root|),
+   so the command rebuilds the outer solution's database. Give the library's
+   solution as the path to build its own.
+2. Else the nearest folder at or above it that holds a `.slnx` or `.sln`. All
+   of that folder's solutions are candidates.
+3. When no folder holds one, the nearest folder at or above it that holds
    `.vcxproj` files.
-3. With several candidates, the command asks which one.
+4. With several candidates, the command asks which one.
 
 >vim
     :VcxprojDatabase D:\src\app\App.slnx
@@ -57,8 +62,11 @@ The statusline                                 *config-vcxproj-the-statusline*
 In a C or C++ file, the statusline shows the configuration its solution's
 database was built with, such as `Debug|Win32`. Click it to pick another: it
 asks as `:VcxprojDatabase!` does and builds the database again. It shows
-nothing until a configuration has been picked for the solution. When a folder
-holds several solutions, the first with a picked configuration is shown.
+nothing until a configuration has been picked for the solution. The solution
+is the one whose database the file's clangd uses, so a file in a library
+inside a bigger solution shows the bigger one's configuration. Without such a
+database, when a folder holds several solutions, the first with a picked
+configuration is shown.
 
 In a C# file, the same place shows easy-dotnet's startup project and launch
 profile, such as `Api [https]`, once easy-dotnet's server reports one. Its

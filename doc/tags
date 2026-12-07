@@ -653,6 +653,7 @@ config-api-vcxproj-compiler	config-api-vcxproj.txt	/*config-api-vcxproj-compiler
 config-api-vcxproj-configurations	config-api-vcxproj.txt	/*config-api-vcxproj-configurations*
 config-api-vcxproj-convert	config-api-vcxproj.txt	/*config-api-vcxproj-convert*
 config-api-vcxproj-database_dir	config-api-vcxproj.txt	/*config-api-vcxproj-database_dir*
+config-api-vcxproj-database_solution	config-api-vcxproj.txt	/*config-api-vcxproj-database_solution*
 config-api-vcxproj-find	config-api-vcxproj.txt	/*config-api-vcxproj-find*
 config-api-vcxproj-finish	config-api-vcxproj.txt	/*config-api-vcxproj-finish*
 config-api-vcxproj-generate	config-api-vcxproj.txt	/*config-api-vcxproj-generate*

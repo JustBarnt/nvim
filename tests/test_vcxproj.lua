@@ -2,11 +2,12 @@
 -- conversion of MSBuild's output, remembering the configuration, the stale notice and clangd's root. No MSBuild needed:
 -- the conversion runs on JSON shaped as MSBuild's -getItem output.
 local H = dofile("tests/helpers.lua")
+local clangd = require("utils.clangd")
 local vcx = require("utils.vcxproj")
 
 local eq = MiniTest.expect.equality
 
-local dir, saved_store
+local dir, saved_store, saved_clangd_store
 local T = MiniTest.new_set {
   hooks = {
     pre_case = function()
@@ -14,9 +15,13 @@ local T = MiniTest.new_set {
       vim.fn.mkdir(dir, "p")
       saved_store = vcx.store_file
       vcx.store_file = dir .. "/configs.json"
+      -- solution_for reads clangd's saved databases: a temporary file here too, never the real state folder.
+      saved_clangd_store = clangd.store_file
+      clangd.store_file = dir .. "/clangd-databases.json"
     end,
     post_case = function()
       vcx.store_file = saved_store
+      clangd.store_file = saved_clangd_store
       vim.fn.delete(dir, "rf")
     end,
   },
@@ -215,6 +220,25 @@ T["status: of two solutions in a folder, the one with a configuration"] = functi
   vcx.remember(dir .. "/app/b.sln", "Release|x64")
   eq(vcx.solution_for(buf), dir .. "/app/b.sln")
   eq(vcx.status(buf), "Release|x64")
+  vim.api.nvim_buf_delete(buf, { force = true })
+end
+
+T["status: a library inside a bigger solution shows the bigger one's configuration"] = function()
+  -- Root/ConTCP.sln builds Root/LibUtils, which has its own LibUtils.sln: the layout at work.
+  write(dir .. "/ConTCP.sln", {})
+  write(dir .. "/LibUtils/LibUtils.sln", {})
+  write(dir .. "/LibUtils/src/util.cpp", { "int f() { return 0; }" })
+  write(dir .. "/db/compile_commands.json", {
+    vim.json.encode {
+      { directory = dir .. "/LibUtils/src", file = "util.cpp", command = "cl.exe /c util.cpp" },
+    },
+  })
+  write(dir .. "/db/vcxproj.json", { vim.json.encode { solution = dir .. "/ConTCP.sln", config = "Debug|Win32" } })
+  vcx.remember(dir .. "/ConTCP.sln", "Debug|Win32")
+  clangd.save(dir, dir .. "/db")
+  local buf = vim.fn.bufadd(dir .. "/LibUtils/src/util.cpp")
+  eq(vcx.solution_for(buf), dir .. "/ConTCP.sln")
+  eq(vcx.status(buf), "Debug|Win32")
   vim.api.nvim_buf_delete(buf, { force = true })
 end
 

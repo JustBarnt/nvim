@@ -173,8 +173,29 @@ function M.remember(solution, config)
   solution_cache = {}
 end
 
---- The solution or project a buffer belongs to, for the statusline: the first of M.find's candidates that has a
---- remembered configuration, else the only candidate. The upward search runs once per buffer, not per redraw.
+--- The solution whose database a buffer's clangd uses: the database saved for the buffer's clangd root
+--- (lua/utils/clangd.lua), and the solution its vcxproj.json names. A library with its own solution inside a solution
+--- that builds it shares the outer root, so this is the outer solution, not the nearest one. nil when that database
+--- didn't come from this command.
+---@param buf integer
+---@return string?
+local function database_solution(buf)
+  -- require, not Utils: the tests load this module bare.
+  local clangd = require("utils.clangd")
+  local root = clangd.root(buf)
+  local dir = root and clangd.saved(root)
+  if not dir then
+    return nil
+  end
+  local ok, meta = pcall(vim.json.decode, read(vim.fs.joinpath(dir, "vcxproj.json")) or "")
+  if ok and type(meta) == "table" and type(meta.solution) == "string" and vim.uv.fs_stat(meta.solution) then
+    return vim.fs.normalize(meta.solution)
+  end
+end
+
+--- The solution or project a buffer belongs to, for the statusline: the solution of the database its clangd uses,
+--- else the first of M.find's candidates that has a remembered configuration, else the only candidate. The upward
+--- search runs once per buffer, not per redraw.
 ---@param buf integer
 ---@return string?
 function M.solution_for(buf)
@@ -182,12 +203,15 @@ function M.solution_for(buf)
   local name = vim.api.nvim_buf_get_name(buf)
   local cached = solution_cache[buf]
   if not cached or cached.name ~= name then
-    local candidates = name ~= "" and M.find(vim.fs.dirname(vim.fs.normalize(name))) or {}
-    local found = #candidates == 1 and candidates[1] or false
-    for _, candidate in ipairs(candidates) do
-      if M.remembered(candidate) then
-        found = candidate
-        break
+    local found = name ~= "" and database_solution(buf) or false
+    if not found then
+      local candidates = name ~= "" and M.find(vim.fs.dirname(vim.fs.normalize(name))) or {}
+      found = #candidates == 1 and candidates[1] or false
+      for _, candidate in ipairs(candidates) do
+        if M.remembered(candidate) then
+          found = candidate
+          break
+        end
       end
     end
     cached = { name = name, solution = found }
@@ -491,6 +515,8 @@ function M.finish(solution, config, results, notes)
     #notes > 0 and vim.log.levels.WARN or vim.log.levels.INFO
   )
   if #entries > 0 then
+    -- A buffer looked up before this database existed may now belong to it (solution_for).
+    solution_cache = {}
     Utils.clangd.use(M.root(solution), dir)
   end
 end
@@ -552,6 +578,12 @@ function M.command(arg, ask)
   end
   if arg ~= "" then
     return with_solution(vim.fs.normalize(vim.fn.fnamemodify(vim.fn.expand(arg), ":p")))
+  end
+  -- The solution whose database this buffer's clangd already uses, so a library inside a bigger solution rebuilds the
+  -- bigger one's database rather than starting a second one. An explicit argument still picks any solution.
+  local current = vim.api.nvim_buf_get_name(0) ~= "" and database_solution(0)
+  if current then
+    return with_solution(current)
   end
   local dir = vim.fn.expand("%:p:h")
   local candidates = M.find(dir ~= "" and dir or vim.fn.getcwd())

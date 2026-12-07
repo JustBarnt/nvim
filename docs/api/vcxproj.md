@@ -96,7 +96,7 @@ Defined at line 165.
 
 `vcxproj.solution_for(buf)`
 
-The solution or project a buffer belongs to, for the statusline: the first of M.find's candidates that has a remembered configuration, else the only candidate. The upward search runs once per buffer, not per redraw.
+The solution or project a buffer belongs to, for the statusline: the solution of the database its clangd uses, else the first of M.find's candidates that has a remembered configuration, else the only candidate. The upward search runs once per buffer, not per redraw.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -104,7 +104,7 @@ The solution or project a buffer belongs to, for the statusline: the first of M.
 
 - Returns `string?`
 
-Defined at line 180.
+Defined at line 201.
 
 ### `status`
 
@@ -118,7 +118,7 @@ The statusline's text for a C or C++ buffer: the Configuration|Platform its solu
 
 - Returns `string?`
 
-Defined at line 203.
+Defined at line 227.
 
 ### `click`
 
@@ -126,7 +126,7 @@ Defined at line 203.
 
 The statusline's click on the configuration: picks another one for the current buffer's solution and rebuilds the database, as :VcxprojDatabase! does. Called by the statusline with (minwid, clicks, button, mods).
 
-Defined at line 210.
+Defined at line 234.
 
 ### `database_dir`
 
@@ -140,7 +140,7 @@ Where a solution's compile_commands.json goes: Neovim's cache folder, one folder
 
 - Returns `string`
 
-Defined at line 218.
+Defined at line 242.
 
 ### `compiler`
 
@@ -154,7 +154,7 @@ cl.exe for a project, as Visual Studio runs it: \<VCToolsInstallDir>bin/Hostx64/
 
 - Returns `string`
 
-Defined at line 235.
+Defined at line 259.
 
 ### `convert`
 
@@ -168,7 +168,7 @@ Converts MSBuild's -getItem/-getProperty JSON for one project into compile_comma
 
 - Returns `utils.vcxproj.Result`
 
-Defined at line 271.
+Defined at line 295.
 
 ### `msbuild`
 
@@ -178,7 +178,7 @@ MSBuild.exe from the newest Visual Studio (vswhere; cached).
 
 - Returns `string?`
 
-Defined at line 323.
+Defined at line 347.
 
 ### `msbuild_command`
 
@@ -195,7 +195,7 @@ The MSBuild command that asks one project of `solution` for its command lines. I
 
 - Returns `string[]`
 
-Defined at line 352.
+Defined at line 376.
 
 ### `query`
 
@@ -211,7 +211,7 @@ Asks MSBuild for one project's command lines, in the background.
 | `config` | `string` | Configuration\|Platform |
 | `on_done` | `fun(result?: utils.vcxproj.Result, err?: string)` |  |
 
-Defined at line 386.
+Defined at line 410.
 
 ### `find`
 
@@ -225,7 +225,7 @@ The solutions (.slnx, .sln) in the nearest folder above `dir` that has one, else
 
 - Returns `string[]`: candidates in the nearest folder that has any
 
-Defined at line 402.
+Defined at line 426.
 
 ### `generate`
 
@@ -238,7 +238,7 @@ Writes the database for a solution and Configuration|Platform: every project que
 | `solution` | `string` |  |
 | `config` | `string` |  |
 
-Defined at line 421.
+Defined at line 445.
 
 ### `finish`
 
@@ -253,7 +253,7 @@ Once every project's query is back: merges their entries (a file in two projects
 | `results` | `utils.vcxproj.Result[]` |  |
 | `notes` | `string[]` |  |
 
-Defined at line 470.
+Defined at line 494.
 
 ### `root`
 
@@ -267,7 +267,7 @@ The clangd root a solution's files get: their root marker, as after/lsp/clangd.l
 
 - Returns `string`
 
-Defined at line 502.
+Defined at line 528.
 
 ### `stale`
 
@@ -281,7 +281,7 @@ Projects changed since the database in `dir` was written, when it came from this
 
 - Returns `string[]`
 
-Defined at line 513.
+Defined at line 539.
 
 ### `command`
 
@@ -294,7 +294,7 @@ Defined at line 513.
 | `arg` | `string` |  |
 | `ask` | `boolean` |  |
 
-Defined at line 533.
+Defined at line 559.
 
 ### `setup`
 
@@ -302,7 +302,7 @@ Defined at line 533.
 
 :VcxprojDatabase and \<leader>cV. Terminal only (init.lua calls it outside VSNeo): Visual Studio has its own IntelliSense, and VSNeo runs no clangd.
 
-Defined at line 573.
+Defined at line 605.
 
 ## Internal functions
 
@@ -354,6 +354,20 @@ The store, read once and kept until M.remember changes it.
 
 Defined at line 145.
 
+### `database_solution`
+
+`database_solution(buf)`
+
+The solution whose database a buffer's clangd uses: the database saved for the buffer's clangd root (lua/utils/clangd.lua), and the solution its vcxproj.json names. A library with its own solution inside a solution that builds it shares the outer root, so this is the outer solution, not the nearest one. nil when that database didn't come from this command.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `buf` | `integer` |  |
+
+- Returns `string?`
+
+Defined at line 182.
+
 ### `target_arch`
 
 `target_arch(props)`
@@ -366,7 +380,7 @@ A project's target as cl.exe's bin folder names it: x86 (MSBuild's Win32), x64 o
 
 - Returns `string`
 
-Defined at line 226.
+Defined at line 250.
 
 ### `generates_code`
 
@@ -380,7 +394,7 @@ Whether a build step's Outputs (;-separated) include a header or a source file.
 
 - Returns `boolean`
 
-Defined at line 252.
+Defined at line 276.
 
 ## Settings and values
 
@@ -411,4 +425,4 @@ Defined at line 11.
 | `entries` | `table[]` | compile_commands.json entries |
 | `generators` | `table<string, integer>` | generator item type to its count |
 
-Defined at line 265.
+Defined at line 289.
