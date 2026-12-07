@@ -11,16 +11,10 @@ local generate = dofile(root .. "/scripts/docs/generate.lua")
 local mode = _G.arg[1]
 
 if mode == "check" then
-  local problems, notes = generate.check(root)
+  -- An undocumented function is a problem too: its API page would have nothing to say about it.
+  local problems = generate.check(root)
   for _, p in ipairs(problems) do
     io.stdout:write(p, "\n")
-  end
-  if #notes > 0 then
-    io.stdout:write(
-      ("note: %d function(s) in lua/utils/ have no description (`nvim --headless --clean -l scripts/docs.lua undocumented` lists them)\n"):format(
-        #notes
-      )
-    )
   end
   if #problems > 0 then
     io.stdout:write(

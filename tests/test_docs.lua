@@ -374,7 +374,8 @@ T["api"]["the generator writes the page as Markdown and :help, and checks it lik
   eq(build.files["doc/tags"][1]:match("^config%-api\t") ~= nil, true)
   eq(build.files["doc/config-api-sample.txt"][1]:match("^%*config%-api%-sample%.txt%*") ~= nil, true)
   generate.write(root)
-  eq((generate.check(root)), {})
+  -- Written and current, but a function with no description still fails the check.
+  eq(generate.check(root), { "lua/utils/sample.lua:27 bare: no description" })
   -- A module removed: its page is a leftover.
   vim.fn.delete(root .. "/lua/utils/sample.lua")
   vim.fn.writefile({ "local M = {}", "return M" }, root .. "/lua/utils/other.lua")

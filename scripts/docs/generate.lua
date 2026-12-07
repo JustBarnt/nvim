@@ -49,7 +49,7 @@ end
 ---@class docs.Build
 ---@field files table<string, string[]> generated files by path relative to the root, with /
 ---@field errors string[] what stops the docs being right: unsupported Markdown, a link to no heading, two pages with one name
----@field notes string[] worth knowing, not a failure: the functions with no description
+---@field notes string[] the functions in lua/utils/ with no description; check counts each as a problem
 
 --- Every generated file, built in memory.
 ---@param root string
@@ -163,13 +163,13 @@ local function extras(root, files)
   return out
 end
 
---- What is wrong with the committed docs: the build's errors, then each generated file that is stale, missing or no
---- longer generated. Empty when all is current.
+--- What is wrong with the committed docs: the build's errors, each function with no description, then each
+--- generated file that is stale, missing or no longer generated. Empty when all is current.
 ---@param root string
----@return string[] problems, string[] notes
+---@return string[] problems
 function M.check(root)
   local build = M.build(root)
-  local problems = vim.list_slice(build.errors)
+  local problems = vim.list_extend(vim.list_slice(build.errors), build.notes)
   local paths = vim.tbl_keys(build.files)
   table.sort(paths)
   for _, rel in ipairs(paths) do
@@ -183,7 +183,7 @@ function M.check(root)
   for _, rel in ipairs(extras(root, build.files)) do
     table.insert(problems, rel .. ": no page makes it any more")
   end
-  return problems, build.notes
+  return problems
 end
 
 --- Writes every generated file and removes the ones no page makes any more. Writes nothing when the build has
