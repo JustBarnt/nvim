@@ -10,13 +10,15 @@ Source: `lua/utils/dataflow/lua.lua`. Generated from its comments by `scripts/do
 
 `lua.variable(node)`
 
+The variable node at the cursor: an identifier. A field's name (`k` in `t.k`) is an identifier too, but the rules never record it as a variable (a field access counts as its table, `t`), so on it the analysis finds nothing and focus does nothing.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `node` | `TSNode` |  |
 
 - Returns `TSNode?`
 
-Defined at line 55.
+Defined at line 61.
 
 ### `entry`
 
@@ -31,11 +33,13 @@ Parameters, `...`, and the implicit self of `function M:f()`: written once, at t
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 355.
+Defined at line 370.
 
 ### `body`
 
 `lua.body(b, fn)`
+
+The body's statements. Lua has no expression-bodied functions, so unlike the other languages there is no one-unit case.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -44,7 +48,7 @@ Defined at line 355.
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 386.
+Defined at line 403.
 
 ## Internal functions
 
@@ -52,13 +56,15 @@ Defined at line 386.
 
 `pure(name)`
 
+Whether a call is known not to change the tables passed to it: the names in PURE, and anything in the string, math and utf8 libraries, which only take and return values. Any other call counts as maybe changing every table argument, which keeps code bright when unsure.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `name` | `string` |  |
+| `name` | `string` | the called name as written: "string.format", "tostring" |
 
 - Returns `boolean`
 
-Defined at line 41.
+Defined at line 44.
 
 ### `base`
 
@@ -72,7 +78,7 @@ The variable an expression is rooted in: `t` for `t`, `t.a.b`, `t[i]`, `t:m`; ni
 
 - Returns `TSNode?`
 
-Defined at line 62.
+Defined at line 68.
 
 ### `B:expr`
 
@@ -85,7 +91,7 @@ Reads in an expression, into `u`. Calls count as maybe changing every argument a
 | `node` | `TSNode?` | nil when the tree has no such part (a condition still being typed) |
 | `u` | `utils.dataflow.Unit` |  |
 
-Defined at line 78.
+Defined at line 84.
 
 ### `B:closure`
 
@@ -98,7 +104,7 @@ A function inside the one being analyzed. Its reads and writes of outer variable
 | `node` | `TSNode` | function_declaration or function_definition |
 | `u` | `utils.dataflow.Unit` |  |
 
-Defined at line 129.
+Defined at line 135.
 
 ### `exits`
 
@@ -112,7 +118,7 @@ True when a branch of the if statement can leave the enclosing block: a return, 
 
 - Returns `boolean`
 
-Defined at line 152.
+Defined at line 158.
 
 ### `B:block`
 
@@ -127,11 +133,13 @@ The statements of a block, in a new scope.
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 171.
+Defined at line 177.
 
 ### `B:statement`
 
 `B:statement(node, ctx)`
+
+One statement. `local` reads its values before declaring its names, because `local x = x` reads the x from before; an assignment to a field (`t.k = v`) changes part of `t`, so it reads `t` too. ifs, loops and `do` blocks get their own shape, a goto turns off program order for the whole function, and anything else is one unit.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -140,11 +148,13 @@ Defined at line 171.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 191.
+Defined at line 200.
 
 ### `B:if_statement`
 
 `B:if_statement(node, ctx)`
+
+An if with its elseif chain. The header is `if ... then` and the closing `end`; each elseif has a header of its own. A later branch runs only when every earlier condition was false, so it depends on all of them, not only on its own: the controls grow down the chain.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -153,11 +163,13 @@ Defined at line 191.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 254.
+Defined at line 266.
 
 ### `B:loop`
 
 `B:loop(node, ctx)`
+
+while, for (numeric and generic) and repeat. A for's header reads its range or iterator and declares the loop variables in a scope of their own. repeat ... until is a "repeat" (the body runs before the condition) and is the one loop whose condition sees the body's locals, so body and `until` share one scope.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -166,7 +178,7 @@ Defined at line 254.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 291.
+Defined at line 306.
 
 ## Settings and values
 

@@ -73,6 +73,9 @@ local PURE_TYPES = { Console = true, Convert = true, Debug = true, Enumerable = 
 PURE_TYPES.string = true
 PURE_TYPES.String = true
 
+--- The variable node at the cursor: an identifier, or a lambda's lone parameter written without parentheses
+--- (`x` in `x => x + 1`), which the grammar gives a node type of its own (implicit_parameter). Types are identifiers
+--- in C# too; on one the analysis finds no variable.
 ---@param node TSNode
 ---@return TSNode?
 function R.variable(node)
@@ -237,6 +240,10 @@ function B:arguments(list, u, pure)
   end
 end
 
+--- A call: what it reads, and what it may change. The receiver of a method call (`list.Add(x)`) may change unless
+--- the method is a known query (PURE_METHODS); a call on a static class (`Math.Max`, PURE_TYPES) has no receiver to
+--- change, since the class isn't a variable. C# has no clangd-style marks, so arguments follow `out`/`ref` and the
+--- same known queries (B:arguments).
 ---@param node TSNode invocation_expression
 ---@param u utils.dataflow.Unit
 function B:call(node, u)
@@ -435,6 +442,9 @@ function B:exits(node)
   return false
 end
 
+--- One statement: blocks, ifs, loops, foreach, switches and trys get their own shape; `using`, `lock` and `fixed`
+--- set up once and then run their body; anything else is one unit. A label turns off program order for the whole
+--- method (has_goto), as in C++.
 ---@param node TSNode
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -524,6 +534,9 @@ function B:declaration(node, u)
   end
 end
 
+--- An if. Its header is `if (...)` with the braces and `else`, which fade together. Unlike C++ no scope opens for
+--- the condition: a pattern variable it declares (`if (x is Foo f)`) belongs to the enclosing block in C#, and is
+--- used after the if as often as inside it.
 ---@param node TSNode if_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -549,6 +562,8 @@ function B:if_statement(node, ctx)
   return { kind = "if", header = own, branches = branches, has_else = alternative ~= nil }
 end
 
+--- while and do-while, as in C++: a do-while's header is `do` and `while (...);` at the two ends of the body, and it
+--- is a "repeat", whose body runs once before the condition is read.
 ---@param node TSNode while_statement or do_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -618,6 +633,9 @@ function B:for_loop(node, ctx)
   return { kind = "block", body = items }
 end
 
+--- foreach: the header reads the collection and writes the loop variable each time round, so what the body does with
+--- the variable depends on the collection. The variable lives in a scope of its own; a deconstruction
+--- (`foreach (var (k, v) in d)`) writes each of its names.
 ---@param node TSNode foreach_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -684,6 +702,9 @@ function B:switch(node, ctx)
   return { kind = "if", header = own, branches = branches, has_else = has_else }
 end
 
+--- try and its catches. A catch's header is `catch (E e) when (...)`: the exception variable it declares and the
+--- filter it reads both decide whether the body runs. A catch that can leave makes the code after the try depend on
+--- it (core's after_exit).
 ---@param node TSNode try_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -720,6 +741,9 @@ function B:try(node, ctx)
   return item
 end
 
+--- The parameters, as units of their own: methods, constructors, local functions and lambdas all carry them in
+--- their own `parameters` field, so no declarator walk is needed as in C++. A setter's implicit `value` is added by
+--- B:params as a parameter with nothing to fade.
 ---@param b utils.dataflow.CsBuilder
 ---@param fn TSNode
 ---@return utils.dataflow.Prog
@@ -727,6 +751,8 @@ function R.entry(b, fn)
   return b:params(fn)
 end
 
+--- The body's statements. An expression body (`int Area => w * h;`, `x => x + 1`) is one unit: there are no
+--- statements to fade apart, and the parameters it reads stay bright with it.
 ---@param b utils.dataflow.CsBuilder
 ---@param fn TSNode
 ---@return utils.dataflow.Prog

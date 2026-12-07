@@ -10,13 +10,15 @@ Source: `lua/utils/dataflow/core.lua`. Generated from its comments by `scripts/d
 
 `core.range(node)`
 
+A node's range as a plain table, the shape the result's faded ranges and occurrences take: the caller turns them into extmarks, and a table outlives the tree (a TSNode is only valid until the next parse).
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `node` | `TSNode` |  |
 
 - Returns `utils.dataflow.Range`
 
-Defined at line 44.
+Defined at line 46.
 
 ### `keyword`
 
@@ -32,11 +34,13 @@ The first unnamed child of a given type: a keyword or punctuation such as `then`
 
 - Returns `TSNode?`
 
-Defined at line 54.
+Defined at line 56.
 
 ### `named_child`
 
 `core.named_child(node, kind)`
+
+The first named child of a type. For grammars that don't give the child a field name (a body, a condition), where node:field() can't find it.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -45,7 +49,7 @@ Defined at line 54.
 
 - Returns `TSNode?`
 
-Defined at line 70.
+Defined at line 74.
 
 ### `span`
 
@@ -60,11 +64,13 @@ From the start of `node` to the end of `upto` (a keyword or a child): a header s
 
 - Returns `utils.dataflow.Range`
 
-Defined at line 82.
+Defined at line 86.
 
 ### `union`
 
 `core.union(a, b)`
+
+A new set with the keys of both. New, never `a` changed: the sets passed here are shared (one state flows into several branches), and changing one in place would change it for the others too.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -73,11 +79,13 @@ Defined at line 82.
 
 - Returns `table`
 
-Defined at line 91.
+Defined at line 97.
 
 ### `with`
 
 `core.with(list, ...)`
+
+A controls list with more headers on the end, as a new list: the statements inside an if get the outer list plus the if's header, while the statements after it keep the outer list as it was. nil headers are skipped, so a rule can pass an optional one (an else with no condition) without checking.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -86,7 +94,7 @@ Defined at line 91.
 
 - Returns `utils.dataflow.Unit[]`
 
-Defined at line 105.
+Defined at line 114.
 
 ### `statements`
 
@@ -100,7 +108,7 @@ Iterates the named children of a node, comments left out; nothing for nil.
 
 - Returns `fun(): TSNode?`
 
-Defined at line 119.
+Defined at line 128.
 
 ### `may_leave`
 
@@ -116,20 +124,22 @@ True when an exit is anywhere in the code, nested functions left out. A break in
 
 - Returns `boolean`
 
-Defined at line 143.
+Defined at line 152.
 
 ### `builder`
 
 `core.builder(source, rules)`
 
+A builder for one analysis. Methods are looked up in the language's rules first, then the shared Builder: a language can replace a shared method (how it declares, how it walks a statement) without the core knowing.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `source` | `integer\|string` |  |
+| `source` | `integer\|string` | the buffer, or the text the tree was parsed from (the tests parse strings) |
 | `rules` | `utils.dataflow.Rules` |  |
 
 - Returns `utils.dataflow.Builder`
 
-Defined at line 178.
+Defined at line 189.
 
 ### `touch`
 
@@ -142,13 +152,15 @@ A partial write: a field of the variable changes, or a call may change it. The o
 | `var` | `utils.dataflow.Var?` |  |
 | `u` | `utils.dataflow.Unit` |  |
 
-Defined at line 304.
+Defined at line 326.
 
 ## Internal functions
 
 ### `Builder:unit`
 
 `Builder:unit(ranges, controls)`
+
+A new unit: the smallest piece that fades or stays as one (a statement, a parameter, a loop header). Ranges rather than one node, because a unit can be scattered: an if's header is `if x then`, without its body.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -157,7 +169,7 @@ Defined at line 304.
 
 - Returns `utils.dataflow.Unit`
 
-Defined at line 202.
+Defined at line 215.
 
 ### `Builder:stmt_unit`
 
@@ -172,23 +184,29 @@ A unit for a statement, or the closure's unit when inside one.
 
 - Returns `utils.dataflow.Unit`
 
-Defined at line 212.
+Defined at line 225.
 
 ### `Builder:push`
 
 `Builder:push()`
 
-Defined at line 216.
+Opens a block scope. Names are resolved while walking, so the rules push and pop as they enter and leave blocks: a name declared inside a block is a different variable from one of the same name outside it.
+
+Defined at line 231.
 
 ### `Builder:pop`
 
 `Builder:pop()`
 
-Defined at line 220.
+Closes the innermost block scope (see push).
+
+Defined at line 236.
 
 ### `Builder:text`
 
 `Builder:text(node)`
+
+A node's text: what names are compared by. From the builder's source, so it works for a buffer and for the text of an injected language alike.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -196,7 +214,7 @@ Defined at line 220.
 
 - Returns `string`
 
-Defined at line 226.
+Defined at line 244.
 
 ### `Builder:lookup`
 
@@ -210,11 +228,13 @@ The variable a name means here: the innermost scope that has it, else a name fro
 
 - Returns `utils.dataflow.Var`
 
-Defined at line 233.
+Defined at line 251.
 
 ### `Builder:outer_var`
 
 `Builder:outer_var(name)`
+
+The variable for a name declared outside the function (a global, an upvalue, $this), one per name: every use of it in the function must be the same variable for its writes to reach its reads.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -222,11 +242,13 @@ Defined at line 233.
 
 - Returns `utils.dataflow.Var`
 
-Defined at line 245.
+Defined at line 265.
 
 ### `Builder:occur`
 
 `Builder:occur(node, var, u, write)`
+
+Records that a variable appears at `node`, in unit `u`: the cursor is later matched against these by node id, to know which variable it is on, which unit to slice from, and whether that spot writes or reads.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -235,7 +257,7 @@ Defined at line 245.
 | `u` | `utils.dataflow.Unit` |  |
 | `write` | `boolean` |  |
 
-Defined at line 254.
+Defined at line 276.
 
 ### `Builder:read`
 
@@ -250,7 +272,7 @@ A read of the variable at `node`.
 
 - Returns `utils.dataflow.Var`
 
-Defined at line 268.
+Defined at line 290.
 
 ### `Builder:declare`
 
@@ -265,7 +287,7 @@ Declares a new variable in the innermost scope: written by `u`, replacing any va
 
 - Returns `utils.dataflow.Var`
 
-Defined at line 279.
+Defined at line 301.
 
 ### `Builder:assign`
 
@@ -280,7 +302,7 @@ A whole-value write to an existing variable: `x = ...`.
 
 - Returns `utils.dataflow.Var`
 
-Defined at line 292.
+Defined at line 314.
 
 ### `Builder:touch_node`
 
@@ -294,7 +316,7 @@ A partial write through the variable node at `root`, which the expression walk h
 | `u` | `utils.dataflow.Unit` |  |
 | `site?` | `boolean` | the cursor on it counts as a write (an assignment target), not a read (a call argument) |
 
-Defined at line 315.
+Defined at line 337.
 
 ### `Builder:closure_locals`
 
@@ -309,7 +331,7 @@ The closure's own variables among what it wrote: those not visible outside it. A
 
 - Returns `table<utils.dataflow.Var, true>`
 
-Defined at line 329.
+Defined at line 351.
 
 ### `Builder:closure_done`
 
@@ -323,7 +345,7 @@ After a closure was walked into `u`: its writes to outer variables only maybe ha
 | `before` | `table<utils.dataflow.Var, true>` | u.writes before the closure |
 | `locals` | `table<utils.dataflow.Var, true>` | the closure's own variables |
 
-Defined at line 348.
+Defined at line 370.
 
 ### `Builder:calls_run_closures`
 
@@ -331,7 +353,7 @@ Defined at line 348.
 
 Any call might run a closure that writes an outer variable, so each unit with a call maybe writes all of them, from what the call reads. Run after pass 1, once every closure is known.
 
-Defined at line 360.
+Defined at line 382.
 
 ### `Builder:after_exit`
 
@@ -346,7 +368,7 @@ The context for the statements after an early exit (`if not x then return end`):
 
 - Returns `utils.dataflow.Ctx`
 
-Defined at line 376.
+Defined at line 398.
 
 ## Types
 
@@ -438,4 +460,4 @@ Defined at line 39.
 | `closure_writes` | `table<utils.dataflow.Var, true>` | outer variables some closure in the function may write |
 | `has_goto` | `boolean` |  |
 
-Defined at line 173.
+Defined at line 182.

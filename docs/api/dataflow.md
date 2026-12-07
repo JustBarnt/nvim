@@ -27,7 +27,7 @@ The rules for a Treesitter language, or nil when it has none.
 
 - Returns `utils.dataflow.Rules?`
 
-Defined at line 244.
+Defined at line 260.
 
 ### `analyze_tree`
 
@@ -45,7 +45,7 @@ Analyzes the function around (row, col). nil when there is nothing to focus: not
 
 - Returns `utils.dataflow.Result?`
 
-Defined at line 257.
+Defined at line 273.
 
 ### `supports`
 
@@ -59,7 +59,7 @@ True for the filetypes with rules: Lua, PHP, C#, C++, C, JavaScript and TypeScri
 
 - Returns `boolean`
 
-Defined at line 346.
+Defined at line 362.
 
 ### `analyze`
 
@@ -75,7 +75,7 @@ Analyzes the buffer at a position (0-based row and column). nil when there is no
 
 - Returns `utils.dataflow.Result?`
 
-Defined at line 356.
+Defined at line 372.
 
 ## Internal functions
 
@@ -83,17 +83,21 @@ Defined at line 356.
 
 `copy(st)`
 
+A state with its own tables, for one branch to change without the other branches or the code after them seeing it.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `st` | `utils.dataflow.State` |  |
 
 - Returns `utils.dataflow.State`
 
-Defined at line 60.
+Defined at line 62.
 
 ### `merge`
 
 `merge(a, b)`
+
+Where two paths meet (after an if, around a loop): every write that reaches the end of either path reaches the code after it, so the sets are unioned per variable.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -102,11 +106,13 @@ Defined at line 60.
 
 - Returns `utils.dataflow.State`
 
-Defined at line 71.
+Defined at line 75.
 
 ### `weight`
 
 `weight(st)`
+
+How many (variable, write) pairs a state holds: exec_loop's test for "nothing changed". States around a loop only grow (merge only adds), so an equal count means an equal state, and counting is cheaper than comparing.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -114,18 +120,20 @@ Defined at line 71.
 
 - Returns `integer`
 
-Defined at line 81.
+Defined at line 87.
 
 ### `exec_unit`
 
 `exec_unit(u, st)`
+
+One unit in program order: it notes which writes reach each variable it reads, then its own writes take effect. A whole-value write (`x = ...`) replaces the writes that reached x; a partial one (`x.a = ...`, a call that may change x) joins them, since the earlier value still shows through.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `u` | `utils.dataflow.Unit` |  |
 | `st` | `utils.dataflow.State` |  |
 
-Defined at line 93.
+Defined at line 102.
 
 ### `exec_loop`
 
@@ -140,7 +148,7 @@ Runs a loop until the state entering it stops growing. Returns the state leaving
 
 - Returns `utils.dataflow.State`
 
-Defined at line 112.
+Defined at line 121.
 
 ### `flow_insensitive`
 
@@ -152,11 +160,13 @@ With a goto, program order isn't known: every write reaches every read of its va
 | --- | --- | --- |
 | `units` | `utils.dataflow.Unit[]` |  |
 
-Defined at line 181.
+Defined at line 190.
 
 ### `deps`
 
 `deps(u)`
+
+What a unit depends on: the headers deciding whether it runs, and every write reaching what it reads. The edges the slice walks backward.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -164,11 +174,13 @@ Defined at line 181.
 
 - Returns `utils.dataflow.Unit[]`
 
-Defined at line 202.
+Defined at line 213.
 
 ### `dependents`
 
 `dependents(units)`
+
+deps turned around: for each unit, the units that depend on it, built once so walking forward doesn't search every unit at each step.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -176,11 +188,13 @@ Defined at line 202.
 
 - Returns `table<utils.dataflow.Unit, utils.dataflow.Unit[]>`
 
-Defined at line 214.
+Defined at line 227.
 
 ### `reach`
 
 `reach(seeds, next, into)`
+
+Adds to `into` everything reachable from the seeds by `next` (deps backward, dependents forward). A unit already in `into` stops the walk there, which is also what ends the cycles a loop makes (a write in the body reaches the header that feeds it).
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -188,7 +202,7 @@ Defined at line 214.
 | `next` | `fun(u: utils.dataflow.Unit): utils.dataflow.Unit[]` |  |
 | `into` | `table<utils.dataflow.Unit, true>` |  |
 
-Defined at line 228.
+Defined at line 244.
 
 ## Types
 

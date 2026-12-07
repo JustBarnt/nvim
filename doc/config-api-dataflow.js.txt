@@ -29,19 +29,31 @@ Public functions                     *config-api-dataflow.js-public-functions*
 
 `js.variable(node)`
 
+The variable node at the cursor: an identifier; a shorthand property (`x` in
+`{ x }` and `const { x } = o`), which both names a key and reads or
+declares the variable; or the name in `this.name`, which the analysis treats
+as a variable from outside the function, the way fields are in C++ and C#. Its
+variable is "this.name", so it never meets a local called `name`.
+
 Parameter  Type      Description
 ---------  --------  -----------
 `node`     `TSNode`
 
 - Returns `TSNode?`
 
-Defined at line 90.
+Defined at line 100.
 
 ------------------------------------------------------------------------------
 `entry`                                         *config-api-dataflow.js-entry*
 
 `js.entry(b, fn)`
 
+The parameters, then the hoisted names: every `var` and function declaration
+in the body is made in the function's scope before any statement is walked, as
+JavaScript does, so a use above its `var` or a call to a function declared
+further down finds the right variable. A whole script (`program`) is analyzed
+as a function.
+
 Parameter  Type                        Description
 ---------  --------------------------  -----------
 `b`        `utils.dataflow.JsBuilder`
@@ -49,13 +61,16 @@ Parameter  Type                        Description
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 794.
+Defined at line 822.
 
 ------------------------------------------------------------------------------
 `body`                                           *config-api-dataflow.js-body*
 
 `js.body(b, fn)`
 
+The body's statements; an arrow function with an expression body
+(`x => x * 2`) is one unit, with nothing to fade apart.
+
 Parameter  Type                        Description
 ---------  --------------------------  -----------
 `b`        `utils.dataflow.JsBuilder`
@@ -63,7 +78,7 @@ Parameter  Type                        Description
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 803.
+Defined at line 833.
 
 ==============================================================================
 Internal functions                 *config-api-dataflow.js-internal-functions*
@@ -73,7 +88,19 @@ Internal functions                 *config-api-dataflow.js-internal-functions*
 
 `is_type(node)`
 
-Defined at line 43.
+True for a TypeScript type node (an annotation, `Array<T>`, `string`,
+`Foo | Bar`): skipped when walking code, so a type named like a variable
+isn't read as one. By node type, as fields (TYPE_FIELDS) don't reach every
+place a type can sit; every type node's name ends in `_type` but a few, listed
+here.
+
+Parameter  Type      Description
+---------  --------  -----------
+`node`     `TSNode`
+
+- Returns `boolean`
+
+Defined at line 49.
 
 ------------------------------------------------------------------------------
 `primitive_value`                     *config-api-dataflow.js-primitive_value*
@@ -89,7 +116,7 @@ Parameter  Type       Description
 
 - Returns `boolean`
 
-Defined at line 114.
+Defined at line 124.
 
 ------------------------------------------------------------------------------
 `primitive_type`                       *config-api-dataflow.js-primitive_type*
@@ -106,7 +133,7 @@ Parameter     Type              Description
 
 - Returns `boolean`
 
-Defined at line 134.
+Defined at line 144.
 
 ------------------------------------------------------------------------------
 `base`                                           *config-api-dataflow.js-base*
@@ -122,7 +149,7 @@ Parameter  Type       Description
 
 - Returns `TSNode?`
 
-Defined at line 150.
+Defined at line 160.
 
 ------------------------------------------------------------------------------
 `B:this_property`                      *config-api-dataflow.js-bthis_property*
@@ -138,7 +165,7 @@ Parameter  Type                   Description
 `u`        `utils.dataflow.Unit`
 `write`    `boolean`
 
-Defined at line 172.
+Defined at line 182.
 
 ------------------------------------------------------------------------------
 `B:expr`                                        *config-api-dataflow.js-bexpr*
@@ -152,7 +179,7 @@ Parameter  Type                   Description
 `node`     `TSNode?`
 `u`        `utils.dataflow.Unit`
 
-Defined at line 184.
+Defined at line 194.
 
 ------------------------------------------------------------------------------
 `B:call`                                        *config-api-dataflow.js-bcall*
@@ -168,7 +195,7 @@ Parameter  Type                   Description
 `node`     `TSNode`               call_expression or new_expression
 `u`        `utils.dataflow.Unit`
 
-Defined at line 247.
+Defined at line 257.
 
 ------------------------------------------------------------------------------
 `B:target`                                    *config-api-dataflow.js-btarget*
@@ -183,7 +210,7 @@ Parameter  Type                   Description
 `node`     `TSNode?`
 `u`        `utils.dataflow.Unit`
 
-Defined at line 280.
+Defined at line 290.
 
 ------------------------------------------------------------------------------
 `B:pattern`                                  *config-api-dataflow.js-bpattern*
@@ -201,7 +228,7 @@ Parameter     Type                   Description
 `var_scope?`  `boolean`              declare in the function's scope (`var`)
                                      instead of the block's
 
-Defined at line 319.
+Defined at line 329.
 
 ------------------------------------------------------------------------------
 `B:hoist`                                      *config-api-dataflow.js-bhoist*
@@ -217,19 +244,25 @@ Parameter  Type                                 Description
 `node`     `TSNode?`
 `scope`    `table<string, utils.dataflow.Var>`  the function's scope
 
-Defined at line 356.
+Defined at line 366.
 
 ------------------------------------------------------------------------------
 `B:hoist_pattern`                      *config-api-dataflow.js-bhoist_pattern*
 
 `B:hoist_pattern(node, scope)`
 
+The names a hoisted declaration makes, through any destructuring
+(`var { a, b: [c] } = o`, a function's name, `for (var k in o)`),
+created in the function's scope before the body is walked (B:hoist), so a use
+above the declaration finds the same variable. Only the variables are made
+here; the declaration still writes them where it stands.
+
 Parameter  Type                                 Description
 ---------  -----------------------------------  -----------
 `node`     `TSNode?`
 `scope`    `table<string, utils.dataflow.Var>`
 
-Defined at line 376.
+Defined at line 390.
 
 ------------------------------------------------------------------------------
 `B:closure`                                  *config-api-dataflow.js-bclosure*
@@ -245,7 +278,7 @@ Parameter  Type                   Description
 `node`     `TSNode`
 `u`        `utils.dataflow.Unit`
 
-Defined at line 399.
+Defined at line 413.
 
 ------------------------------------------------------------------------------
 `B:params`                                    *config-api-dataflow.js-bparams*
@@ -262,7 +295,7 @@ Parameter  Type                   Description
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 420.
+Defined at line 434.
 
 ------------------------------------------------------------------------------
 `braces`                                       *config-api-dataflow.js-braces*
@@ -277,7 +310,7 @@ Parameter  Type       Description
 
 - Returns `utils.dataflow.Range[]`
 
-Defined at line 452.
+Defined at line 466.
 
 ------------------------------------------------------------------------------
 `B:block`                                      *config-api-dataflow.js-bblock*
@@ -294,7 +327,7 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 466.
+Defined at line 480.
 
 ------------------------------------------------------------------------------
 `B:exits`                                      *config-api-dataflow.js-bexits*
@@ -310,7 +343,7 @@ Parameter  Type      Description
 
 - Returns `boolean`
 
-Defined at line 501.
+Defined at line 515.
 
 ------------------------------------------------------------------------------
 `B:declaration`                          *config-api-dataflow.js-bdeclaration*
@@ -325,12 +358,18 @@ Parameter  Type                   Description
 `node`     `TSNode`               lexical_declaration or variable_declaration
 `u`        `utils.dataflow.Unit`
 
-Defined at line 523.
+Defined at line 537.
 
 ------------------------------------------------------------------------------
 `B:statement`                              *config-api-dataflow.js-bstatement*
 
 `B:statement(node, ctx)`
+
+One statement: blocks, ifs, loops, for-in/of, switches and trys get their own
+shape; `export` is looked through to what it exports; anything else is one
+unit. A label is looked through too, and unlike C++ and C# it keeps program
+order: JavaScript has no goto, and a label is only a target for break and
+continue, which jump out of the labelled statement, never into code elsewhere.
 
 Parameter  Type                  Description
 ---------  --------------------  -----------
@@ -339,12 +378,15 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 545.
+Defined at line 563.
 
 ------------------------------------------------------------------------------
 `B:if_statement`                        *config-api-dataflow.js-bif_statement*
 
 `B:if_statement(node, ctx)`
+
+An if: its header is `if (...)` with the braces and `else`, fading together.
+No scope for the condition, which can't declare anything in JavaScript.
 
 Parameter  Type                  Description
 ---------  --------------------  ------------
@@ -353,12 +395,16 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 600.
+Defined at line 620.
 
 ------------------------------------------------------------------------------
 `B:loop`                                        *config-api-dataflow.js-bloop*
 
 `B:loop(node, ctx)`
+
+while and do-while, as in C++: a do-while's header is `do` and `while (...)`
+at the two ends of the body, and it is a "repeat", whose body runs once before
+the condition is read.
 
 Parameter  Type                  Description
 ---------  --------------------  -------------------------------
@@ -367,7 +413,7 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 628.
+Defined at line 650.
 
 ------------------------------------------------------------------------------
 `B:for_loop`                                *config-api-dataflow.js-bfor_loop*
@@ -385,7 +431,7 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 659.
+Defined at line 681.
 
 ------------------------------------------------------------------------------
 `B:for_in`                                    *config-api-dataflow.js-bfor_in*
@@ -402,7 +448,7 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 700.
+Defined at line 722.
 
 ------------------------------------------------------------------------------
 `B:switch`                                    *config-api-dataflow.js-bswitch*
@@ -420,12 +466,17 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 723.
+Defined at line 745.
 
 ------------------------------------------------------------------------------
 `B:try`                                          *config-api-dataflow.js-btry*
 
 `B:try(node, ctx)`
+
+try, its one catch and its finally. The catch's header declares its parameter,
+which can be a destructuring pattern (`catch ({ message })`) or left out
+(`catch {`); a catch that can leave makes the code after the try depend on it
+(core's after_exit). The finally runs after either path.
 
 Parameter  Type                  Description
 ---------  --------------------  -------------
@@ -434,7 +485,7 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 765.
+Defined at line 790.
 
 ==============================================================================
 Settings and values               *config-api-dataflow.js-settings-and-values*

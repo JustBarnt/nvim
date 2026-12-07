@@ -20,13 +20,18 @@ Public functions                    *config-api-dataflow.php-public-functions*
 
 `php.variable(node)`
 
+The variable node at the cursor: `$x` is a variable_name holding a `name`
+(`x`), and the cursor usually lands on the inner name, so it steps up to the
+variable_name. A static property (`self::$count`) is left out: it is the
+class's, not a variable of the function.
+
 Parameter  Type      Description
 ---------  --------  -----------
 `node`     `TSNode`
 
 - Returns `TSNode?`
 
-Defined at line 65.
+Defined at line 68.
 
 ------------------------------------------------------------------------------
 `entry`                                        *config-api-dataflow.php-entry*
@@ -43,12 +48,15 @@ Parameter  Type                         Description
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 583.
+Defined at line 600.
 
 ------------------------------------------------------------------------------
 `body`                                          *config-api-dataflow.php-body*
 
 `php.body(b, fn)`
+
+The body's statements; an arrow function (`fn($x) => $x * 2`) is one
+expression, so one unit.
 
 Parameter  Type                         Description
 ---------  ---------------------------  -----------
@@ -57,7 +65,7 @@ Parameter  Type                         Description
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 605.
+Defined at line 623.
 
 ==============================================================================
 Internal functions                *config-api-dataflow.php-internal-functions*
@@ -76,7 +84,7 @@ Parameter  Type      Description
 
 - Returns `utils.dataflow.Var`
 
-Defined at line 83.
+Defined at line 86.
 
 ------------------------------------------------------------------------------
 `base`                                          *config-api-dataflow.php-base*
@@ -92,7 +100,7 @@ Parameter  Type       Description
 
 - Returns `TSNode?`
 
-Defined at line 95.
+Defined at line 98.
 
 ------------------------------------------------------------------------------
 `call_name`                                *config-api-dataflow.php-call_name*
@@ -109,7 +117,7 @@ Parameter  Type                         Description
 
 - Returns `string?`
 
-Defined at line 116.
+Defined at line 119.
 
 ------------------------------------------------------------------------------
 `B:expr`                                       *config-api-dataflow.php-bexpr*
@@ -124,7 +132,7 @@ Parameter  Type                   Description
 `node`     `TSNode?`
 `u`        `utils.dataflow.Unit`
 
-Defined at line 125.
+Defined at line 128.
 
 ------------------------------------------------------------------------------
 `B:captures`                               *config-api-dataflow.php-bcaptures*
@@ -139,7 +147,7 @@ Parameter  Type                   Description
 `params`   `table<string, true>`
 `u`        `utils.dataflow.Unit`
 
-Defined at line 204.
+Defined at line 207.
 
 ------------------------------------------------------------------------------
 `B:call`                                       *config-api-dataflow.php-bcall*
@@ -154,7 +162,7 @@ Parameter  Type                   Description
 `node`     `TSNode`
 `u`        `utils.dataflow.Unit`
 
-Defined at line 223.
+Defined at line 226.
 
 ------------------------------------------------------------------------------
 `B:target`                                   *config-api-dataflow.php-btarget*
@@ -169,7 +177,7 @@ Parameter  Type                   Description
 `node`     `TSNode?`
 `u`        `utils.dataflow.Unit`
 
-Defined at line 248.
+Defined at line 251.
 
 ------------------------------------------------------------------------------
 `braces`                                      *config-api-dataflow.php-braces*
@@ -184,12 +192,17 @@ Parameter  Type       Description
 
 - Returns `utils.dataflow.Range[]`
 
-Defined at line 281.
+Defined at line 284.
 
 ------------------------------------------------------------------------------
 `body_statements`                    *config-api-dataflow.php-body_statements*
 
 `body_statements(body)`
+
+The statements of a branch body, whatever its form: a `{ }` block, the colon
+syntax (`if (...): ... endif;`, a colon_block), or one statement with no
+braces at all, which PHP allows like C. Lets `exits` look at every form the
+same way.
 
 Parameter  Type       Description
 ---------  ---------  -----------
@@ -197,7 +210,7 @@ Parameter  Type       Description
 
 - Returns `fun(): TSNode?`
 
-Defined at line 293.
+Defined at line 299.
 
 ------------------------------------------------------------------------------
 `exits`                                        *config-api-dataflow.php-exits*
@@ -213,7 +226,7 @@ Parameter  Type      Description
 
 - Returns `boolean`
 
-Defined at line 309.
+Defined at line 315.
 
 ------------------------------------------------------------------------------
 `B:block`                                     *config-api-dataflow.php-bblock*
@@ -230,12 +243,16 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 329.
+Defined at line 335.
 
 ------------------------------------------------------------------------------
 `B:statement`                             *config-api-dataflow.php-bstatement*
 
 `B:statement(node, ctx)`
+
+One statement: blocks, ifs, switches, loops (foreach among them) and trys get
+their own shape; anything else is one unit. `unset($x)` is a write: it ends
+the variable's value, so later reads don't come from the writes before.
 
 Parameter  Type                  Description
 ---------  --------------------  -----------
@@ -244,12 +261,17 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 344.
+Defined at line 352.
 
 ------------------------------------------------------------------------------
 `B:if_statement`                       *config-api-dataflow.php-bif_statement*
 
 `B:if_statement(node, ctx)`
+
+An if with its elseif chain. Each elseif has its own header, and a later
+branch depends on every earlier condition, as in Lua. No scope opens anywhere:
+PHP keeps a variable for the whole function, so one assigned in a branch is
+the same variable after the if.
 
 Parameter  Type                  Description
 ---------  --------------------  ------------
@@ -258,7 +280,7 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 396.
+Defined at line 407.
 
 ------------------------------------------------------------------------------
 `B:switch`                                   *config-api-dataflow.php-bswitch*
@@ -274,12 +296,17 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 432.
+Defined at line 443.
 
 ------------------------------------------------------------------------------
 `B:loop`                                       *config-api-dataflow.php-bloop*
 
 `B:loop(node, ctx)`
+
+while, do-while and foreach. foreach's header reads the collection and writes
+the key and value each time round; `&$v` makes the value an alias of the
+elements, so writing it changes the collection. A do-while is a "repeat",
+whose body runs before the condition is read.
 
 Parameter  Type                  Description
 ---------  --------------------  ---------------------------------------------
@@ -289,7 +316,7 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 474.
+Defined at line 488.
 
 ------------------------------------------------------------------------------
 `B:for_loop`                               *config-api-dataflow.php-bfor_loop*
@@ -307,12 +334,17 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 522.
+Defined at line 536.
 
 ------------------------------------------------------------------------------
 `B:try`                                         *config-api-dataflow.php-btry*
 
 `B:try(node, ctx)`
+
+try, its catches and finally. A catch's variable is assigned, not declared:
+there are no block scopes, so it is the function's variable of that name,
+visible after the try. Whether a catch can leave uses CATCH_EXITS, which adds
+`throw`: an expression in PHP 8, found at any depth in the catch's body.
 
 Parameter  Type                  Description
 ---------  --------------------  -------------
@@ -321,7 +353,7 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 554.
+Defined at line 571.
 
 ==============================================================================
 Settings and values              *config-api-dataflow.php-settings-and-values*

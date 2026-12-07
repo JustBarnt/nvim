@@ -14,18 +14,22 @@ Source: `lua/utils/dataflow/js.lua`. Generated from its comments by `scripts/doc
 
 `js.variable(node)`
 
+The variable node at the cursor: an identifier; a shorthand property (`x` in `{ x }` and `const { x } = o`), which both names a key and reads or declares the variable; or the name in `this.name`, which the analysis treats as a variable from outside the function, the way fields are in C++ and C#. Its variable is "this.name", so it never meets a local called `name`.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `node` | `TSNode` |  |
 
 - Returns `TSNode?`
 
-Defined at line 90.
+Defined at line 100.
 
 ### `entry`
 
 `js.entry(b, fn)`
 
+The parameters, then the hoisted names: every `var` and function declaration in the body is made in the function's scope before any statement is walked, as JavaScript does, so a use above its `var` or a call to a function declared further down finds the right variable. A whole script (`program`) is analyzed as a function.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `b` | `utils.dataflow.JsBuilder` |  |
@@ -33,12 +37,14 @@ Defined at line 90.
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 794.
+Defined at line 822.
 
 ### `body`
 
 `js.body(b, fn)`
 
+The body's statements; an arrow function with an expression body (`x => x * 2`) is one unit, with nothing to fade apart.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `b` | `utils.dataflow.JsBuilder` |  |
@@ -46,7 +52,7 @@ Defined at line 794.
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 803.
+Defined at line 833.
 
 ## Internal functions
 
@@ -54,7 +60,15 @@ Defined at line 803.
 
 `is_type(node)`
 
-Defined at line 43.
+True for a TypeScript type node (an annotation, `Array<T>`, `string`, `Foo | Bar`): skipped when walking code, so a type named like a variable isn't read as one. By node type, as fields (TYPE_FIELDS) don't reach every place a type can sit; every type node's name ends in `_type` but a few, listed here.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `node` | `TSNode` |  |
+
+- Returns `boolean`
+
+Defined at line 49.
 
 ### `primitive_value`
 
@@ -68,7 +82,7 @@ True when a value is a primitive whatever its operands: a literal, `!x`, `a + b`
 
 - Returns `boolean`
 
-Defined at line 114.
+Defined at line 124.
 
 ### `primitive_type`
 
@@ -83,7 +97,7 @@ True when a TypeScript annotation names a primitive type (`: number`, `: string 
 
 - Returns `boolean`
 
-Defined at line 134.
+Defined at line 144.
 
 ### `base`
 
@@ -97,7 +111,7 @@ The variable node an expression is rooted in: `a` for `a`, `a.b`, `a?.b`, `a[i]`
 
 - Returns `TSNode?`
 
-Defined at line 150.
+Defined at line 160.
 
 ### `B:this_property`
 
@@ -111,7 +125,7 @@ Defined at line 150.
 | `u` | `utils.dataflow.Unit` |  |
 | `write` | `boolean` |  |
 
-Defined at line 172.
+Defined at line 182.
 
 ### `B:expr`
 
@@ -124,7 +138,7 @@ Reads in an expression, into `u`.
 | `node` | `TSNode?` |  |
 | `u` | `utils.dataflow.Unit` |  |
 
-Defined at line 184.
+Defined at line 194.
 
 ### `B:call`
 
@@ -137,7 +151,7 @@ A call: everything in it is read. An object argument counts as maybe changed, a 
 | `node` | `TSNode` | call_expression or new_expression |
 | `u` | `utils.dataflow.Unit` |  |
 
-Defined at line 247.
+Defined at line 257.
 
 ### `B:target`
 
@@ -150,7 +164,7 @@ An assignment target: a variable, a property (`a.b`, `a[i]`, `this.x`), or a des
 | `node` | `TSNode?` |  |
 | `u` | `utils.dataflow.Unit` |  |
 
-Defined at line 280.
+Defined at line 290.
 
 ### `B:pattern`
 
@@ -165,7 +179,7 @@ Declares every name a pattern binds: `a`, `{ a, b: c }`, `[a, ...rest]`, `a = 1`
 | `primitive?` | `boolean` |  |
 | `var_scope?` | `boolean` | declare in the function's scope (`var`) instead of the block's |
 
-Defined at line 319.
+Defined at line 329.
 
 ### `B:hoist`
 
@@ -178,18 +192,20 @@ Defined at line 319.
 | `node` | `TSNode?` |  |
 | `scope` | `table<string, utils.dataflow.Var>` | the function's scope |
 
-Defined at line 356.
+Defined at line 366.
 
 ### `B:hoist_pattern`
 
 `B:hoist_pattern(node, scope)`
+
+The names a hoisted declaration makes, through any destructuring (`var { a, b: [c] } = o`, a function's name, `for (var k in o)`), created in the function's scope before the body is walked (B:hoist), so a use above the declaration finds the same variable. Only the variables are made here; the declaration still writes them where it stands.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `node` | `TSNode?` |  |
 | `scope` | `table<string, utils.dataflow.Var>` |  |
 
-Defined at line 376.
+Defined at line 390.
 
 ### `B:closure`
 
@@ -202,7 +218,7 @@ A closure inside the function being analyzed: it captures by reference, so its r
 | `node` | `TSNode` |  |
 | `u` | `utils.dataflow.Unit` |  |
 
-Defined at line 399.
+Defined at line 413.
 
 ### `B:params`
 
@@ -217,7 +233,7 @@ Declares a function's parameters. With `u` they go into it (a closure inside); w
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 420.
+Defined at line 434.
 
 ### `braces`
 
@@ -231,7 +247,7 @@ The `{` and `}` of a statement block, so they fade with their header.
 
 - Returns `utils.dataflow.Range[]`
 
-Defined at line 452.
+Defined at line 466.
 
 ### `B:block`
 
@@ -246,7 +262,7 @@ The statements of a body: a `{ }` block in its own scope, or a single statement.
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 466.
+Defined at line 480.
 
 ### `B:exits`
 
@@ -260,7 +276,7 @@ True when a branch of the if can leave the enclosing block: return, break, conti
 
 - Returns `boolean`
 
-Defined at line 501.
+Defined at line 515.
 
 ### `B:declaration`
 
@@ -273,11 +289,13 @@ Defined at line 501.
 | `node` | `TSNode` | lexical_declaration or variable_declaration |
 | `u` | `utils.dataflow.Unit` |  |
 
-Defined at line 523.
+Defined at line 537.
 
 ### `B:statement`
 
 `B:statement(node, ctx)`
+
+One statement: blocks, ifs, loops, for-in/of, switches and trys get their own shape; `export` is looked through to what it exports; anything else is one unit. A label is looked through too, and unlike C++ and C# it keeps program order: JavaScript has no goto, and a label is only a target for break and continue, which jump out of the labelled statement, never into code elsewhere.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -286,11 +304,13 @@ Defined at line 523.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 545.
+Defined at line 563.
 
 ### `B:if_statement`
 
 `B:if_statement(node, ctx)`
+
+An if: its header is `if (...)` with the braces and `else`, fading together. No scope for the condition, which can't declare anything in JavaScript.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -299,11 +319,13 @@ Defined at line 545.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 600.
+Defined at line 620.
 
 ### `B:loop`
 
 `B:loop(node, ctx)`
+
+while and do-while, as in C++: a do-while's header is `do` and `while (...)` at the two ends of the body, and it is a "repeat", whose body runs once before the condition is read.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -312,7 +334,7 @@ Defined at line 600.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 628.
+Defined at line 650.
 
 ### `B:for_loop`
 
@@ -327,7 +349,7 @@ Defined at line 628.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 659.
+Defined at line 681.
 
 ### `B:for_in`
 
@@ -342,7 +364,7 @@ Defined at line 659.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 700.
+Defined at line 722.
 
 ### `B:switch`
 
@@ -357,11 +379,13 @@ Defined at line 700.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 723.
+Defined at line 745.
 
 ### `B:try`
 
 `B:try(node, ctx)`
+
+try, its one catch and its finally. The catch's header declares its parameter, which can be a destructuring pattern (`catch ({ message })`) or left out (`catch {`); a catch that can leave makes the code after the try depend on it (core's after_exit). The finally runs after either path.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -370,7 +394,7 @@ Defined at line 723.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 765.
+Defined at line 790.
 
 ## Settings and values
 

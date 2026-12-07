@@ -14,13 +14,15 @@ Source: `lua/utils/dataflow/cpp.lua`. Generated from its comments by `scripts/do
 
 `cpp.variable(node)`
 
+The variable node at the cursor: an `identifier`. Enough in C++, because types, namespaces and fields have node types of their own (type_identifier, namespace_identifier, field_identifier): an identifier is a variable or a function's name, and on a function's name the analysis finds no variable and does nothing.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `node` | `TSNode` |  |
 
 - Returns `TSNode?`
 
-Defined at line 60.
+Defined at line 63.
 
 ### `mutation`
 
@@ -35,12 +37,14 @@ The tokens Neovim's highlighter holds at an identifier, as clangd's view of it: 
 
 - Returns `boolean?`
 
-Defined at line 110.
+Defined at line 113.
 
 ### `entry`
 
 `cpp.entry(b, fn)`
 
+The parameters, as units of their own. They sit under declarators: a function returning a pointer or reference (`int* f(int a)`, `T& f()`) wraps its function_declarator in pointer_ or reference_declarators, so the walk goes down until it finds one (or a lambda's).
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `b` | `utils.dataflow.CppBuilder` |  |
@@ -48,12 +52,14 @@ Defined at line 110.
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 761.
+Defined at line 784.
 
 ### `body`
 
 `cpp.body(b, fn)`
 
+The body's statements, then references and pointers resolved, once the whole body is read: following a chain (`int& r = a; int* p = &r;`) needs every alias known.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `b` | `utils.dataflow.CppBuilder` |  |
@@ -61,7 +67,7 @@ Defined at line 761.
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 772.
+Defined at line 797.
 
 ## Internal functions
 
@@ -77,7 +83,7 @@ The identifier a declarator declares: `x` in `x`, `&x`, `*x`, `x[3]`, `x = 1`.
 
 - Returns `TSNode?`
 
-Defined at line 67.
+Defined at line 70.
 
 ### `points`
 
@@ -91,7 +97,7 @@ True when a declarator makes a reference or a pointer: `&x`, `*x`, `&&x`.
 
 - Returns `boolean`
 
-Defined at line 77.
+Defined at line 80.
 
 ### `base`
 
@@ -105,7 +111,7 @@ The variable an expression is rooted in: `a` for `a`, `a.b`, `a->b`, `a[i]`, `*a
 
 - Returns `TSNode?`
 
-Defined at line 90.
+Defined at line 93.
 
 ### `B:field`
 
@@ -119,7 +125,7 @@ A field reached as `this->name`: the variable from outside the function with tha
 | `u` | `utils.dataflow.Unit` |  |
 | `write` | `boolean` |  |
 
-Defined at line 139.
+Defined at line 142.
 
 ### `B:local_var`
 
@@ -133,7 +139,7 @@ A name declared in this function (not a field or global), or nil.
 
 - Returns `utils.dataflow.Var?`
 
-Defined at line 152.
+Defined at line 155.
 
 ### `B:alias`
 
@@ -146,7 +152,7 @@ Records that the variable declared by `decl` points at whatever `value` is roote
 | `var` | `utils.dataflow.Var` |  |
 | `value` | `TSNode?` |  |
 
-Defined at line 163.
+Defined at line 166.
 
 ### `B:expr`
 
@@ -159,7 +165,7 @@ Reads in an expression, into `u`.
 | `node` | `TSNode?` |  |
 | `u` | `utils.dataflow.Unit` |  |
 
-Defined at line 176.
+Defined at line 179.
 
 ### `B:call`
 
@@ -172,11 +178,13 @@ A call: everything in it is read. Each argument counts as maybe changed unless c
 | `node` | `TSNode` | call_expression |
 | `u` | `utils.dataflow.Unit` |  |
 
-Defined at line 230.
+Defined at line 233.
 
 ### `B:arguments`
 
 `B:arguments(list, u, pure)`
+
+A call's arguments: each is read, and a variable passed may come back changed. clangd's semantic tokens decide when it has said (R.mutation: passed by non-const reference or pointer, or not); without them (no clangd, the tests, VSNeo) the argument counts as changed unless the function is a known query (`pure`). Guessing "changed" keeps the statement bright, which is the safe way to be wrong.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -184,7 +192,7 @@ Defined at line 230.
 | `u` | `utils.dataflow.Unit` |  |
 | `pure` | `boolean` |  |
 
-Defined at line 255.
+Defined at line 262.
 
 ### `B:target`
 
@@ -197,7 +205,7 @@ An assignment target: a variable, a field (`x` or `this->x`), or part of somethi
 | `node` | `TSNode?` |  |
 | `u` | `utils.dataflow.Unit` |  |
 
-Defined at line 274.
+Defined at line 281.
 
 ### `B:closure`
 
@@ -210,7 +218,7 @@ A lambda. Explicit `&x` captures and a `[&]` default may write back, later, when
 | `node` | `TSNode` | lambda_expression |
 | `u` | `utils.dataflow.Unit` |  |
 
-Defined at line 295.
+Defined at line 302.
 
 ### `B:params`
 
@@ -225,7 +233,7 @@ Declares parameters into the innermost scope. With `u`, they go into it (a lambd
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 333.
+Defined at line 340.
 
 ### `B:declaration`
 
@@ -238,7 +246,7 @@ Defined at line 333.
 | `node` | `TSNode` | declaration, condition declaration or for-range declarator owner |
 | `u` | `utils.dataflow.Unit` |  |
 
-Defined at line 352.
+Defined at line 359.
 
 ### `B:bind`
 
@@ -252,7 +260,7 @@ Declares what a declarator names; `pointee` is the value a reference or pointer 
 | `u` | `utils.dataflow.Unit` |  |
 | `pointee?` | `TSNode` |  |
 
-Defined at line 389.
+Defined at line 396.
 
 ### `braces`
 
@@ -266,7 +274,7 @@ The `{` and `}` of a compound body, so they fade with their header.
 
 - Returns `utils.dataflow.Range[]`
 
-Defined at line 413.
+Defined at line 420.
 
 ### `B:block`
 
@@ -281,7 +289,7 @@ The statements of a body: a `{ }` block in its own scope, or a single statement.
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 427.
+Defined at line 434.
 
 ### `B:exits`
 
@@ -295,11 +303,13 @@ True when a branch of the if can leave the enclosing block: return, break, conti
 
 - Returns `boolean`
 
-Defined at line 463.
+Defined at line 470.
 
 ### `B:statement`
 
 `B:statement(node, ctx)`
+
+One statement: blocks, ifs, loops, switches and trys get their own shape (they hold other statements); anything else is one unit, faded or kept whole. A label or goto turns off program order for the whole function (has_goto), since a jump can come from anywhere: every write then reaches every read, which keeps code bright.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -308,7 +318,7 @@ Defined at line 463.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 485.
+Defined at line 495.
 
 ### `B:condition`
 
@@ -321,11 +331,13 @@ Defined at line 485.
 | `clause` | `TSNode?` |  |
 | `u` | `utils.dataflow.Unit` |  |
 
-Defined at line 524.
+Defined at line 534.
 
 ### `B:if_statement`
 
 `B:if_statement(node, ctx)`
+
+An if. Its header unit is `if (...)` plus the braces and `else` around the branches: they fade with the condition, so a faded if leaves no stray `{` `}` behind. A scope opens for the condition, which can declare (`if (auto it = m.find(k); ...)`) and is visible in both branches. Inside a closure (ctx.into) there are no headers: the closure is one unit.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -334,11 +346,13 @@ Defined at line 524.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 544.
+Defined at line 558.
 
 ### `B:loop`
 
 `B:loop(node, ctx)`
+
+while and do-while. A do-while's header is two pieces, `do` and `while (...);`, at the two ends of the body, and its kind is "repeat": the body runs once before the condition is read, which the flow pass must know (a write in the body reaches the condition on the first pass, not only from the second).
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -347,7 +361,7 @@ Defined at line 544.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 574.
+Defined at line 591.
 
 ### `B:for_loop`
 
@@ -362,7 +376,7 @@ Defined at line 574.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 607.
+Defined at line 624.
 
 ### `B:range_for`
 
@@ -377,7 +391,7 @@ Defined at line 607.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 646.
+Defined at line 663.
 
 ### `B:switch`
 
@@ -392,11 +406,13 @@ Defined at line 646.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 665.
+Defined at line 682.
 
 ### `B:try`
 
 `B:try(node, ctx)`
+
+try and its catches. Each catch is a branch with its own header (the parameter it declares), and records whether it can leave (any of EXITS: return, throw, break, continue, goto, co_return): then the code after the try runs only when that catch didn't, and depends on it as on an if's condition (core's after_exit).
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -405,7 +421,7 @@ Defined at line 665.
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 705.
+Defined at line 725.
 
 ### `B:resolve_aliases`
 
@@ -413,7 +429,7 @@ Defined at line 705.
 
 Reads and writes through references and pointers reach what they point at. Run after pass 1, once every alias is known; follows chains (`int& r = a; int* p = &r;`).
 
-Defined at line 730.
+Defined at line 750.
 
 ## Settings and values
 

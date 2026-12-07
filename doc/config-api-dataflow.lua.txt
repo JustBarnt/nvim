@@ -17,13 +17,18 @@ Public functions                    *config-api-dataflow.lua-public-functions*
 
 `lua.variable(node)`
 
+The variable node at the cursor: an identifier. A field's name (`k` in `t.k`)
+is an identifier too, but the rules never record it as a variable (a field
+access counts as its table, `t`), so on it the analysis finds nothing and
+focus does nothing.
+
 Parameter  Type      Description
 ---------  --------  -----------
 `node`     `TSNode`
 
 - Returns `TSNode?`
 
-Defined at line 55.
+Defined at line 61.
 
 ------------------------------------------------------------------------------
 `entry`                                        *config-api-dataflow.lua-entry*
@@ -40,12 +45,15 @@ Parameter  Type                         Description
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 355.
+Defined at line 370.
 
 ------------------------------------------------------------------------------
 `body`                                          *config-api-dataflow.lua-body*
 
 `lua.body(b, fn)`
+
+The body's statements. Lua has no expression-bodied functions, so unlike the
+other languages there is no one-unit case.
 
 Parameter  Type                         Description
 ---------  ---------------------------  -----------
@@ -54,7 +62,7 @@ Parameter  Type                         Description
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 386.
+Defined at line 403.
 
 ==============================================================================
 Internal functions                *config-api-dataflow.lua-internal-functions*
@@ -64,13 +72,18 @@ Internal functions                *config-api-dataflow.lua-internal-functions*
 
 `pure(name)`
 
+Whether a call is known not to change the tables passed to it: the names in
+PURE, and anything in the string, math and utf8 libraries, which only take and
+return values. Any other call counts as maybe changing every table argument,
+which keeps code bright when unsure.
+
 Parameter  Type      Description
----------  --------  -----------
-`name`     `string`
+---------  --------  -------------------------------------------------------
+`name`     `string`  the called name as written: "string.format", "tostring"
 
 - Returns `boolean`
 
-Defined at line 41.
+Defined at line 44.
 
 ------------------------------------------------------------------------------
 `base`                                          *config-api-dataflow.lua-base*
@@ -86,7 +99,7 @@ Parameter  Type      Description
 
 - Returns `TSNode?`
 
-Defined at line 62.
+Defined at line 68.
 
 ------------------------------------------------------------------------------
 `B:expr`                                       *config-api-dataflow.lua-bexpr*
@@ -102,7 +115,7 @@ Parameter  Type                   Description
                                   condition still being typed)
 `u`        `utils.dataflow.Unit`
 
-Defined at line 78.
+Defined at line 84.
 
 ------------------------------------------------------------------------------
 `B:closure`                                 *config-api-dataflow.lua-bclosure*
@@ -117,7 +130,7 @@ Parameter  Type                   Description
 `node`     `TSNode`               function_declaration or function_definition
 `u`        `utils.dataflow.Unit`
 
-Defined at line 129.
+Defined at line 135.
 
 ------------------------------------------------------------------------------
 `exits`                                        *config-api-dataflow.lua-exits*
@@ -133,7 +146,7 @@ Parameter  Type      Description
 
 - Returns `boolean`
 
-Defined at line 152.
+Defined at line 158.
 
 ------------------------------------------------------------------------------
 `B:block`                                     *config-api-dataflow.lua-bblock*
@@ -150,12 +163,18 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 171.
+Defined at line 177.
 
 ------------------------------------------------------------------------------
 `B:statement`                             *config-api-dataflow.lua-bstatement*
 
 `B:statement(node, ctx)`
+
+One statement. `local` reads its values before declaring its names, because
+`local x = x` reads the x from before; an assignment to a field
+(`t.k = v`) changes part of `t`, so it reads `t` too. ifs, loops and `do`
+blocks get their own shape, a goto turns off program order for the whole
+function, and anything else is one unit.
 
 Parameter  Type                  Description
 ---------  --------------------  -----------
@@ -164,12 +183,17 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 191.
+Defined at line 200.
 
 ------------------------------------------------------------------------------
 `B:if_statement`                       *config-api-dataflow.lua-bif_statement*
 
 `B:if_statement(node, ctx)`
+
+An if with its elseif chain. The header is `if ... then` and the closing
+`end`; each elseif has a header of its own. A later branch runs only when
+every earlier condition was false, so it depends on all of them, not only on
+its own: the controls grow down the chain.
 
 Parameter  Type                  Description
 ---------  --------------------  ------------
@@ -178,12 +202,17 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 254.
+Defined at line 266.
 
 ------------------------------------------------------------------------------
 `B:loop`                                       *config-api-dataflow.lua-bloop*
 
 `B:loop(node, ctx)`
+
+while, for (numeric and generic) and repeat. A for's header reads its range or
+iterator and declares the loop variables in a scope of their own. repeat ...
+until is a "repeat" (the body runs before the condition) and is the one loop
+whose condition sees the body's locals, so body and `until` share one scope.
 
 Parameter  Type                  Description
 ---------  --------------------  ---------------------------------------------
@@ -193,7 +222,7 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 291.
+Defined at line 306.
 
 ==============================================================================
 Settings and values              *config-api-dataflow.lua-settings-and-values*

@@ -60,6 +60,9 @@ do
   PURE[name] = true
 end
 
+--- The variable node at the cursor: `$x` is a variable_name holding a `name` (`x`), and the cursor usually lands on
+--- the inner name, so it steps up to the variable_name. A static property (`self::$count`) is left out: it is the
+--- class's, not a variable of the function.
 ---@param node TSNode
 ---@return TSNode?
 function R.variable(node)
@@ -288,6 +291,9 @@ local function braces(body)
   return out
 end
 
+--- The statements of a branch body, whatever its form: a `{ }` block, the colon syntax (`if (...): ... endif;`, a
+--- colon_block), or one statement with no braces at all, which PHP allows like C. Lets `exits` look at every form the
+--- same way.
 ---@param body TSNode?
 ---@return fun(): TSNode?
 local function body_statements(body)
@@ -338,6 +344,8 @@ function B:block(node, ctx)
   return prog
 end
 
+--- One statement: blocks, ifs, switches, loops (foreach among them) and trys get their own shape; anything else is
+--- one unit. `unset($x)` is a write: it ends the variable's value, so later reads don't come from the writes before.
 ---@param node TSNode
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -390,6 +398,9 @@ function B:statement(node, ctx)
   return { kind = "unit", unit = u }
 end
 
+--- An if with its elseif chain. Each elseif has its own header, and a later branch depends on every earlier
+--- condition, as in Lua. No scope opens anywhere: PHP keeps a variable for the whole function, so one assigned in a
+--- branch is the same variable after the if.
 ---@param node TSNode if_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -468,6 +479,9 @@ function B:switch(node, ctx)
   return { kind = "if", header = own, branches = branches, has_else = has_else }
 end
 
+--- while, do-while and foreach. foreach's header reads the collection and writes the key and value each time round;
+--- `&$v` makes the value an alias of the elements, so writing it changes the collection. A do-while is a "repeat",
+--- whose body runs before the condition is read.
 ---@param node TSNode while_statement, do_statement or foreach_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -548,6 +562,9 @@ function B:for_loop(node, ctx)
   return { kind = "block", body = items }
 end
 
+--- try, its catches and finally. A catch's variable is assigned, not declared: there are no block scopes, so it is
+--- the function's variable of that name, visible after the try. Whether a catch can leave uses CATCH_EXITS, which adds
+--- `throw`: an expression in PHP 8, found at any depth in the catch's body.
 ---@param node TSNode try_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -599,6 +616,7 @@ function R.entry(b, fn)
   return entry
 end
 
+--- The body's statements; an arrow function (`fn($x) => $x * 2`) is one expression, so one unit.
 ---@param b utils.dataflow.PhpBuilder
 ---@param fn TSNode
 ---@return utils.dataflow.Prog

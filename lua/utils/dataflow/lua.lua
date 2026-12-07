@@ -36,7 +36,10 @@ local PURE = {
 }
 local PURE_MODULES = { "string.", "math.", "utf8." }
 
----@param name string
+--- Whether a call is known not to change the tables passed to it: the names in PURE, and anything in the string,
+--- math and utf8 libraries, which only take and return values. Any other call counts as maybe changing every table
+--- argument, which keeps code bright when unsure.
+---@param name string the called name as written: "string.format", "tostring"
 ---@return boolean
 local function pure(name)
   if PURE[name] then
@@ -50,6 +53,9 @@ local function pure(name)
   return false
 end
 
+--- The variable node at the cursor: an identifier. A field's name (`k` in `t.k`) is an identifier too, but the rules
+--- never record it as a variable (a field access counts as its table, `t`), so on it the analysis finds nothing and
+--- focus does nothing.
 ---@param node TSNode
 ---@return TSNode?
 function R.variable(node)
@@ -185,6 +191,9 @@ function B:block(node, ctx)
   return prog
 end
 
+--- One statement. `local` reads its values before declaring its names, because `local x = x` reads the x from before;
+--- an assignment to a field (`t.k = v`) changes part of `t`, so it reads `t` too. ifs, loops and `do` blocks get their
+--- own shape, a goto turns off program order for the whole function, and anything else is one unit.
 ---@param node TSNode
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -248,6 +257,9 @@ function B:statement(node, ctx)
   return { kind = "unit", unit = self:stmt_unit(ctx, { range(node) }) }
 end
 
+--- An if with its elseif chain. The header is `if ... then` and the closing `end`; each elseif has a header of its
+--- own. A later branch runs only when every earlier condition was false, so it depends on all of them, not only on
+--- its own: the controls grow down the chain.
 ---@param node TSNode if_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -285,6 +297,9 @@ function B:if_statement(node, ctx)
   return { kind = "if", header = own, branches = branches, has_else = has_else }
 end
 
+--- while, for (numeric and generic) and repeat. A for's header reads its range or iterator and declares the loop
+--- variables in a scope of their own. repeat ... until is a "repeat" (the body runs before the condition) and is the
+--- one loop whose condition sees the body's locals, so body and `until` share one scope.
 ---@param node TSNode while_statement, for_statement or repeat_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -380,6 +395,8 @@ function R.entry(b, fn)
   return entry
 end
 
+--- The body's statements. Lua has no expression-bodied functions, so unlike the other languages there is no one-unit
+--- case.
 ---@param b utils.dataflow.LuaBuilder
 ---@param fn TSNode
 ---@return utils.dataflow.Prog

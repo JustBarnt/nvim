@@ -55,6 +55,8 @@ local FILETYPES = {
 
 ---@alias utils.dataflow.State table<utils.dataflow.Var, table<utils.dataflow.Unit, true>>
 
+--- A state with its own tables, for one branch to change without the other branches or the code after them seeing
+--- it.
 ---@param st utils.dataflow.State
 ---@return utils.dataflow.State
 local function copy(st)
@@ -65,6 +67,8 @@ local function copy(st)
   return out
 end
 
+--- Where two paths meet (after an if, around a loop): every write that reaches the end of either path reaches the
+--- code after it, so the sets are unioned per variable.
 ---@param a utils.dataflow.State
 ---@param b utils.dataflow.State
 ---@return utils.dataflow.State
@@ -76,6 +80,8 @@ local function merge(a, b)
   return out
 end
 
+--- How many (variable, write) pairs a state holds: exec_loop's test for "nothing changed". States around a loop only
+--- grow (merge only adds), so an equal count means an equal state, and counting is cheaper than comparing.
 ---@param st utils.dataflow.State
 ---@return integer
 local function weight(st)
@@ -88,6 +94,9 @@ local function weight(st)
   return n
 end
 
+--- One unit in program order: it notes which writes reach each variable it reads, then its own writes take effect. A
+--- whole-value write (`x = ...`) replaces the writes that reached x; a partial one (`x.a = ...`, a call that may
+--- change x) joins them, since the earlier value still shows through.
 ---@param u utils.dataflow.Unit
 ---@param st utils.dataflow.State
 local function exec_unit(u, st)
@@ -197,6 +206,8 @@ end
 -- Pass 3: the slice
 ------------------------------------------------------------------------------------------------------------------------
 
+--- What a unit depends on: the headers deciding whether it runs, and every write reaching what it reads. The edges
+--- the slice walks backward.
 ---@param u utils.dataflow.Unit
 ---@return utils.dataflow.Unit[]
 local function deps(u)
@@ -209,6 +220,8 @@ local function deps(u)
   return out
 end
 
+--- deps turned around: for each unit, the units that depend on it, built once so walking forward doesn't search every
+--- unit at each step.
 ---@param units utils.dataflow.Unit[]
 ---@return table<utils.dataflow.Unit, utils.dataflow.Unit[]>
 local function dependents(units)
@@ -222,6 +235,9 @@ local function dependents(units)
   return out
 end
 
+--- Adds to `into` everything reachable from the seeds by `next` (deps backward, dependents forward). A unit already in
+--- `into` stops the walk there, which is also what ends the cycles a loop makes (a write in the body reaches the
+--- header that feeds it).
 ---@param seeds utils.dataflow.Unit[]
 ---@param next fun(u: utils.dataflow.Unit): utils.dataflow.Unit[]
 ---@param into table<utils.dataflow.Unit, true>

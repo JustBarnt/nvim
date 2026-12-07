@@ -40,6 +40,12 @@ local EXITS = {
 
 -- Type positions: never code.
 local TYPE_FIELDS = { type = true, return_type = true, type_arguments = true, type_parameters = true }
+
+--- True for a TypeScript type node (an annotation, `Array<T>`, `string`, `Foo | Bar`): skipped when walking code, so
+--- a type named like a variable isn't read as one. By node type, as fields (TYPE_FIELDS) don't reach every place a
+--- type can sit; every type node's name ends in `_type` but a few, listed here.
+---@param node TSNode
+---@return boolean
 local function is_type(node)
   local kind = node:type()
   return kind == "type_annotation"
@@ -85,6 +91,10 @@ end
 -- Global objects whose methods only read their arguments.
 local PURE_OBJECTS = { console = true, JSON = true, Math = true, Number = true, Object = true, String = true }
 
+--- The variable node at the cursor: an identifier; a shorthand property (`x` in `{ x }` and `const { x } = o`), which
+--- both names a key and reads or declares the variable; or the name in `this.name`, which the analysis treats as a
+--- variable from outside the function, the way fields are in C++ and C#. Its variable is "this.name", so it never
+--- meets a local called `name`.
 ---@param node TSNode
 ---@return TSNode?
 function R.variable(node)
@@ -371,6 +381,10 @@ function B:hoist(node, scope)
   end
 end
 
+--- The names a hoisted declaration makes, through any destructuring (`var { a, b: [c] } = o`, a function's name,
+--- `for (var k in o)`), created in the function's scope before the body is walked (B:hoist), so a use above the
+--- declaration finds the same variable. Only the variables are made here; the declaration still writes them where it
+--- stands.
 ---@param node TSNode?
 ---@param scope table<string, utils.dataflow.Var>
 function B:hoist_pattern(node, scope)
@@ -539,6 +553,10 @@ function B:declaration(node, u)
   end
 end
 
+--- One statement: blocks, ifs, loops, for-in/of, switches and trys get their own shape; `export` is looked through to
+--- what it exports; anything else is one unit. A label is looked through too, and unlike C++ and C# it keeps program
+--- order: JavaScript has no goto, and a label is only a target for break and continue, which jump out of the
+--- labelled statement, never into code elsewhere.
 ---@param node TSNode
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -594,6 +612,8 @@ function B:statement(node, ctx)
   return { kind = "unit", unit = u }
 end
 
+--- An if: its header is `if (...)` with the braces and `else`, fading together. No scope for the condition, which
+--- can't declare anything in JavaScript.
 ---@param node TSNode if_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -622,6 +642,8 @@ function B:if_statement(node, ctx)
   return { kind = "if", header = own, branches = branches, has_else = alternative ~= nil }
 end
 
+--- while and do-while, as in C++: a do-while's header is `do` and `while (...)` at the two ends of the body, and it
+--- is a "repeat", whose body runs once before the condition is read.
 ---@param node TSNode while_statement or do_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -759,6 +781,9 @@ function B:switch(node, ctx)
   return { kind = "if", header = own, branches = branches, has_else = has_else }
 end
 
+--- try, its one catch and its finally. The catch's header declares its parameter, which can be a destructuring
+--- pattern (`catch ({ message })`) or left out (`catch {`); a catch that can leave makes the code after the try depend
+--- on it (core's after_exit). The finally runs after either path.
 ---@param node TSNode try_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -788,6 +813,9 @@ function B:try(node, ctx)
   return item
 end
 
+--- The parameters, then the hoisted names: every `var` and function declaration in the body is made in the
+--- function's scope before any statement is walked, as JavaScript does, so a use above its `var` or a call to a
+--- function declared further down finds the right variable. A whole script (`program`) is analyzed as a function.
 ---@param b utils.dataflow.JsBuilder
 ---@param fn TSNode
 ---@return utils.dataflow.Prog
@@ -797,6 +825,8 @@ function R.entry(b, fn)
   return entry
 end
 
+--- The body's statements; an arrow function with an expression body (`x => x * 2`) is one unit, with nothing to fade
+--- apart.
 ---@param b utils.dataflow.JsBuilder
 ---@param fn TSNode
 ---@return utils.dataflow.Prog

@@ -18,13 +18,17 @@ Public functions                   *config-api-dataflow.core-public-functions*
 
 `core.range(node)`
 
+A node's range as a plain table, the shape the result's faded ranges and
+occurrences take: the caller turns them into extmarks, and a table outlives
+the tree (a TSNode is only valid until the next parse).
+
 Parameter  Type      Description
 ---------  --------  -----------
 `node`     `TSNode`
 
 - Returns `utils.dataflow.Range`
 
-Defined at line 44.
+Defined at line 46.
 
 ------------------------------------------------------------------------------
 `keyword`                                   *config-api-dataflow.core-keyword*
@@ -42,12 +46,15 @@ Parameter  Type       Description
 
 - Returns `TSNode?`
 
-Defined at line 54.
+Defined at line 56.
 
 ------------------------------------------------------------------------------
 `named_child`                           *config-api-dataflow.core-named_child*
 
 `core.named_child(node, kind)`
+
+The first named child of a type. For grammars that don't give the child a
+field name (a body, a condition), where node:field() can't find it.
 
 Parameter  Type      Description
 ---------  --------  -----------
@@ -56,7 +63,7 @@ Parameter  Type      Description
 
 - Returns `TSNode?`
 
-Defined at line 70.
+Defined at line 74.
 
 ------------------------------------------------------------------------------
 `span`                                         *config-api-dataflow.core-span*
@@ -73,12 +80,16 @@ Parameter  Type       Description
 
 - Returns `utils.dataflow.Range`
 
-Defined at line 82.
+Defined at line 86.
 
 ------------------------------------------------------------------------------
 `union`                                       *config-api-dataflow.core-union*
 
 `core.union(a, b)`
+
+A new set with the keys of both. New, never `a` changed: the sets passed here
+are shared (one state flows into several branches), and changing one in place
+would change it for the others too.
 
 Parameter  Type      Description
 ---------  --------  -----------
@@ -87,12 +98,17 @@ Parameter  Type      Description
 
 - Returns `table`
 
-Defined at line 91.
+Defined at line 97.
 
 ------------------------------------------------------------------------------
 `with`                                         *config-api-dataflow.core-with*
 
 `core.with(list, ...)`
+
+A controls list with more headers on the end, as a new list: the statements
+inside an if get the outer list plus the if's header, while the statements
+after it keep the outer list as it was. nil headers are skipped, so a rule can
+pass an optional one (an else with no condition) without checking.
 
 Parameter  Type                      Description
 ---------  ------------------------  -----------
@@ -101,7 +117,7 @@ Parameter  Type                      Description
 
 - Returns `utils.dataflow.Unit[]`
 
-Defined at line 105.
+Defined at line 114.
 
 ------------------------------------------------------------------------------
 `statements`                             *config-api-dataflow.core-statements*
@@ -116,7 +132,7 @@ Parameter  Type       Description
 
 - Returns `fun(): TSNode?`
 
-Defined at line 119.
+Defined at line 128.
 
 ------------------------------------------------------------------------------
 `may_leave`                               *config-api-dataflow.core-may_leave*
@@ -135,21 +151,26 @@ Parameter    Type                   Description
 
 - Returns `boolean`
 
-Defined at line 143.
+Defined at line 152.
 
 ------------------------------------------------------------------------------
 `builder`                                   *config-api-dataflow.core-builder*
 
 `core.builder(source, rules)`
 
+A builder for one analysis. Methods are looked up in the language's rules
+first, then the shared Builder: a language can replace a shared method (how it
+declares, how it walks a statement) without the core knowing.
+
 Parameter  Type                    Description
----------  ----------------------  -----------
-`source`   `integer|string`
+---------  ----------------------  -------------------------------------------
+`source`   `integer|string`        the buffer, or the text the tree was parsed
+                                   from (the tests parse strings)
 `rules`    `utils.dataflow.Rules`
 
 - Returns `utils.dataflow.Builder`
 
-Defined at line 178.
+Defined at line 189.
 
 ------------------------------------------------------------------------------
 `touch`                                       *config-api-dataflow.core-touch*
@@ -164,7 +185,7 @@ Parameter  Type                   Description
 `var`      `utils.dataflow.Var?`
 `u`        `utils.dataflow.Unit`
 
-Defined at line 304.
+Defined at line 326.
 
 ==============================================================================
 Internal functions               *config-api-dataflow.core-internal-functions*
@@ -174,6 +195,10 @@ Internal functions               *config-api-dataflow.core-internal-functions*
 
 `Builder:unit(ranges, controls)`
 
+A new unit: the smallest piece that fades or stays as one (a statement, a
+parameter, a loop header). Ranges rather than one node, because a unit can be
+scattered: an if's header is `if x then`, without its body.
+
 Parameter   Type                      Description
 ----------  ------------------------  -----------
 `ranges`    `utils.dataflow.Range[]`
@@ -181,7 +206,7 @@ Parameter   Type                      Description
 
 - Returns `utils.dataflow.Unit`
 
-Defined at line 202.
+Defined at line 215.
 
 ------------------------------------------------------------------------------
 `Builder:stmt_unit`                *config-api-dataflow.core-builderstmt_unit*
@@ -197,26 +222,35 @@ Parameter  Type                      Description
 
 - Returns `utils.dataflow.Unit`
 
-Defined at line 212.
+Defined at line 225.
 
 ------------------------------------------------------------------------------
 `Builder:push`                          *config-api-dataflow.core-builderpush*
 
 `Builder:push()`
 
-Defined at line 216.
+Opens a block scope. Names are resolved while walking, so the rules push and
+pop as they enter and leave blocks: a name declared inside a block is a
+different variable from one of the same name outside it.
+
+Defined at line 231.
 
 ------------------------------------------------------------------------------
 `Builder:pop`                            *config-api-dataflow.core-builderpop*
 
 `Builder:pop()`
 
-Defined at line 220.
+Closes the innermost block scope (see push).
+
+Defined at line 236.
 
 ------------------------------------------------------------------------------
 `Builder:text`                          *config-api-dataflow.core-buildertext*
 
 `Builder:text(node)`
+
+A node's text: what names are compared by. From the builder's source, so it
+works for a buffer and for the text of an injected language alike.
 
 Parameter  Type      Description
 ---------  --------  -----------
@@ -224,7 +258,7 @@ Parameter  Type      Description
 
 - Returns `string`
 
-Defined at line 226.
+Defined at line 244.
 
 ------------------------------------------------------------------------------
 `Builder:lookup`                      *config-api-dataflow.core-builderlookup*
@@ -240,12 +274,16 @@ Parameter  Type      Description
 
 - Returns `utils.dataflow.Var`
 
-Defined at line 233.
+Defined at line 251.
 
 ------------------------------------------------------------------------------
 `Builder:outer_var`                *config-api-dataflow.core-builderouter_var*
 
 `Builder:outer_var(name)`
+
+The variable for a name declared outside the function (a global, an upvalue,
+$this), one per name: every use of it in the function must be the same
+variable for its writes to reach its reads.
 
 Parameter  Type      Description
 ---------  --------  -----------
@@ -253,12 +291,16 @@ Parameter  Type      Description
 
 - Returns `utils.dataflow.Var`
 
-Defined at line 245.
+Defined at line 265.
 
 ------------------------------------------------------------------------------
 `Builder:occur`                        *config-api-dataflow.core-builderoccur*
 
 `Builder:occur(node, var, u, write)`
+
+Records that a variable appears at `node`, in unit `u`: the cursor is later
+matched against these by node id, to know which variable it is on, which unit
+to slice from, and whether that spot writes or reads.
 
 Parameter  Type                   Description
 ---------  ---------------------  -----------
@@ -267,7 +309,7 @@ Parameter  Type                   Description
 `u`        `utils.dataflow.Unit`
 `write`    `boolean`
 
-Defined at line 254.
+Defined at line 276.
 
 ------------------------------------------------------------------------------
 `Builder:read`                          *config-api-dataflow.core-builderread*
@@ -283,7 +325,7 @@ Parameter  Type                   Description
 
 - Returns `utils.dataflow.Var`
 
-Defined at line 268.
+Defined at line 290.
 
 ------------------------------------------------------------------------------
 `Builder:declare`                    *config-api-dataflow.core-builderdeclare*
@@ -300,7 +342,7 @@ Parameter  Type                   Description
 
 - Returns `utils.dataflow.Var`
 
-Defined at line 279.
+Defined at line 301.
 
 ------------------------------------------------------------------------------
 `Builder:assign`                      *config-api-dataflow.core-builderassign*
@@ -316,7 +358,7 @@ Parameter  Type                   Description
 
 - Returns `utils.dataflow.Var`
 
-Defined at line 292.
+Defined at line 314.
 
 ------------------------------------------------------------------------------
 `Builder:touch_node`              *config-api-dataflow.core-buildertouch_node*
@@ -334,7 +376,7 @@ Parameter  Type                   Description
                                   assignment target), not a read (a call
                                   argument)
 
-Defined at line 315.
+Defined at line 337.
 
 ------------------------------------------------------------------------------
 `Builder:closure_locals`      *config-api-dataflow.core-builderclosure_locals*
@@ -353,7 +395,7 @@ Parameter  Type                   Description
 
 - Returns `table<utils.dataflow.Var, true>`
 
-Defined at line 329.
+Defined at line 351.
 
 ------------------------------------------------------------------------------
 `Builder:closure_done`          *config-api-dataflow.core-builderclosure_done*
@@ -370,7 +412,7 @@ Parameter  Type                               Description
 `before`   `table<utils.dataflow.Var, true>`  u.writes before the closure
 `locals`   `table<utils.dataflow.Var, true>`  the closure's own variables
 
-Defined at line 348.
+Defined at line 370.
 
 ------------------------------------------------------------------------------
                           *config-api-dataflow.core-buildercalls_run_closures*
@@ -382,7 +424,7 @@ Any call might run a closure that writes an outer variable, so each unit with
 a call maybe writes all of them, from what the call reads. Run after pass 1,
 once every closure is known.
 
-Defined at line 360.
+Defined at line 382.
 
 ------------------------------------------------------------------------------
 `Builder:after_exit`              *config-api-dataflow.core-builderafter_exit*
@@ -402,7 +444,7 @@ Parameter  Type                   Description
 
 - Returns `utils.dataflow.Ctx`
 
-Defined at line 376.
+Defined at line 398.
 
 ==============================================================================
 Types                                         *config-api-dataflow.core-types*
@@ -524,6 +566,6 @@ Field             Type                           Description
                                                  in the function may write
 `has_goto`        `boolean`
 
-Defined at line 173.
+Defined at line 182.
 
 vim:tw=78:ts=8:noet:ft=help:norl:

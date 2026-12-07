@@ -55,6 +55,9 @@ local NESTED = {
   function_declarator = true,
 }
 
+--- The variable node at the cursor: an `identifier`. Enough in C++, because types, namespaces and fields have node
+--- types of their own (type_identifier, namespace_identifier, field_identifier): an identifier is a variable or a
+--- function's name, and on a function's name the analysis finds no variable and does nothing.
 ---@param node TSNode
 ---@return TSNode?
 function R.variable(node)
@@ -249,6 +252,10 @@ function B:call(node, u)
   self:arguments(node:field("arguments")[1], u, pure)
 end
 
+--- A call's arguments: each is read, and a variable passed may come back changed. clangd's semantic tokens decide
+--- when it has said (R.mutation: passed by non-const reference or pointer, or not); without them (no clangd, the
+--- tests, VSNeo) the argument counts as changed unless the function is a known query (`pure`). Guessing "changed"
+--- keeps the statement bright, which is the safe way to be wrong.
 ---@param list TSNode? argument_list or initializer_list
 ---@param u utils.dataflow.Unit
 ---@param pure boolean
@@ -479,6 +486,9 @@ function B:exits(node)
   return false
 end
 
+--- One statement: blocks, ifs, loops, switches and trys get their own shape (they hold other statements); anything
+--- else is one unit, faded or kept whole. A label or goto turns off program order for the whole function
+--- (has_goto), since a jump can come from anywhere: every write then reaches every read, which keeps code bright.
 ---@param node TSNode
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -538,6 +548,10 @@ function B:condition(clause, u)
   end
 end
 
+--- An if. Its header unit is `if (...)` plus the braces and `else` around the branches: they fade with the
+--- condition, so a faded if leaves no stray `{` `}` behind. A scope opens for the condition, which can declare
+--- (`if (auto it = m.find(k); ...)`) and is visible in both branches. Inside a closure (ctx.into) there are no
+--- headers: the closure is one unit.
 ---@param node TSNode if_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -568,6 +582,9 @@ function B:if_statement(node, ctx)
   return { kind = "if", header = own, branches = branches, has_else = alternative ~= nil }
 end
 
+--- while and do-while. A do-while's header is two pieces, `do` and `while (...);`, at the two ends of the body, and
+--- its kind is "repeat": the body runs once before the condition is read, which the flow pass must know (a write in
+--- the body reaches the condition on the first pass, not only from the second).
 ---@param node TSNode while_statement or do_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -699,6 +716,9 @@ function B:switch(node, ctx)
   return { kind = "if", header = own, branches = branches, has_else = has_else }
 end
 
+--- try and its catches. Each catch is a branch with its own header (the parameter it declares), and records whether
+--- it can leave (any of EXITS: return, throw, break, continue, goto, co_return): then the code after the try runs only
+--- when that catch didn't, and depends on it as on an if's condition (core's after_exit).
 ---@param node TSNode try_statement
 ---@param ctx utils.dataflow.Ctx
 ---@return utils.dataflow.Item
@@ -755,6 +775,9 @@ function B:resolve_aliases()
   end
 end
 
+--- The parameters, as units of their own. They sit under declarators: a function returning a pointer or reference
+--- (`int* f(int a)`, `T& f()`) wraps its function_declarator in pointer_ or reference_declarators, so the walk goes
+--- down until it finds one (or a lambda's).
 ---@param b utils.dataflow.CppBuilder
 ---@param fn TSNode
 ---@return utils.dataflow.Prog
@@ -766,6 +789,8 @@ function R.entry(b, fn)
   return b:params(decl and decl:field("parameters")[1])
 end
 
+--- The body's statements, then references and pointers resolved, once the whole body is read: following a chain
+--- (`int& r = a; int* p = &r;`) needs every alias known.
 ---@param b utils.dataflow.CppBuilder
 ---@param fn TSNode
 ---@return utils.dataflow.Prog

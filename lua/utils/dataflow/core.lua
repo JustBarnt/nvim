@@ -39,6 +39,8 @@
 
 local M = {}
 
+--- A node's range as a plain table, the shape the result's faded ranges and occurrences take: the caller turns them
+--- into extmarks, and a table outlives the tree (a TSNode is only valid until the next parse).
 ---@param node TSNode
 ---@return utils.dataflow.Range
 function M.range(node)
@@ -64,6 +66,8 @@ function M.keyword(node, kind, last)
   return found
 end
 
+--- The first named child of a type. For grammars that don't give the child a field name (a body, a condition), where
+--- node:field() can't find it.
 ---@param node TSNode
 ---@param kind string
 ---@return TSNode?
@@ -85,6 +89,8 @@ function M.span(node, upto)
   return { sr, sc, er, ec }
 end
 
+--- A new set with the keys of both. New, never `a` changed: the sets passed here are shared (one state flows into
+--- several branches), and changing one in place would change it for the others too.
 ---@param a table
 ---@param b table?
 ---@return table
@@ -99,6 +105,9 @@ function M.union(a, b)
   return out
 end
 
+--- A controls list with more headers on the end, as a new list: the statements inside an if get the outer list plus
+--- the if's header, while the statements after it keep the outer list as it was. nil headers are skipped, so a rule
+--- can pass an optional one (an else with no condition) without checking.
 ---@param list utils.dataflow.Unit[]?
 ---@param ... utils.dataflow.Unit?
 ---@return utils.dataflow.Unit[]
@@ -172,7 +181,9 @@ end
 ---@field has_goto boolean
 local Builder = {}
 
----@param source integer|string
+--- A builder for one analysis. Methods are looked up in the language's rules first, then the shared Builder: a
+--- language can replace a shared method (how it declares, how it walks a statement) without the core knowing.
+---@param source integer|string the buffer, or the text the tree was parsed from (the tests parse strings)
 ---@param rules utils.dataflow.Rules
 ---@return utils.dataflow.Builder
 function M.builder(source, rules)
@@ -196,6 +207,8 @@ function M.builder(source, rules)
   })
 end
 
+--- A new unit: the smallest piece that fades or stays as one (a statement, a parameter, a loop header). Ranges
+--- rather than one node, because a unit can be scattered: an if's header is `if x then`, without its body.
 ---@param ranges utils.dataflow.Range[]
 ---@param controls utils.dataflow.Unit[]
 ---@return utils.dataflow.Unit
@@ -213,14 +226,19 @@ function Builder:stmt_unit(ctx, ranges)
   return ctx.into or self:unit(ranges, ctx.controls or {})
 end
 
+--- Opens a block scope. Names are resolved while walking, so the rules push and pop as they enter and leave blocks:
+--- a name declared inside a block is a different variable from one of the same name outside it.
 function Builder:push()
   table.insert(self.scopes, {})
 end
 
+--- Closes the innermost block scope (see push).
 function Builder:pop()
   table.remove(self.scopes)
 end
 
+--- A node's text: what names are compared by. From the builder's source, so it works for a buffer and for the text
+--- of an injected language alike.
 ---@param node TSNode
 ---@return string
 function Builder:text(node)
@@ -240,6 +258,8 @@ function Builder:lookup(name)
   return self:outer_var(name)
 end
 
+--- The variable for a name declared outside the function (a global, an upvalue, $this), one per name: every use
+--- of it in the function must be the same variable for its writes to reach its reads.
 ---@param name string
 ---@return utils.dataflow.Var
 function Builder:outer_var(name)
@@ -247,6 +267,8 @@ function Builder:outer_var(name)
   return self.outer[name]
 end
 
+--- Records that a variable appears at `node`, in unit `u`: the cursor is later matched against these by node id, to
+--- know which variable it is on, which unit to slice from, and whether that spot writes or reads.
 ---@param node TSNode
 ---@param var utils.dataflow.Var
 ---@param u utils.dataflow.Unit

@@ -20,19 +20,29 @@ Public functions                     *config-api-dataflow.cs-public-functions*
 
 `cs.variable(node)`
 
+The variable node at the cursor: an identifier, or a lambda's lone parameter
+written without parentheses (`x` in `x => x + 1`), which the grammar gives
+a node type of its own (implicit_parameter). Types are identifiers in C# too;
+on one the analysis finds no variable.
+
 Parameter  Type      Description
 ---------  --------  -----------
 `node`     `TSNode`
 
 - Returns `TSNode?`
 
-Defined at line 78.
+Defined at line 81.
 
 ------------------------------------------------------------------------------
 `entry`                                         *config-api-dataflow.cs-entry*
 
 `cs.entry(b, fn)`
 
+The parameters, as units of their own: methods, constructors, local functions
+and lambdas all carry them in their own `parameters` field, so no declarator
+walk is needed as in C++. A setter's implicit `value` is added by B:params as
+a parameter with nothing to fade.
+
 Parameter  Type                        Description
 ---------  --------------------------  -----------
 `b`        `utils.dataflow.CsBuilder`
@@ -40,13 +50,17 @@ Parameter  Type                        Description
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 726.
+Defined at line 750.
 
 ------------------------------------------------------------------------------
 `body`                                           *config-api-dataflow.cs-body*
 
 `cs.body(b, fn)`
 
+The body's statements. An expression body (`int Area => w * h;`,
+`x => x + 1`) is one unit: there are no statements to fade apart, and the
+parameters it reads stay bright with it.
+
 Parameter  Type                        Description
 ---------  --------------------------  -----------
 `b`        `utils.dataflow.CsBuilder`
@@ -54,7 +68,7 @@ Parameter  Type                        Description
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 733.
+Defined at line 759.
 
 ==============================================================================
 Internal functions                 *config-api-dataflow.cs-internal-functions*
@@ -73,7 +87,7 @@ Parameter  Type      Description
 
 - Returns `string`
 
-Defined at line 86.
+Defined at line 89.
 
 ------------------------------------------------------------------------------
 `on_this`                                     *config-api-dataflow.cs-on_this*
@@ -89,7 +103,7 @@ Parameter  Type      Description
 
 - Returns `boolean`
 
-Defined at line 98.
+Defined at line 101.
 
 ------------------------------------------------------------------------------
 `base`                                           *config-api-dataflow.cs-base*
@@ -105,7 +119,7 @@ Parameter  Type       Description
 
 - Returns `TSNode?`
 
-Defined at line 106.
+Defined at line 109.
 
 ------------------------------------------------------------------------------
 `B:field`                                      *config-api-dataflow.cs-bfield*
@@ -121,7 +135,7 @@ Parameter  Type                   Description
 `u`        `utils.dataflow.Unit`
 `write`    `boolean`
 
-Defined at line 131.
+Defined at line 134.
 
 ------------------------------------------------------------------------------
 `B:expr`                                        *config-api-dataflow.cs-bexpr*
@@ -135,7 +149,7 @@ Parameter  Type                   Description
 `node`     `TSNode?`
 `u`        `utils.dataflow.Unit`
 
-Defined at line 144.
+Defined at line 147.
 
 ------------------------------------------------------------------------------
 `B:pattern`                                  *config-api-dataflow.cs-bpattern*
@@ -150,7 +164,7 @@ Parameter  Type                   Description
 `node`     `TSNode`
 `u`        `utils.dataflow.Unit`
 
-Defined at line 207.
+Defined at line 210.
 
 ------------------------------------------------------------------------------
 `B:arguments`                              *config-api-dataflow.cs-barguments*
@@ -166,19 +180,25 @@ Parameter  Type                   Description
 `u`        `utils.dataflow.Unit`
 `pure`     `boolean`
 
-Defined at line 226.
+Defined at line 229.
 
 ------------------------------------------------------------------------------
 `B:call`                                        *config-api-dataflow.cs-bcall*
 
 `B:call(node, u)`
 
+A call: what it reads, and what it may change. The receiver of a method call
+(`list.Add(x)`) may change unless the method is a known query (PURE_METHODS);
+a call on a static class (`Math.Max`, PURE_TYPES) has no receiver to change,
+since the class isn't a variable. C# has no clangd-style marks, so arguments
+follow `out`/`ref` and the same known queries (B:arguments).
+
 Parameter  Type                   Description
 ---------  ---------------------  ---------------------
 `node`     `TSNode`               invocation_expression
 `u`        `utils.dataflow.Unit`
 
-Defined at line 242.
+Defined at line 249.
 
 ------------------------------------------------------------------------------
 `B:target`                                    *config-api-dataflow.cs-btarget*
@@ -194,7 +214,7 @@ Parameter  Type                   Description
 `node`     `TSNode?`
 `u`        `utils.dataflow.Unit`
 
-Defined at line 271.
+Defined at line 278.
 
 ------------------------------------------------------------------------------
 `B:closure`                                  *config-api-dataflow.cs-bclosure*
@@ -210,7 +230,7 @@ Parameter  Type                   Description
 `node`     `TSNode`
 `u`        `utils.dataflow.Unit`
 
-Defined at line 313.
+Defined at line 320.
 
 ------------------------------------------------------------------------------
 `B:params`                                    *config-api-dataflow.cs-bparams*
@@ -227,7 +247,7 @@ Parameter  Type                   Description
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 333.
+Defined at line 340.
 
 ------------------------------------------------------------------------------
 `braces`                                       *config-api-dataflow.cs-braces*
@@ -242,7 +262,7 @@ Parameter  Type       Description
 
 - Returns `utils.dataflow.Range[]`
 
-Defined at line 372.
+Defined at line 379.
 
 ------------------------------------------------------------------------------
 `B:block`                                      *config-api-dataflow.cs-bblock*
@@ -259,7 +279,7 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Prog`
 
-Defined at line 386.
+Defined at line 393.
 
 ------------------------------------------------------------------------------
 `B:exits`                                      *config-api-dataflow.cs-bexits*
@@ -275,12 +295,17 @@ Parameter  Type      Description
 
 - Returns `boolean`
 
-Defined at line 421.
+Defined at line 428.
 
 ------------------------------------------------------------------------------
 `B:statement`                              *config-api-dataflow.cs-bstatement*
 
 `B:statement(node, ctx)`
+
+One statement: blocks, ifs, loops, foreach, switches and trys get their own
+shape; `using`, `lock` and `fixed` set up once and then run their body;
+anything else is one unit. A label turns off program order for the whole
+method (has_goto), as in C++.
 
 Parameter  Type                  Description
 ---------  --------------------  -----------
@@ -289,7 +314,7 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 441.
+Defined at line 451.
 
 ------------------------------------------------------------------------------
 `B:declaration`                          *config-api-dataflow.cs-bdeclaration*
@@ -303,12 +328,17 @@ Parameter  Type                   Description
 `node`     `TSNode`               variable_declaration
 `u`        `utils.dataflow.Unit`
 
-Defined at line 509.
+Defined at line 519.
 
 ------------------------------------------------------------------------------
 `B:if_statement`                        *config-api-dataflow.cs-bif_statement*
 
 `B:if_statement(node, ctx)`
+
+An if. Its header is `if (...)` with the braces and `else`, which fade
+together. Unlike C++ no scope opens for the condition: a pattern variable it
+declares (`if (x is Foo f)`) belongs to the enclosing block in C#, and is
+used after the if as often as inside it.
 
 Parameter  Type                  Description
 ---------  --------------------  ------------
@@ -317,12 +347,16 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 530.
+Defined at line 543.
 
 ------------------------------------------------------------------------------
 `B:loop`                                        *config-api-dataflow.cs-bloop*
 
 `B:loop(node, ctx)`
+
+while and do-while, as in C++: a do-while's header is `do` and `while (...);`
+at the two ends of the body, and it is a "repeat", whose body runs once before
+the condition is read.
 
 Parameter  Type                  Description
 ---------  --------------------  -------------------------------
@@ -331,7 +365,7 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 555.
+Defined at line 570.
 
 ------------------------------------------------------------------------------
 `B:for_loop`                                *config-api-dataflow.cs-bfor_loop*
@@ -349,12 +383,17 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 586.
+Defined at line 601.
 
 ------------------------------------------------------------------------------
 `B:foreach`                                  *config-api-dataflow.cs-bforeach*
 
 `B:foreach(node, ctx)`
+
+foreach: the header reads the collection and writes the loop variable each
+time round, so what the body does with the variable depends on the collection.
+The variable lives in a scope of its own; a deconstruction
+(`foreach (var (k, v) in d)`) writes each of its names.
 
 Parameter  Type                  Description
 ---------  --------------------  -----------------
@@ -363,7 +402,7 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 624.
+Defined at line 642.
 
 ------------------------------------------------------------------------------
 `B:switch`                                    *config-api-dataflow.cs-bswitch*
@@ -379,12 +418,17 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 645.
+Defined at line 663.
 
 ------------------------------------------------------------------------------
 `B:try`                                          *config-api-dataflow.cs-btry*
 
 `B:try(node, ctx)`
+
+try and its catches. A catch's header is `catch (E e) when (...)`: the
+exception variable it declares and the filter it reads both decide whether the
+body runs. A catch that can leave makes the code after the try depend on it
+(core's after_exit).
 
 Parameter  Type                  Description
 ---------  --------------------  -------------
@@ -393,7 +437,7 @@ Parameter  Type                  Description
 
 - Returns `utils.dataflow.Item`
 
-Defined at line 690.
+Defined at line 711.
 
 ==============================================================================
 Settings and values               *config-api-dataflow.cs-settings-and-values*
