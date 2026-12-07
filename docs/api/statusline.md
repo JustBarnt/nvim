@@ -29,7 +29,7 @@ Defined at line 49.
 
 The whole line, as 'statusline' evaluates it: every component built and measured, M.fit choosing what fits the window's width by score, then the sections joined with %= between them. A component that errors shows nothing (pcall), so one broken component never takes the statusline down.
 
-Defined at line 400.
+Defined at line 401.
 
 ### `setup`
 
@@ -37,7 +37,7 @@ Defined at line 400.
 
 Highlights, and the redraws Neovim doesn't do on its own: after git signs update, when a macro starts or stops, and on LSP progress. Terminal only; lua/user/options.lua points 'statusline' at M.render.
 
-Defined at line 429.
+Defined at line 430.
 
 ## Internal functions
 
@@ -188,9 +188,9 @@ Defined at line 322.
 
 `components.build()`
 
-What a build of the buffer uses. C and C++: the Configuration|Platform :VcxprojDatabase built clangd's database with (lua/utils/vcxproj.lua); a click picks another. C#: easy-dotnet's active project and launch profile, only once easy-dotnet has loaded. easy-dotnet keeps no build configuration (Debug or Release is an argument to each command) and has no call to switch the project, so that one has no click.
+What a build of the buffer uses. C and C++: the Configuration|Platform :VcxprojDatabase built clangd's database with (lua/utils/vcxproj.lua); a click picks another. C#: easy-dotnet's active project and launch profile, once its server reports one; server 3.0.20 never does (checked 2026-12-07), so it is empty until that changes. easy-dotnet keeps no build configuration (Debug or Release is an argument to each command) and has no call to switch the project, so that one has no click.
 
-Defined at line 336.
+Defined at line 337.
 
 ### `components.npp`
 
@@ -198,7 +198,7 @@ Defined at line 336.
 
 The cursor's Notepad++ line in a log whose line numbers differ from Notepad++'s (lua/utils/npp.lua).
 
-Defined at line 348.
+Defined at line 349.
 
 ### `components.position`
 
@@ -206,7 +206,7 @@ Defined at line 348.
 
 Where the cursor is: TOP, BOT or a percentage, then line:column. The column is the screen column (virtcol), so a tab or a wide character counts as wide as it looks.
 
-Defined at line 355.
+Defined at line 356.
 
 ### `components.clock`
 
@@ -214,7 +214,7 @@ Defined at line 355.
 
 The time, in the mode's colour so the right end matches the mode block on the left.
 
-Defined at line 362.
+Defined at line 363.
 
 ### `serialize`
 
@@ -228,7 +228,7 @@ Segments as a statusline string: each in its highlight group (%#Group#), with % 
 
 - Returns `string`
 
-Defined at line 378.
+Defined at line 379.
 
 ### `width`
 
@@ -242,7 +242,7 @@ Display width of a statusline string: highlight codes count 0, icons and wide ch
 
 - Returns `integer`
 
-Defined at line 393.
+Defined at line 394.
 
 ## Settings and values
 
@@ -256,7 +256,7 @@ Defined at line 13.
 
 Default: `components`
 
-Defined at line 367.
+Defined at line 368.
 
 ## Types
 

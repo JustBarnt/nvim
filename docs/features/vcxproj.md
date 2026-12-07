@@ -46,8 +46,9 @@ nothing until a configuration has been picked for the solution. When a folder ho
 a picked configuration is shown.
 
 In a C# file, the same place shows easy-dotnet's startup project and launch profile, such as `Api [https]`, once
-easy-dotnet has loaded. easy-dotnet keeps no build configuration (Debug or Release is given to each command) and has
-no way to switch the project from outside, so that one has no click.
+easy-dotnet's server reports one. Its server 3.0.20 doesn't, even after `:Dotnet build default`, so today it shows
+nothing; it needs no change here when the server starts reporting it. easy-dotnet keeps no build configuration (Debug
+or Release is given to each command) and has no way to switch the project from outside, so that one has no click.
 
 ## What it writes
 
