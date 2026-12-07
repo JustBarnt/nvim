@@ -46,8 +46,9 @@ file wins over a `.clangd` further up:
 - `CMakePresets.json`
 - `.git`
 
-When none does, the folder of a Visual Studio solution above the file. A loose
-file outside every project gets plain clangd, with nothing to detect or save.
+When none does, the folder of a Visual Studio solution above the file. A file
+outside every project starts no clangd: Neovim starts a server only for a
+buffer with a root.
 
 ==============================================================================
 Finding the database                      *config-clangd-finding-the-database*
