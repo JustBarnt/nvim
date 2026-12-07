@@ -70,3 +70,17 @@ if #vim.api.nvim_list_uis() == 0 and (collect.find_files or collect.filter_cases
   }
 end
 require("mini.test").setup { collect = collect, execute = execute }
+
+-- Headless: an error while collecting (a test file that doesn't parse, or fails as it loads) stops MiniTest.run before
+-- it reaches the reporter that quits, and Neovim then waits forever: check.ps1's test run hung on one. Print it and
+-- exit 1 instead.
+if #vim.api.nvim_list_uis() == 0 then
+  local run = MiniTest.run
+  MiniTest.run = function(...)
+    local ok, err = pcall(run, ...)
+    if not ok then
+      io.stdout:write("\nThe tests could not be collected:\n" .. tostring(err) .. "\n")
+      vim.cmd("silent! 1cquit")
+    end
+  end
+end
