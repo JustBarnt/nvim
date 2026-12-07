@@ -19,12 +19,16 @@ local SOURCE_EXT = { c = true, cc = true, cpp = true, cxx = true, ["c++"] = true
 -- The configuration chosen per solution: by its path, and by its file name for the same solution checked out elsewhere.
 M.store_file = vim.fs.joinpath(vim.fn.stdpath("state"), "vcxproj-configurations.json")
 
+--- A path as a lookup key: normalized and lower case, because Windows paths ignore case and the same solution reaches
+--- here spelled as typed, as found, or as MSBuild prints it.
 ---@param path string
 ---@return string
 local function key(path)
   return vim.fs.normalize(path):lower()
 end
 
+--- A file's text without its byte order mark, nil when it can't be opened. Binary mode: a solution's CRLF line ends
+--- reach the line patterns as they are.
 ---@param path string
 ---@return string?
 local function read(path)
@@ -114,6 +118,8 @@ function M.has_configuration(project, config)
   return (read(project) or ""):find('<ProjectConfiguration%s+Include="' .. vim.pesc(config) .. '"') ~= nil
 end
 
+--- The remembered configurations, always with both tables: a missing or damaged file reads as empty, so it costs the
+--- remembered choices (asked again), never the command.
 ---@return table
 local function read_store()
   local ok, data = pcall(vim.json.decode, read(M.store_file) or "{}")
@@ -131,6 +137,9 @@ function M.remembered(solution)
   return store.by_path[key(solution)] or store.by_name[vim.fs.basename(solution):lower()]
 end
 
+--- Remembers the Configuration|Platform picked for a solution, twice: by its path, and by its file name, so a second
+--- checkout of the same solution elsewhere (a worktree, home and work) starts from the same choice (Brent's call in
+--- the qmlls/vcxproj doc).
 ---@param solution string
 ---@param config string
 function M.remember(solution, config)
@@ -358,6 +367,9 @@ function M.generate(solution, config)
   end
 end
 
+--- Once every project's query is back: merges their entries (a file in two projects keeps the first, as clangd takes
+--- one command per file), writes compile_commands.json and vcxproj.json (the projects it came from, for M.stale), says
+--- what happened, and hands the folder to clangd for the solution's root so it restarts on it at once.
 ---@param solution string
 ---@param config string
 ---@param results utils.vcxproj.Result[]
@@ -460,6 +472,8 @@ function M.command(arg, ask)
   end
 end
 
+--- :VcxprojDatabase and <leader>cV. Terminal only (init.lua calls it outside VSNeo): Visual Studio has its own
+--- IntelliSense, and VSNeo runs no clangd.
 function M.setup()
   vim.api.nvim_create_user_command("VcxprojDatabase", function(opts)
     M.command(vim.trim(opts.args), opts.bang)

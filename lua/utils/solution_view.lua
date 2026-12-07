@@ -23,10 +23,11 @@ M.icons = {
 -- After a project's name, dimmed; "" for none.
 M.project_suffix = " (Project)"
 
--- Project names: the explorer's folder colour, in bold. Copied from SnacksPickerDirectory (a link can't add bold) when
--- the first row is drawn, not when this module loads: it loads while Snacks' options are built, before Snacks defines
--- its groups. Made again after a colour scheme change.
 local project_hl_ready = false
+
+--- Defines SolutionViewProject, the project names' group: the explorer's folder colour, in bold. Copied from
+--- SnacksPickerDirectory (a link can't add bold) when the first row is drawn, not when this module loads: it loads
+--- while Snacks' options are built, before Snacks defines its groups. Made again after a colour scheme change.
 local function ensure_project_hl()
   if project_hl_ready then
     return
@@ -70,6 +71,8 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 ---@field warning? string a file whose path couldn't be worked out
 ---@field sort string the row's place, for the picker's sort when nothing is typed
 
+--- The solution file's modification time as a string, "-" when it is gone: M.state reads the solution again when it
+--- differs. Nanoseconds too, so a save within the same second still counts (utils/solution.lua has the same stamp).
 ---@param path string
 ---@return string
 local function stamp(path)
@@ -119,6 +122,9 @@ end
 -- each by name, ignoring case.
 local RANK = { folder = 0, filter = 0, dir = 0, project = 1, file = 2 }
 
+--- Children in Solution Explorer's order (RANK, then name). A copy: the nodes are the data layer's, cached and shared,
+--- and sorting them in place would reorder what solution.lua returns to every other caller. The id breaks ties, so
+--- two items of one name keep one order between refreshes and the cursor doesn't jump.
 ---@param nodes utils.solution.Node[]
 ---@return utils.solution.Node[]
 local function sorted(nodes)
@@ -137,6 +143,8 @@ local function sorted(nodes)
   return copy
 end
 
+--- Whether a node shows its children. The solution starts open and everything else closed, as Solution Explorer opens
+--- a solution, so `state.open` only stores the exceptions: an open project or filter, a closed solution.
 ---@param state utils.solution_view.State
 ---@param node utils.solution.Node
 ---@return boolean
@@ -270,12 +278,13 @@ function M.load_all(state, on_done)
   vim.defer_fn(step, 1)
 end
 
+--- Opens or closes a node, storing only what differs from the default (see M.is_open): closing the solution is
+--- stored as false, closing anything else removes its entry. Written as branches, not `a and false or nil`: that
+--- idiom gives nil when its middle is false, and the closed solution was never stored.
 ---@param state utils.solution_view.State
 ---@param id string
 ---@param open boolean
 function M.set_open(state, id, open)
-  -- The solution is open by default, so closing it is stored; other nodes are closed by default. (Not `a and false or
-  -- nil`: that idiom gives nil when its middle is false.)
   if open then
     state.open[id] = true
   elseif id == state.root.id then
@@ -285,6 +294,8 @@ function M.set_open(state, id, open)
   end
 end
 
+--- Opens a closed node or closes an open one: <CR> and l on a row that holds others. A node not loaded (inside a
+--- project not read yet) is left alone; the view only toggles rows it shows, which are loaded.
 ---@param state utils.solution_view.State
 ---@param id string
 function M.toggle(state, id)
@@ -512,6 +523,8 @@ function M.severities()
   return out
 end
 
+--- The marks for one refresh: git's status looked up per file from what the repositories' last reads found, and the
+--- diagnostics gathered once (vim.diagnostic.get() walks every buffer, too slow to call per row).
 ---@return utils.solution_view.Marks
 local function marks()
   return { status = M.git_status_of, severity = M.severities() }
@@ -534,6 +547,8 @@ end
 -- chosen for a folder that holds several (`solutions`, by the folder's path). Lower-case keys.
 M.store_file = vim.fs.joinpath(vim.fn.stdpath("state"), "solution-view.json")
 
+--- The state file, always with both tables: a missing file, a file from an older version without `solutions`, or one
+--- that doesn't parse all read as empty, so a damaged file costs the remembered choices, never the explorer.
 ---@return { modes: table<string, "file"|"solution">, solutions: table<string, string> }
 local function read_store()
   local data
@@ -549,6 +564,8 @@ local function read_store()
   return data
 end
 
+--- Writes the whole state file. Read, change and write happen in one call each time (remember_mode,
+--- remember_solution), so two Neovims don't lose each other's choices beyond the one being written.
 ---@param data { modes: table, solutions: table }
 local function write_store(data)
   vim.fn.mkdir(vim.fs.dirname(M.store_file), "p")
@@ -563,12 +580,16 @@ local function write_store(data)
   end
 end
 
+--- The view a solution was last shown in, nil the first time. By the solution's path in lower case: the same
+--- solution opened through another spelling of its path is still the same solution.
 ---@param solution_path string
 ---@return "file"|"solution"|nil
 function M.remembered_mode(solution_path)
   return read_store().modes[solution_path:lower()]
 end
 
+--- Remembers the view for a solution, so <leader>e opens it there next time. Called on every switch (S, gs), not on
+--- exit: a crash or a closed terminal keeps the last choice.
 ---@param solution_path string
 ---@param mode "file"|"solution"
 function M.remember_mode(solution_path, mode)
@@ -589,6 +610,8 @@ function M.remembered_solution(candidates)
   end
 end
 
+--- Remembers which solution a folder with several shows, by the folder (Brent: ask the first time, then keep the
+--- choice until gs). Keyed by the folder, not the cwd: starting Neovim in a subfolder below it finds the same choice.
 ---@param solution_path string
 function M.remember_solution(solution_path)
   local data = read_store()
@@ -654,6 +677,8 @@ function M.guard(name, fn, ...)
   end
 end
 
+--- Whether the picker shows the solution view. False for good once the guard tripped (M.broken), so every wrapper
+--- then falls through to Snacks' own code and the explorer works as Snacks made it.
 ---@param picker snacks.Picker
 ---@return boolean
 local function solution_mode(picker)
@@ -688,6 +713,9 @@ local function cursor_to(picker, id)
   end
 end
 
+--- The state of the solution the picker shows. Asserts, rather than returning nil: it is only called in solution
+--- mode, which needs a solution, so a nil here is a bug, and the guard around every caller turns it into the one
+--- warning instead of a half-drawn view.
 ---@param picker snacks.Picker
 ---@return utils.solution_view.State
 local function picker_solution(picker)
@@ -823,6 +851,8 @@ function M.format(item, picker)
   return ret or { { item.text } }
 end
 
+--- Runs the finder again (the tree after a toggle, a reveal, a changed file) and puts the cursor back: on `id`'s row
+--- when given, else where it was.
 ---@param picker snacks.Picker
 ---@param id? string row to put the cursor on after the refresh; default: keep it where it is
 local function refresh(picker, id)
@@ -924,6 +954,8 @@ for _, name in ipairs(NOT_YET) do
   end
 end
 
+--- True, with a note, when the guard has turned the solution view off for the session: S and gs say why nothing
+--- happens instead of failing silently or tripping the guard again.
 ---@return boolean
 local function refuse_when_broken()
   if M.broken then

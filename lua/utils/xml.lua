@@ -53,7 +53,9 @@ end
 ---@field dirs string[] schema folders added with :XmlSchemaAdd
 ---@field choices table<string, string> namespace to the schema picked for it
 
----@param path? string
+--- The saved state (folders added with :XmlSchemaAdd, and the schema picked per namespace when two claim it), always
+--- with both tables: a missing or damaged file reads as empty and costs the choices, never lemminx's start.
+---@param path? string the state file; the tests pass their own
 ---@return utils.xml.State
 function M.read_state(path)
   local f = io.open(path or M.state_path(), "r")
@@ -68,8 +70,10 @@ function M.read_state(path)
   return state
 end
 
+--- Saves the state. Read before each change and written straight after (adding a folder, answering a conflict), so
+--- the file always holds every choice made so far.
 ---@param state utils.xml.State
----@param path? string
+---@param path? string the state file; the tests pass their own
 function M.write_state(state, path)
   path = path or M.state_path()
   vim.fn.mkdir(vim.fs.dirname(path), "p")
@@ -148,6 +152,9 @@ function M.read_schema(path)
   return { path = vim.fs.normalize(path), ns = ns, includes = includes }
 end
 
+--- Every schema (.xsd) under the folders, each read for its targetNamespace and includes. Ten levels deep: schema
+--- folders are shallow, and the limit keeps a folder added by mistake (a drive's root) from walking the whole disk.
+--- Files that aren't schemas, or have no namespace, are skipped by M.read_schema.
 ---@param dirs string[]
 ---@return utils.xml.Schema[]
 function M.scan(dirs)
@@ -225,6 +232,8 @@ function M.pick(schemas, choices)
   return picked, conflicts
 end
 
+--- Text made safe inside a catalog's attribute: a schema path or namespace with & or a quote would otherwise break the
+--- catalog, and lemminx would then load none of it.
 ---@param s string
 ---@return string
 local function attr(s)

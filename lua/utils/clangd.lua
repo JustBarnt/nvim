@@ -5,6 +5,8 @@
 ---@class utils.clangd
 local M = {}
 
+--- A JSON file decoded, nil when it is missing or doesn't parse: a compile_commands.json clangd is still writing, or a
+--- damaged store, reads as nothing found rather than an error at clangd's start.
 ---@param path string
 ---@return any?
 local function read_json(path)
@@ -18,6 +20,8 @@ local function read_json(path)
   return ok and data or nil
 end
 
+--- A file's modification time in seconds, 0 when missing. Seconds are enough here: it orders build folders by when
+--- they were configured, which is minutes apart, not milliseconds.
 ---@param path string
 ---@return integer
 local function mtime(path)
@@ -25,6 +29,8 @@ local function mtime(path)
   return stat and stat.mtime.sec or 0
 end
 
+--- Whether a folder holds a compile_commands.json. Only that it exists: reading it is left to clangd and
+--- detect_toolchain, so the search over build folders stays cheap.
 ---@param dir string
 ---@return boolean
 local function has_database(dir)
@@ -53,6 +59,8 @@ local function store_key(root)
   return vim.fn.has("win32") == 1 and key:lower() or key
 end
 
+--- The database folders chosen with :ClangdDatabase, by project root (store_key). A missing or damaged file reads as
+--- empty: the automatic search then decides, as before any choice.
 ---@return table<string, string>
 local function read_store()
   local data = read_json(M.store_file)

@@ -26,6 +26,8 @@ local FOLDER_TYPE = "2150E333-8FDC-42A3-9474-1A3956D46DE8"
 ---@type table<string, utils.solution.ProjectType>
 local PROJECT_TYPES = { vcxproj = "cpp", csproj = "csharp", vbproj = "vb", fsproj = "fsharp" }
 
+--- A solution or project file's text, ready for the patterns below: binary mode, so the \r of CRLF stays for the
+--- line patterns to handle rather than io changing it; nil when it can't be opened.
 ---@param path string
 ---@return string?
 local function read(path)
@@ -39,6 +41,8 @@ local function read(path)
   return (text:gsub("^\239\187\191", ""):gsub("<!%-%-.-%-%->", ""))
 end
 
+--- A path's extension in lower case ("vcxproj"), "" without one. Lower case because Windows paths ignore case and
+--- projects are written either way (App.VCXPROJ turns up in old solutions).
 ---@param path string
 ---@return string
 local function ext(path)
@@ -57,6 +61,8 @@ local function resolve(dir, rel)
   return vim.fs.normalize(vim.fs.joinpath(dir, rel))
 end
 
+--- XML's five predefined entities decoded (&amp; and the rest). A full XML parser would be overkill for reading paths
+--- out of attributes, and these are the only escapes Visual Studio writes into them (R&D becomes R&amp;D).
 ---@param text string
 ---@return string
 local function unescape(text)
@@ -75,6 +81,8 @@ local function attr(attrs, name)
   return value and unescape(value)
 end
 
+--- A project's node. Its id is its path in lower case: stable between reads (the view keeps open state by id) and the
+--- same whichever case a solution spells it in. The solution's path rides along for $(SolutionDir) in its items.
 ---@param path string
 ---@param solution string
 ---@return utils.solution.Node
@@ -90,6 +98,8 @@ local function project_node(path, solution)
   }
 end
 
+--- A solution item's node (a file under a solution folder, as README.md in "Solution Items"). Project files get
+--- their nodes from add_file, whose ids include the project, since one file can belong to two projects.
 ---@param path string
 ---@return utils.solution.Node
 local function file_node(path)
@@ -442,6 +452,8 @@ local function container(project, containers, kind, path)
   return node
 end
 
+--- Adds a file's node under `parent`, once per project. The id includes the project's, so a file in two projects has
+--- a node in each, opened and closed apart; a file with no resolvable path is keyed by the text shown.
 ---@param project utils.solution.Node
 ---@param seen table<string, boolean>
 ---@param parent utils.solution.Node
@@ -463,6 +475,8 @@ local function add_file(project, seen, parent, file)
   })
 end
 
+--- A file's modification time as a string, "-" when it doesn't exist, for the caches to compare. Seconds and
+--- nanoseconds: a project saved twice within one second (a script, a test) must still read as changed.
 ---@param path string
 ---@return string
 local function stamp(path)
