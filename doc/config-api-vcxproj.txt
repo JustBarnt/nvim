@@ -230,7 +230,7 @@ MSBuild.exe from the newest Visual Studio (vswhere; cached).
 
 - Returns `string?`
 
-Defined at line 319.
+Defined at line 323.
 
 ------------------------------------------------------------------------------
 `msbuild_command`                         *config-api-vcxproj-msbuild_command*
@@ -252,7 +252,7 @@ Parameter   Type      Description
 
 - Returns `string[]`
 
-Defined at line 348.
+Defined at line 352.
 
 ------------------------------------------------------------------------------
 `query`                                             *config-api-vcxproj-query*
@@ -270,7 +270,7 @@ Parameter   Type                              Description
 `config`    `string`                          Configuration|Platform
 `on_done`   `fun(result?: utils.vcxproj.Result, err?: string)`
 
-Defined at line 382.
+Defined at line 386.
 
 ------------------------------------------------------------------------------
 `find`                                               *config-api-vcxproj-find*
@@ -286,7 +286,7 @@ Parameter  Type      Description
 
 - Returns `string[]`: candidates in the nearest folder that has any
 
-Defined at line 398.
+Defined at line 402.
 
 ------------------------------------------------------------------------------
 `generate`                                       *config-api-vcxproj-generate*
@@ -302,7 +302,7 @@ Parameter   Type      Description
 `solution`  `string`
 `config`    `string`
 
-Defined at line 417.
+Defined at line 421.
 
 ------------------------------------------------------------------------------
 `finish`                                           *config-api-vcxproj-finish*
@@ -322,7 +322,7 @@ Parameter   Type                      Description
 `results`   `utils.vcxproj.Result[]`
 `notes`     `string[]`
 
-Defined at line 466.
+Defined at line 470.
 
 ------------------------------------------------------------------------------
 `root`                                               *config-api-vcxproj-root*
@@ -339,7 +339,7 @@ Parameter   Type      Description
 
 - Returns `string`
 
-Defined at line 498.
+Defined at line 502.
 
 ------------------------------------------------------------------------------
 `stale`                                             *config-api-vcxproj-stale*
@@ -355,7 +355,7 @@ Parameter  Type      Description
 
 - Returns `string[]`
 
-Defined at line 509.
+Defined at line 513.
 
 ------------------------------------------------------------------------------
 `command`                                         *config-api-vcxproj-command*
@@ -370,7 +370,7 @@ Parameter  Type       Description
 `arg`      `string`
 `ask`      `boolean`
 
-Defined at line 529.
+Defined at line 533.
 
 ------------------------------------------------------------------------------
 `setup`                                             *config-api-vcxproj-setup*
@@ -380,7 +380,7 @@ Defined at line 529.
 :VcxprojDatabase and <leader>cV. Terminal only (init.lua calls it outside
 VSNeo): Visual Studio has its own IntelliSense, and VSNeo runs no clangd.
 
-Defined at line 569.
+Defined at line 573.
 
 ==============================================================================
 Internal functions                     *config-api-vcxproj-internal-functions*

@@ -60,7 +60,11 @@ or Release is given to each command) and has no way to switch the project from o
 3. Each source file (`.c`, `.cc`, `.cpp`, `.cxx`, `.c++`) becomes one entry with the project's own flags and `cl.exe`
    from its toolset. The include path Visual Studio shows as "VC++ Directories" is added as system headers
    (`/imsvc`), so clangd reports no warnings from them. A `Win32` project's entries also get `-m32`: clang parses for
-   x64 unless told otherwise, whatever folder `cl.exe` is in.
+   x64 unless told otherwise, whatever folder `cl.exe` is in. Every entry gets `-D__clang_analyzer__`: clangd parses
+   as clang-cl, which defines both `_MSC_VER` and `__clang__`, and some libraries refuse that pair (CryptoPP's
+   `config_os.h`: `#error "Unsupported configuration"`) unless `__clang_analyzer__` is defined. `cl.exe` builds the
+   project and never sees the flag. If a library changes its code under `__clang_analyzer__` and something goes
+   missing in clangd only, this flag is the first suspect.
 4. A file that is in two projects keeps the first project's entry, as clangd takes one command per file.
 5. The folder is written under Neovim's cache folder, one per solution: `vcxproj/<solution name>-<hash>`. It holds
    `compile_commands.json`, and `vcxproj.json` that lists the projects it came from.

@@ -274,7 +274,11 @@ function M.convert(json)
   local compiler = M.compiler(props)
   -- clang picks its target from its own default (x86_64), not from cl.exe's folder: without -m32 a Win32 project is
   -- parsed as 64-bit (_WIN64 defined, 8-byte size_t and pointers), and code written for 32-bit fails to parse.
-  local head = '"' .. compiler .. '"' .. (target_arch(props) == "x86" and " -m32" or "")
+  -- __clang_analyzer__: cl.exe builds the project, but clang parses it, so clang-cl's _MSC_VER with __clang__ reaches
+  -- headers that refuse that pair. CryptoPP's config_os.h stops with `#error "Unsupported configuration"` unless
+  -- __clang_analyzer__ is defined. Not -U__clang__: MSVC's own STL then calls cl-only builtins clang lacks. The real
+  -- build never sees this flag.
+  local head = '"' .. compiler .. '"' .. (target_arch(props) == "x86" and " -m32" or "") .. " -D__clang_analyzer__"
   local system = {}
   for dir in (props.IncludePath or ""):gmatch("[^;]+") do
     if vim.trim(dir) ~= "" then

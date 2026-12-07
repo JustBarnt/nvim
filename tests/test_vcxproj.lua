@@ -134,7 +134,7 @@ T["convert"]["one entry per C/C++ file, with cl.exe's path and IncludePath as sy
   eq(result.entries[1].directory, "D:\\proj\\")
   eq(
     result.entries[1].command,
-    '"C:/VS/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x86/cl.exe" -m32 /c /I..\\inc /D APP '
+    '"C:/VS/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x86/cl.exe" -m32 -D__clang_analyzer__ /c /I..\\inc /D APP '
       .. '/imsvc"C:\\VS\\MSVC\\include" /imsvc"C:\\Kits\\ucrt" "D:\\proj\\a.cpp"'
   )
 end
@@ -167,16 +167,20 @@ T["convert"]["x64 and ARM64 targets get their own cl.exe folder"] = function()
   eq(vcx.compiler { VCToolsInstallDir = "C:\\T\\", PlatformTarget = "ARM64" }, "C:/T/bin/Hostx64/arm64/cl.exe")
 end
 
-T["convert"]["only a 32-bit target gets -m32: clang's default target is x86_64"] = function()
-  local function head(platform)
-    local json = vim.deepcopy(msbuild_json)
-    json.Properties.PlatformTarget = platform
-    return vcx.convert(json).entries[1].command:match('^"[^"]+" (%S+)')
-  end
-  eq(head("Win32"), "-m32")
-  eq(head("x86"), "-m32")
-  eq(head("x64"), "/c")
-  eq(head("ARM64"), "/c")
+--- The flags convert puts between cl.exe and the project's own flags, for a platform.
+---@param platform string
+---@return string
+local function head_flags(platform)
+  local json = vim.deepcopy(msbuild_json)
+  json.Properties.PlatformTarget = platform
+  return vcx.convert(json).entries[1].command:match('^"[^"]+" (.-) /c ')
+end
+
+T["convert"]["-m32 for a 32-bit target only (clang's default is x86_64), -D__clang_analyzer__ for every one"] = function()
+  eq(head_flags("Win32"), "-m32 -D__clang_analyzer__")
+  eq(head_flags("x86"), "-m32 -D__clang_analyzer__")
+  eq(head_flags("x64"), "-D__clang_analyzer__")
+  eq(head_flags("ARM64"), "-D__clang_analyzer__")
 end
 
 T["the configuration is remembered by path, and by name for the same solution elsewhere"] = function()

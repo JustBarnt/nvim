@@ -178,7 +178,7 @@ MSBuild.exe from the newest Visual Studio (vswhere; cached).
 
 - Returns `string?`
 
-Defined at line 319.
+Defined at line 323.
 
 ### `msbuild_command`
 
@@ -195,7 +195,7 @@ The MSBuild command that asks one project of `solution` for its command lines. I
 
 - Returns `string[]`
 
-Defined at line 348.
+Defined at line 352.
 
 ### `query`
 
@@ -211,7 +211,7 @@ Asks MSBuild for one project's command lines, in the background.
 | `config` | `string` | Configuration\|Platform |
 | `on_done` | `fun(result?: utils.vcxproj.Result, err?: string)` |  |
 
-Defined at line 382.
+Defined at line 386.
 
 ### `find`
 
@@ -225,7 +225,7 @@ The solutions (.slnx, .sln) in the nearest folder above `dir` that has one, else
 
 - Returns `string[]`: candidates in the nearest folder that has any
 
-Defined at line 398.
+Defined at line 402.
 
 ### `generate`
 
@@ -238,7 +238,7 @@ Writes the database for a solution and Configuration|Platform: every project que
 | `solution` | `string` |  |
 | `config` | `string` |  |
 
-Defined at line 417.
+Defined at line 421.
 
 ### `finish`
 
@@ -253,7 +253,7 @@ Once every project's query is back: merges their entries (a file in two projects
 | `results` | `utils.vcxproj.Result[]` |  |
 | `notes` | `string[]` |  |
 
-Defined at line 466.
+Defined at line 470.
 
 ### `root`
 
@@ -267,7 +267,7 @@ The clangd root a solution's files get: their root marker, as after/lsp/clangd.l
 
 - Returns `string`
 
-Defined at line 498.
+Defined at line 502.
 
 ### `stale`
 
@@ -281,7 +281,7 @@ Projects changed since the database in `dir` was written, when it came from this
 
 - Returns `string[]`
 
-Defined at line 509.
+Defined at line 513.
 
 ### `command`
 
@@ -294,7 +294,7 @@ Defined at line 509.
 | `arg` | `string` |  |
 | `ask` | `boolean` |  |
 
-Defined at line 529.
+Defined at line 533.
 
 ### `setup`
 
@@ -302,7 +302,7 @@ Defined at line 529.
 
 :VcxprojDatabase and \<leader>cV. Terminal only (init.lua calls it outside VSNeo): Visual Studio has its own IntelliSense, and VSNeo runs no clangd.
 
-Defined at line 569.
+Defined at line 573.
 
 ## Internal functions
 
