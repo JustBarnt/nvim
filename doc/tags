@@ -702,6 +702,9 @@ config-clangd-settings	config-clangd.txt	/*config-clangd-settings*
 config-clangd-the-project-root	config-clangd.txt	/*config-clangd-the-project-root*
 config-clangd-the-toolchain	config-clangd.txt	/*config-clangd-the-toolchain*
 config-clangd-what-it-remembers	config-clangd.txt	/*config-clangd-what-it-remembers*
+config-index	config-index.txt	/*config-index*
+config-index-pages	config-index.txt	/*config-index-pages*
+config-index-the-two-hosts	config-index.txt	/*config-index-the-two-hosts*
 config-json	config-json.txt	/*config-json*
 config-json-adding-a-schema	config-json.txt	/*config-json-adding-a-schema*
 config-json-other-settings	config-json.txt	/*config-json-other-settings*
@@ -720,6 +723,15 @@ config-keymaps-vsneo-normal-mode	config-keymaps.txt	/*config-keymaps-vsneo-norma
 config-keymaps-vsneo-operator-pending-mode	config-keymaps.txt	/*config-keymaps-vsneo-operator-pending-mode*
 config-keymaps-vsneo-visual-and-select-mode	config-keymaps.txt	/*config-keymaps-vsneo-visual-and-select-mode*
 config-keymaps-vsneo-visual-mode	config-keymaps.txt	/*config-keymaps-vsneo-visual-mode*
+config-layout	config-layout.txt	/*config-layout*
+config-layout-checking-a-change	config-layout.txt	/*config-layout-checking-a-change*
+config-layout-folders	config-layout.txt	/*config-layout-folders*
+config-layout-language-servers-and-tools	config-layout.txt	/*config-layout-language-servers-and-tools*
+config-layout-options	config-layout.txt	/*config-layout-options*
+config-layout-plugins	config-layout.txt	/*config-layout-plugins*
+config-layout-plugins-in-vsneo	config-layout.txt	/*config-layout-plugins-in-vsneo*
+config-layout-starting-up	config-layout.txt	/*config-layout-starting-up*
+config-layout-writing-the-docs	config-layout.txt	/*config-layout-writing-the-docs*
 config-npp	config-npp.txt	/*config-npp*
 config-npp-how-it-knows	config-npp.txt	/*config-npp-how-it-knows*
 config-npp-keys-and-commands	config-npp.txt	/*config-npp-keys-and-commands*

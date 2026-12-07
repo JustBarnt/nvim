@@ -1,0 +1,88 @@
+*config-index.txt*                                               Documentation
+
+Documentation                                                   *config-index*
+
+This is the documentation of a Neovim config for Windows that serves two hosts
+from one `init.lua`: terminal Neovim and VSNeo. Start with the configuration
+|config-layout| for the layout, or open a feature's page for what you can do
+with it.
+
+The pages are Markdown on GitHub and `:help` in Neovim: `:help config-index`
+opens this page, and every page below has the tag shown beside it. A heading's
+tag is its page's tag, a `-` and the heading's GitHub anchor: lower case,
+spaces as `-`, punctuation dropped, as in `config-solution-view-opening` or
+`config-vcxproj-stale-databases`.
+
+==============================================================================
+The two hosts                                     *config-index-the-two-hosts*
+
+Host                                    What it is
+--------------------------------------  --------------------------------------
+Terminal                                Neovim nightly (0.13 or newer), with
+                                        everything: LSP, completion,
+                                        debugging, git, tasks and the UI
+                                        plugins
+VSNeo                                   A Visual Studio extension that runs
+(https://github.com/knilecrack/VSNeo)   Neovim headless. Neovim handles modes,
+                                        motions and text editing; Visual
+                                        Studio keeps files, IntelliSense, the
+                                        debugger and its own UI
+
+A plugin loads in VSNeo only when its spec says `vsneo = true`; Plugins in
+VSNeo |config-layout-plugins-in-vsneo| has the rule. Each feature's page says
+where it works: the solution view, for instance, is in the terminal only,
+because Visual Studio has its own Solution Explorer.
+
+==============================================================================
+Pages                                                     *config-index-pages*
+
+Page                        `:help` tag             Covers
+--------------------------  ----------------------  --------------------------
+The configuration           `config-layout`         `init.lua`'s order, the
+|config-layout|                                     folders, plugins and which
+                                                    load in VSNeo, language
+                                                    servers, options, the
+                                                    checks
+Architecture                `config-architecture`   How the parts work inside
+|config-architecture|                               and why they were built
+                                                    that way: the decisions,
+                                                    the measurements, what was
+                                                    tried first
+Keymaps |config-keymaps|    `config-keymaps`        Every mapping the config
+                                                    sets, for the terminal and
+                                                    for VSNeo (generated)
+Code reference              `config-api`            Every function in
+|config-api|                                        `lua/utils/`, public and
+                                                    internal, with its comment
+                                                    (generated)
+Solution view               `config-solution-view`  The explorer shows a
+|config-solution-view|                              Visual Studio solution as
+                                                    Solution Explorer does
+vcxproj |config-vcxproj|    `config-vcxproj`        `:VcxprojDatabase`: a
+                                                    compilation database from
+                                                    a `.vcxproj`'s
+                                                    configuration
+clangd |config-clangd|      `config-clangd`         How clangd finds its
+                                                    database and toolchain,
+                                                    and `:ClangdDatabase`
+Tasks |config-tasks|        `config-tasks`          Overseer templates: CMake
+                                                    presets, MSBuild build,
+                                                    rebuild and clean, git
+                                                    checkout, the cake server
+XML |config-xml|            `config-xml`            lemminx's schema catalog,
+                                                    `:XmlSchemaAdd`, MSBuild
+                                                    files' validation, large
+                                                    files
+QML |config-qml|            `config-qml`            qmlls from the Qt
+                                                    installation, its modules
+                                                    and warnings
+Notepad++ lines             `config-npp`            Line numbers in logs:
+|config-npp|                                        `:NppLine`, `gL` and the
+                                                    statusline item
+JSON |config-json|          `config-json`           jsonls with SchemaStore
+                                                    and the extra schemas
+
+Installing the config, and the programs it needs, is in the repository's
+`README.md`.
+
+vim:tw=78:ts=8:noet:ft=help:norl:

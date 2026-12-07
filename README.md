@@ -8,7 +8,8 @@ My Neovim config for Windows. One config serves two hosts:
 
 Plugins load in VSNeo only when their spec sets `vsneo = true`.
 
-The config is being rewritten in steps. Sections are filled in as each step lands.
+The documentation is in [docs/README.md](docs/README.md), and in Neovim with `:help config-index`: the layout, each
+feature, the keymaps and a reference for the code.
 
 ## Prerequisites
 - Neovim nightly (0.13+)
@@ -33,12 +34,21 @@ The config is being rewritten in steps. Sections are filled in as each step land
    parsers from `nvim-data` and never installs them, so run the terminal Neovim first.
 
 ## Features
-Added as each rewrite step lands.
+- The explorer shows a Visual Studio solution as Solution Explorer does: [docs/solution-view.md](docs/solution-view.md)
+- Compilation databases and toolchains for clangd, from CMake or from `.vcxproj` projects:
+  [docs/features/clangd.md](docs/features/clangd.md), [docs/features/vcxproj.md](docs/features/vcxproj.md)
+- Overseer tasks for CMake presets, MSBuild and git: [docs/features/tasks.md](docs/features/tasks.md)
+- XML schemas, qmlls, Notepad++ line numbers and JSON schemas: [docs/features/xml.md](docs/features/xml.md),
+  [docs/features/qml.md](docs/features/qml.md), [docs/features/npp.md](docs/features/npp.md),
+  [docs/features/json.md](docs/features/json.md)
+
+Every mapping is in [docs/keymaps.md](docs/keymaps.md). How the config is laid out: [docs/layout.md](docs/layout.md).
 
 ## Development
 ```pwsh
 pwsh scripts/check.ps1
 ```
 
-Runs `stylua`, a headless start in the terminal and as VSNeo, and the mini.test suites in `tests/`. How the tests
-work and how to add one: [tests/README.md](tests/README.md).
+Runs `stylua`, a headless start in the terminal and as VSNeo, the documentation check, and the mini.test suites in
+`tests/`. What each check does: [docs/layout.md](docs/layout.md#checking-a-change). How the tests work and how to add
+one: [tests/README.md](tests/README.md).

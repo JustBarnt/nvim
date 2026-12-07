@@ -11,6 +11,11 @@ One config for two hosts on Windows:
 A rewrite is in progress, in steps. Plan, plugin picks and step notes:
 https://claude.ai/artifact/7qftLHYET4nCY8D8Y1hnh9. Read it before starting a step.
 
+Documentation: `docs/README.md` is its index (`:help config-index`). The pages in `docs/` are written by hand, except
+`docs/keymaps.md` and `docs/api/`, which `scripts/docs.lua` generates with `doc/`. After a change to a mapping or to
+a function's comment, `pwsh scripts/check.ps1 -Only docs -Fix` writes them, and a change to a feature updates its
+page.
+
 ## VSNeo rules
 
 - Plugins load in VSNeo only when opted in: `vsneo = true` on the spec, enforced by
