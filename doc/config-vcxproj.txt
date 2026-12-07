@@ -1,0 +1,135 @@
+*config-vcxproj.txt*                         Visual Studio projects for clangd
+
+Visual Studio projects for clangd                             *config-vcxproj*
+
+`:VcxprojDatabase` writes a `compile_commands.json` for a Visual Studio C++
+solution, so clangd works on projects that have none. Use it in a repository
+of `.vcxproj` projects; CMake projects already make their own database.
+
+The command is in the terminal only: Visual Studio has its own IntelliSense,
+and VSNeo runs no clangd. It asks MSBuild for each file's compiler flags and
+never builds.
+
+Code: `utils.vcxproj` |config-api-vcxproj| (`lua/utils/vcxproj.lua`), which
+hands the database to `utils.clangd` |config-api-clangd|
+(`lua/utils/clangd.lua`; clangd |config-clangd| says how clangd uses it).
+
+==============================================================================
+Running it                                         *config-vcxproj-running-it*
+
+Command or key             What it does
+-------------------------  ---------------------------------------------------
+`:VcxprojDatabase`         Write the database for the nearest solution, and
+                           give it to clangd
+`:VcxprojDatabase!`        The same, asking for the configuration again
+`:VcxprojDatabase {path}`  The same for a solution (`.slnx`, `.sln`) or a
+                           `.vcxproj` you name
+`<leader>cV`               `:VcxprojDatabase`
+
+Without a path, the command looks for a solution from the current file's
+folder (Neovim's working directory when there is no file):
+
+1. The nearest folder at or above it that holds a `.slnx` or `.sln`. All of
+   that folder's solutions are candidates.
+2. When no folder holds one, the nearest folder at or above it that holds
+   `.vcxproj` files.
+3. With several candidates, the command asks which one.
+
+>vim
+    :VcxprojDatabase D:\src\app\App.slnx
+<
+
+==============================================================================
+The configuration                           *config-vcxproj-the-configuration*
+
+MSBuild needs a `Configuration|Platform`, such as `Debug|x64`. The command
+lists the ones the solution's C++ projects declare and asks once per solution;
+`:VcxprojDatabase!` asks again. The answer is kept by the solution's path and
+by its file name, so a second checkout of the same solution (a worktree, the
+other machine) starts from the same choice.
+
+A project that doesn't declare the chosen configuration is left out. When none
+does, the command says so and writes nothing.
+
+==============================================================================
+What it writes                                 *config-vcxproj-what-it-writes*
+
+1. MSBuild comes from the newest Visual Studio that vswhere finds. It needs
+   MSBuild 17.8 or newer, which can print a target's items as JSON.
+2. Every project is asked at once, about a second each: the target
+   `GetClCommandLines`, the one Visual Studio's IntelliSense uses.
+3. Each source file (`.c`, `.cc`, `.cpp`, `.cxx`, `.c++`) becomes one entry
+   with the project's own flags and `cl.exe` from its toolset. The include
+   path Visual Studio shows as "VC++ Directories" is added as system headers
+   (`/imsvc`), so clangd reports no warnings from them.
+4. A file that is in two projects keeps the first project's entry, as clangd
+   takes one command per file.
+5. The folder is written under Neovim's cache folder, one per solution:
+   `vcxproj/<solution name>-<hash>`. It holds `compile_commands.json`, and
+   `vcxproj.json` that lists the projects it came from.
+6. The folder is saved as clangd's database for the project's root and clangd
+   restarts on it.
+
+The root is the nearest folder with `.clangd`, `compile_commands.json`,
+`CMakePresets.json` or `.git`, else the solution's folder, the root clangd
+itself finds for these files.
+
+A notification gives the result:
+`VcxprojDatabase: 412 files from App.slnx (Debug|x64)`. Notes follow it,
+as a warning:
+
+- `<project>: MSBuild failed: <first error line>`: the project is missing
+  from the database.
+- `<project> generates files while it builds (...): build it once`:
+  the project has custom build steps that write code (MIDL, Qt's moc, uic and
+  rcc, or a `CustomBuild` whose outputs are headers or sources). Those files
+  exist after one build, as in Visual Studio. A `CustomBuild` that only writes
+  a `.stamp` file, as CMake's projects have, isn't counted.
+
+==============================================================================
+Stale databases                               *config-vcxproj-stale-databases*
+
+clangd's start checks the projects: when a project file is newer than the
+database, one notice per root and session says which projects changed and to
+run `:VcxprojDatabase`. The command isn't run for you, since it takes seconds
+of MSBuild per project.
+
+==============================================================================
+What it remembers                           *config-vcxproj-what-it-remembers*
+
+Across sessions, in Neovim's state folder, `vcxproj-configurations.json`: the
+configuration chosen for each solution, by path and by file name. A missing or
+damaged file reads as empty: the configuration is asked again. The MSBuild
+tasks (tasks |config-tasks|) list this configuration first.
+
+>vim
+    :execute 'edit' stdpath('state') .. '/vcxproj-configurations.json'
+<
+
+==============================================================================
+Settings                                             *config-vcxproj-settings*
+
+Values on the module, set from Lua before the command runs, or with `:lua` for
+one session.
+
+Setting                   Default                    What it does
+------------------------  -------------------------  -------------------------
+`utils.vcxproj.store_file`  `vcxproj-configurations.json`  Where the chosen
+                          in `stdpath("state")`      configurations are kept
+`utils.vcxproj.generator_items`  `CustomBuild`, `Midl`,     Item types that make the
+                          `QtMoc`, `QtUic`, `QtRcc`  "build it once" note
+
+>lua
+    local vcxproj = require("utils.vcxproj")
+    table.insert(vcxproj.generator_items, "QtRepc")
+<
+
+==============================================================================
+Not in this version                       *config-vcxproj-not-in-this-version*
+
+- Projects that aren't C++: C# projects need no database.
+- One configuration per project: the whole solution uses the one chosen.
+- Refreshing the database when a project changes: the notice says so, the
+  command does it.
+
+vim:tw=78:ts=8:noet:ft=help:norl:

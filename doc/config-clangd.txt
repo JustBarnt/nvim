@@ -1,0 +1,157 @@
+*config-clangd.txt*                                                     clangd
+
+clangd                                                         *config-clangd*
+
+clangd needs a `compile_commands.json` and the environment of the compiler
+that built it, and the config finds both itself, so a CMake or Visual Studio
+project works without a symlink or a manual step. Use `:ClangdDatabase` when
+it picks the wrong database, or none.
+
+The terminal only: VSNeo runs no clangd, Visual Studio has its own
+IntelliSense.
+
+Code: `utils.clangd` |config-api-clangd| (`lua/utils/clangd.lua`), the
+start-up command in `after/lsp/clangd.lua`, and the `utils.msvc`
+|config-api-msvc| environment it borrows. A Visual Studio project has no
+database of its own: vcxproj |config-vcxproj| writes one.
+
+==============================================================================
+Keys and commands                            *config-clangd-keys-and-commands*
+
+Command or key              What it does
+--------------------------  --------------------------------------------------
+`:ClangdDatabase {folder}`  Use the `compile_commands.json` in that folder for
+                            this project, and restart clangd
+`:ClangdDatabase`           The same, asking for the folder, starting at the
+                            project's root
+`<leader>cD`                `:ClangdDatabase`
+
+The choice is for the project's root, kept across sessions. A folder without a
+`compile_commands.json` is refused.
+
+>vim
+    :ClangdDatabase D:\src\app\build\msvc-debug
+<
+
+==============================================================================
+The project root                              *config-clangd-the-project-root*
+
+Each root gets its own clangd process, so projects with different toolchains
+work side by side. The root of a buffer is the nearest folder, at or above it,
+holding any of these; none comes before the others, so a `.git` nearer the
+file wins over a `.clangd` further up:
+
+- `.clangd`
+- `compile_commands.json`
+- `CMakePresets.json`
+- `.git`
+
+When none does, the folder of a Visual Studio solution above the file. A loose
+file outside every project gets plain clangd, with nothing to detect or save.
+
+==============================================================================
+Finding the database                      *config-clangd-finding-the-database*
+
+The first of these that has a `compile_commands.json` wins:
+
+1. The folder saved for the root with `:ClangdDatabase` (or by
+   `:VcxprojDatabase`).
+2. The root, then `build` in it: the two places clangd looks by itself.
+3. The `binaryDir` of each CMake configure preset (hidden presets included,
+   `inherits` followed); the newest database wins.
+4. The newest of `build*/<name>`, `out/<name>` and `out/build/<name>` under
+   the root.
+
+A `.clangd` file that sets `CompilationDatabase` is the project's own answer:
+it wins, clangd gets no `--compile-commands-dir` and no notice.
+
+==============================================================================
+The toolchain                                    *config-clangd-the-toolchain*
+
+The compiler is the first entry's in the database, else `CMAKE_CXX_COMPILER`
+from the `CMakeCache.txt` next to it.
+
+- `cl` or `clang-cl`: clangd runs in Visual Studio's environment, taken from
+  `vcvarsall.bat` for the compiler's own install, toolset and architecture
+  (`bin\Hostx64\x86\cl.exe` is `x64_x86`). Only the variables clang reads
+  reach it (`INCLUDE`, `LIB`, the Windows SDK folders and the like); the rest
+  of that environment would replace Neovim's, `PATH` included. And clangd
+  comes from the same Visual Studio when it has the C++ Clang tools, since an
+  older clangd crashed on a newer toolset's headers.
+- A name with `gcc`, `g++` or `clang` in it (`clang++`,
+  `x86_64-w64-mingw32-g++`), or `c++` or `cc`: clangd gets `--query-driver`
+  for that compiler.
+- Anything else: clangd starts without toolchain setup, with a notice.
+
+When the compiler's toolset or install is gone, the environment comes from the
+install's newest toolset, then from the newest Visual Studio, and a warning
+says which. When `vcvarsall.bat` fails, clangd runs without it.
+
+==============================================================================
+Notices                                                *config-clangd-notices*
+
+The first three come once per root and session, so ten files of one project
+don't repeat them; the two MSVC ones once per session for each message.
+
+Notice                                  When
+--------------------------------------  --------------------------------------
+No `compile_commands.json` found        No database by the search above. Names
+                                        `:ClangdDatabase`, and
+                                        `:VcxprojDatabase` when a solution is
+                                        there
+Unknown compiler                        The database's compiler isn't one of
+                                        the above
+Project changed since the database was  `:VcxprojDatabase`'s database is older
+written                                 than one of its projects
+MSVC toolset not installed              The fallback above
+`vcvarsall.bat` failed                  No Visual Studio environment could be
+                                        set up; clangd runs without it
+
+clangd starts only with a C or C++ buffer, so the first notice also comes when
+Neovim starts, or the working directory changes, in a C++ project: a Visual
+Studio solution, or a `CMakeLists.txt` at its root. A root marker alone
+(`.git`) says nothing about the language.
+
+`:LspInfo` shows the command and environment each clangd was started with.
+
+==============================================================================
+What it remembers                            *config-clangd-what-it-remembers*
+
+The database chosen for each root, in Neovim's state folder,
+`clangd-databases.json`. It lives there, not in the project, so it works in
+repositories you don't own and never shows in git. A missing or damaged file
+reads as empty: the search decides again.
+
+>vim
+    :execute 'edit' stdpath('state') .. '/clangd-databases.json'
+<
+
+==============================================================================
+Settings                                              *config-clangd-settings*
+
+Values on the module, set from Lua before clangd starts, or with `:lua` for
+one session.
+
+Setting                   Default                    What it does
+------------------------  -------------------------  -------------------------
+`utils.clangd.store_file`  `clangd-databases.json`    Where the chosen folders
+                          in `stdpath("state")`      are kept
+`utils.clangd.root_markers`  `.clangd`,                 What marks a project root
+                          `compile_commands.json`,
+                          `CMakePresets.json`,
+                          `.git`
+
+>lua
+    local clangd = require("utils.clangd")
+    table.insert(clangd.root_markers, "meson.build")
+<
+
+`:VcxprojDatabase` finds the root with its own copy of the default markers, so
+with changed markers it can save its database for another root than clangd
+uses.
+
+clangd's own flags (`--background-index`, `--clang-tidy`,
+`--header-insertion=never`, `--completion-style=detailed`,
+`--function-arg-placeholders=1`) are at the top of `after/lsp/clangd.lua`.
+
+vim:tw=78:ts=8:noet:ft=help:norl:
