@@ -4,7 +4,7 @@ One page per module in `lua/utils/`, generated from the code's comments: what ea
 
 | Module | What it is |
 | --- | --- |
-| [`utils.blink`](api/blink.md) |  |
+| [`utils.blink`](api/blink.md) | blink.cmp's options (lua/plugins/coding/blink.lua passes them to setup), and its Rust matcher built in the background so the build never freezes Neovim. |
 | [`utils.clangd`](api/clangd.md) | Gives clangd the right compile_commands.json and toolchain for a project, with no symlink or manual step. |
 | [`utils.cmake`](api/cmake.md) | CMake presets and build folders, read from the files instead of parsing `cmake --list-presets` text. |
 | [`utils.dap`](api/dap.md) | Debugger setup: signs, the stopped-line highlight, step keys that exist only while a session runs, and the adapters and launch configs per language (C, C++ and PHP here). |
@@ -16,22 +16,22 @@ One page per module in `lua/utils/`, generated from the code's comments: what ea
 | [`utils.dataflow.lua`](api/dataflow.lua.md) | Lua rules for the data flow analysis: what each construct reads and writes. |
 | [`utils.dataflow.php`](api/dataflow.php.md) | PHP rules for the data flow analysis. |
 | [`utils.dotnet`](api/dotnet.md) | Which MSBuild easy-dotnet's server loads, chosen once at startup from the projects in the folder Neovim opens in. |
-| [`utils.files`](api/files.md) |  |
+| [`utils.files`](api/files.md) | Line counts and line ranges of files on disk, read in chunks and never whole, for the picker's preview of files too big to load (lua/plugins/ui/snacks.lua). |
 | [`utils.focus`](api/focus.md) | Focus mode: fades the parts of a function that neither feed nor are fed by the value under the cursor, so the code that matters stands out. |
 | [`utils.format`](api/format.md) | :FormatAs [filetype] and grF: format the selected lines as another filetype, for example XML or JSON inside a log file. |
-| [`utils.git`](api/git.md) |  |
+| [`utils.git`](api/git.md) | Git keys: hunk motions that leave diff mode's ]c and [c alone, and the gitsigns keys set per buffer. |
 | [`utils`](api/utils.md) | `Utils.<name>` loads lua/utils/\<name>.lua on first use. |
-| [`utils.lsp`](api/lsp.md) |  |
+| [`utils.lsp`](api/lsp.md) | LSP helpers: what each server was started with, the :LspInfo report built from it, the tools mason installs, and the client capabilities every server gets. |
 | [`utils.msvc`](api/msvc.md) | The MSVC toolchain environment from vcvarsall.bat, which Visual Studio and its Developer Command Prompt set up before running compilers. |
 | [`utils.npp`](api/npp.md) | Notepad++ line numbers for log files. |
 | [`utils.overseer`](api/overseer.md) | Overseer templates for what overseer cannot discover itself. |
 | [`utils.qml`](api/qml.md) | qmlls for QML: Waku shells (Brent's Waku, a Windows shell with a Quickshell-compatible QML API), later Qt apps. |
 | [`utils.solution`](api/solution.md) | Visual Studio solutions as a tree: the solution, its solution folders, its projects and its solution items, read from the .sln or .slnx as text (no MSBuild). |
 | [`utils.solution_view`](api/solution_view.md) | The solution view: Snacks' explorer in a second mode, showing a Visual Studio solution as Solution Explorer does. |
-| [`utils.statusline-icons`](api/statusline-icons.md) |  |
+| [`utils.statusline-icons`](api/statusline-icons.md) | Icons for the statusline, each with its own highlight group coloured from the theme. |
 | [`utils.statusline`](api/statusline.md) | The statusline (terminal only: VSNeo would draw it inside Visual Studio). |
-| [`utils.treesitter`](api/treesitter.md) |  |
-| [`utils.ui`](api/ui.md) |  |
+| [`utils.treesitter`](api/treesitter.md) | Treesitter helpers: whether a parser or query exists, foldexpr and indentexpr that fall back when one doesn't, and grammar sources fetched with git so parsers compile without curl. |
+| [`utils.ui`](api/ui.md) | Icons shared by the UI plugins (signs, diagnostics, completion kinds, mason), so every place shows the same ones. |
 | [`utils.vcxproj`](api/vcxproj.md) | compile_commands.json for Visual Studio C++ projects (.vcxproj), so clangd works on them. |
-| [`utils.wezterm`](api/wezterm.md) |  |
+| [`utils.wezterm`](api/wezterm.md) | Talks to WezTerm, the terminal Neovim runs in, with escape sequences. |
 | [`utils.xml`](api/xml.md) | XML schemas for lemminx, found the way Visual Studio finds them: by matching a document's namespace (xmlns) against the targetNamespace of every schema it knows. |

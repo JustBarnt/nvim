@@ -14,7 +14,7 @@ The Qt kit folder (C:\Qt\6.12.0\msvc2022_64): QTDIR when set (the variable Qt's 
 
 - Returns `string?`
 
-Defined at line 46.
+Defined at line 48.
 
 ### `reset_warnings`
 
@@ -22,7 +22,7 @@ Defined at line 46.
 
 Forgets the messages shown, so they can come again (tests).
 
-Defined at line 91.
+Defined at line 94.
 
 ### `check_buffer`
 
@@ -34,7 +34,7 @@ on_attach for qmlls: a file that imports Waku's modules while WAKU_QML_MODULES i
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 126.
+Defined at line 129.
 
 ### `cmd`
 
@@ -54,7 +54,7 @@ The qmlls command for a project. Each import path only when its folder exists: -
 
 - Returns `string[]`
 
-Defined at line 149.
+Defined at line 152.
 
 ## Internal functions
 
@@ -62,13 +62,15 @@ Defined at line 149.
 
 `is_dir(path)`
 
+True for an existing folder. Takes nil, so an unset variable (vim.env.QTDIR) can be passed straight in.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `path` | `string?` |  |
 
 - Returns `boolean`
 
-Defined at line 14.
+Defined at line 15.
 
 ### `parts`
 
@@ -82,11 +84,13 @@ Defined at line 14.
 
 - Returns `integer[]`
 
-Defined at line 22.
+Defined at line 23.
 
 ### `newer`
 
 `newer(a, b)`
+
+Compares part by part, a missing part counting as 0, so 6.12 is newer than 6.9 and 6.12 equals 6.12.0.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -95,7 +99,7 @@ Defined at line 22.
 
 - Returns `boolean`: a is newer than b
 
-Defined at line 33.
+Defined at line 35.
 
 ### `docs_dir`
 
@@ -109,7 +113,7 @@ Qt's documentation for the kit, for hover: the installer puts it in \<root>\Docs
 
 - Returns `string?`
 
-Defined at line 66.
+Defined at line 68.
 
 ### `waku_config_home`
 
@@ -119,18 +123,20 @@ Waku's config home, as Waku finds it: WAKU_CONFIG_HOME, else %USERPROFILE%\.conf
 
 - Returns `string`
 
-Defined at line 74.
+Defined at line 76.
 
 ### `warn`
 
 `warn(key, msg)`
+
+Shows `msg` once per session for `key`, not on every qmlls start.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `key` | `string` |  |
 | `msg` | `string` |  |
 
-Defined at line 83.
+Defined at line 86.
 
 ### `check_waku_modules`
 
@@ -142,7 +148,7 @@ Checks WAKU_QML_MODULES when it is set: the folder exists, and its waku module h
 | --- | --- | --- |
 | `dir` | `string` |  |
 
-Defined at line 99.
+Defined at line 102.
 
 ## Settings and values
 

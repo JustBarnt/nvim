@@ -10,4 +10,6 @@ Source: `lua/utils/init.lua`. Generated from its comments by `scripts/docs/api.l
 
 `utils.is_win()`
 
-Defined at line 33.
+True when Neovim runs on Windows, from libuv's OS name.
+
+Defined at line 34.

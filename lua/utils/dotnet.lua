@@ -12,6 +12,7 @@ local M = {}
 -- Folders never searched for project files: build output, tooling and dependencies.
 local skipped = { bin = true, obj = true, [".git"] = true, [".vs"] = true, node_modules = true }
 
+--- A file's text, or nil when it can't be opened. Binary mode, so the text is exactly as on disk (CRLF kept).
 ---@param path string
 ---@return string?
 local function read(path)

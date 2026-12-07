@@ -23,7 +23,7 @@ every version.
 
 - Returns `string`
 
-Defined at line 23.
+Defined at line 24.
 
 ------------------------------------------------------------------------------
 `vcvarsall`                                        *config-api-msvc-vcvarsall*
@@ -39,7 +39,7 @@ Parameter   Type      Description
 
 - Returns `string?`
 
-Defined at line 33.
+Defined at line 34.
 
 ------------------------------------------------------------------------------
 `call_line`                                        *config-api-msvc-call_line*
@@ -57,7 +57,7 @@ Parameter  Type               Description
 
 - Returns `string?`
 
-Defined at line 68.
+Defined at line 69.
 
 ------------------------------------------------------------------------------
 `arg`                                                    *config-api-msvc-arg*
@@ -75,7 +75,7 @@ Parameter  Type      Description
 
 - Returns `string`
 
-Defined at line 86.
+Defined at line 87.
 
 ------------------------------------------------------------------------------
 `parse_set`                                        *config-api-msvc-parse_set*
@@ -91,7 +91,7 @@ Parameter  Type      Description
 
 - Returns `table<string, string>`
 
-Defined at line 95.
+Defined at line 96.
 
 ------------------------------------------------------------------------------
 `env`                                                    *config-api-msvc-env*
@@ -110,7 +110,7 @@ Parameter  Type               Description
 
 - Returns `table<string, string>?`
 
-Defined at line 115.
+Defined at line 116.
 
 ------------------------------------------------------------------------------
 `wrap`                                                  *config-api-msvc-wrap*
@@ -132,7 +132,7 @@ Parameter  Type               Description
 
 - Returns `string[]?`: cmd nil when Visual Studio is not found
 
-Defined at line 152.
+Defined at line 155.
 
 ==============================================================================
 Internal functions                        *config-api-msvc-internal-functions*
@@ -142,18 +142,25 @@ Internal functions                        *config-api-msvc-internal-functions*
 
 `install_vcvarsall(install)`
 
+vcvarsall.bat's path in an install, with backslashes, for the cmd.exe command
+line it goes into.
+
 Parameter  Type      Description
 ---------  --------  -----------
 `install`  `string`
 
 - Returns `string`
 
-Defined at line 17.
+Defined at line 18.
 
 ------------------------------------------------------------------------------
 `quote`                                                *config-api-msvc-quote*
 
 `quote(word)`
+
+A word quoted for cmd.exe when it holds a space, quote or a character cmd.exe
+treats specially (& | < > ^). Inside quotes cmd.exe reads those literally, and
+a quote is written as two.
 
 Parameter  Type      Description
 ---------  --------  -----------
@@ -161,7 +168,7 @@ Parameter  Type      Description
 
 - Returns `string`
 
-Defined at line 140.
+Defined at line 143.
 
 ==============================================================================
 Types                                                  *config-api-msvc-types*

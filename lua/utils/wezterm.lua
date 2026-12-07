@@ -1,3 +1,5 @@
+-- Talks to WezTerm, the terminal Neovim runs in, with escape sequences. Outside WezTerm it does nothing.
+
 ---@class utils.wezterm
 local M = {}
 

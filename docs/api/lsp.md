@@ -1,5 +1,7 @@
 # `utils.lsp`
 
+LSP helpers: what each server was started with, the :LspInfo report built from it, the tools mason installs, and the client capabilities every server gets.
+
 Source: `lua/utils/lsp.lua`. Generated from its comments by `scripts/docs/api.lua`.
 
 ## Public functions
@@ -17,7 +19,7 @@ Records the command and environment a server's `cmd` function starts, for :LspIn
 | `cmd` | `string[]` |  |
 | `env?` | `table<string, string>` |  |
 
-Defined at line 24.
+Defined at line 29.
 
 ### `started_by`
 
@@ -31,7 +33,7 @@ The command and environment a client was started with: its table cmd, else what 
 
 - Returns `utils.lsp.Started?`
 
-Defined at line 31.
+Defined at line 36.
 
 ### `shim_target`
 
@@ -45,7 +47,7 @@ The .exe a Windows .cmd shim runs, such as mason's bin/clangd.CMD: "%dp0%\..\pac
 
 - Returns `string?`
 
-Defined at line 46.
+Defined at line 51.
 
 ### `info_lines`
 
@@ -59,7 +61,7 @@ The :LspInfo report, as markdown lines.
 
 - Returns `string[]`
 
-Defined at line 81.
+Defined at line 86.
 
 ### `info`
 
@@ -71,7 +73,7 @@ Shows the :LspInfo report in a float. `q` or \<Esc> closes it.
 | --- | --- | --- |
 | `all` | `boolean` |  |
 
-Defined at line 154.
+Defined at line 159.
 
 ### `wants_install`
 
@@ -87,7 +89,7 @@ Whether mason should install a tool. A tool with `only_if_missing` is installed 
 
 - Returns `boolean`
 
-Defined at line 192.
+Defined at line 197.
 
 ### `capabilities`
 
@@ -97,7 +99,7 @@ Client capabilities for every server: Neovim's, folding ranges, and blink.cmp's 
 
 - Returns `lsp.ClientCapabilities`
 
-Defined at line 201.
+Defined at line 206.
 
 ### `enable_features`
 
@@ -110,7 +112,7 @@ Turns on what each server supports, for one buffer.
 | `client` | `vim.lsp.Client` |  |
 | `buf` | `integer` |  |
 
-Defined at line 220.
+Defined at line 225.
 
 ### `set_keymaps`
 
@@ -123,7 +125,7 @@ LSP keys for one buffer. Goto and symbol keys open snacks pickers; gra opens tin
 | `buf` | `integer` |  |
 | `client_name` | `string` |  |
 
-Defined at line 257.
+Defined at line 262.
 
 ## Internal functions
 
@@ -131,12 +133,14 @@ Defined at line 257.
 
 `started_key(name, root)`
 
+Key for M.started: the same server runs once per root, so the name alone would mix up their commands. \0 can't occur in a name or a path, so no name and root pair collides with another.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `name` | `string` |  |
 | `root?` | `string` |  |
 
-Defined at line 15.
+Defined at line 20.
 
 ### `server_text`
 
@@ -150,7 +154,7 @@ Defined at line 15.
 
 - Returns `string`
 
-Defined at line 68.
+Defined at line 73.
 
 ## Settings and values
 
@@ -160,9 +164,13 @@ What a server's `cmd` function started, keyed by name and root. Neovim keeps onl
 
 Default: `{}`
 
-Defined at line 11.
+Defined at line 14.
 
 ## Types
+
+### `utils.lsp`
+
+Defined at line 5.
 
 ### `utils.lsp.Started`
 
@@ -171,4 +179,4 @@ Defined at line 11.
 | `cmd` | `string[]` |  |
 | `env?` | `table<string, string>` |  |
 
-Defined at line 7.
+Defined at line 10.

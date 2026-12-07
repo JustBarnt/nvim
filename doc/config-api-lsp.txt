@@ -2,6 +2,9 @@
 
 `utils.lsp`                                                   *config-api-lsp*
 
+LSP helpers: what each server was started with, the :LspInfo report built from
+it, the tools mason installs, and the client capabilities every server gets.
+
 Source: `lua/utils/lsp.lua`. Generated from its comments by
 `scripts/docs/api.lua`.
 
@@ -23,7 +26,7 @@ Parameter  Type                     Description
 `cmd`      `string[]`
 `env?`     `table<string, string>`
 
-Defined at line 24.
+Defined at line 29.
 
 ------------------------------------------------------------------------------
 `started_by`                                       *config-api-lsp-started_by*
@@ -39,7 +42,7 @@ Parameter  Type              Description
 
 - Returns `utils.lsp.Started?`
 
-Defined at line 31.
+Defined at line 36.
 
 ------------------------------------------------------------------------------
 `shim_target`                                     *config-api-lsp-shim_target*
@@ -56,7 +59,7 @@ Parameter  Type      Description
 
 - Returns `string?`
 
-Defined at line 46.
+Defined at line 51.
 
 ------------------------------------------------------------------------------
 `info_lines`                                       *config-api-lsp-info_lines*
@@ -71,7 +74,7 @@ Parameter  Type       Description
 
 - Returns `string[]`
 
-Defined at line 81.
+Defined at line 86.
 
 ------------------------------------------------------------------------------
 `info`                                                   *config-api-lsp-info*
@@ -84,7 +87,7 @@ Parameter  Type       Description
 ---------  ---------  -----------
 `all`      `boolean`
 
-Defined at line 154.
+Defined at line 159.
 
 ------------------------------------------------------------------------------
 `wants_install`                                 *config-api-lsp-wants_install*
@@ -103,7 +106,7 @@ Parameter    Type         Description
 
 - Returns `boolean`
 
-Defined at line 192.
+Defined at line 197.
 
 ------------------------------------------------------------------------------
 `capabilities`                                   *config-api-lsp-capabilities*
@@ -115,7 +118,7 @@ blink.cmp's completion support.
 
 - Returns `lsp.ClientCapabilities`
 
-Defined at line 201.
+Defined at line 206.
 
 ------------------------------------------------------------------------------
 `enable_features`                             *config-api-lsp-enable_features*
@@ -129,7 +132,7 @@ Parameter  Type              Description
 `client`   `vim.lsp.Client`
 `buf`      `integer`
 
-Defined at line 220.
+Defined at line 225.
 
 ------------------------------------------------------------------------------
 `set_keymaps`                                     *config-api-lsp-set_keymaps*
@@ -144,7 +147,7 @@ Parameter      Type       Description
 `buf`          `integer`
 `client_name`  `string`
 
-Defined at line 257.
+Defined at line 262.
 
 ==============================================================================
 Internal functions                         *config-api-lsp-internal-functions*
@@ -154,12 +157,16 @@ Internal functions                         *config-api-lsp-internal-functions*
 
 `started_key(name, root)`
 
+Key for M.started: the same server runs once per root, so the name alone would
+mix up their commands. \0 can't occur in a name or a path, so no name and root
+pair collides with another.
+
 Parameter  Type      Description
 ---------  --------  -----------
 `name`     `string`
 `root?`    `string`
 
-Defined at line 15.
+Defined at line 20.
 
 ------------------------------------------------------------------------------
 `server_text`                                     *config-api-lsp-server_text*
@@ -175,7 +182,7 @@ Parameter  Type              Description
 
 - Returns `string`
 
-Defined at line 68.
+Defined at line 73.
 
 ==============================================================================
 Settings and values                       *config-api-lsp-settings-and-values*
@@ -189,10 +196,15 @@ executable and environment a client runs with.
 
 Default: `{}`
 
-Defined at line 11.
+Defined at line 14.
 
 ==============================================================================
 Types                                                   *config-api-lsp-types*
+
+------------------------------------------------------------------------------
+`utils.lsp`                                          *config-api-lsp-utilslsp*
+
+Defined at line 5.
 
 ------------------------------------------------------------------------------
 `utils.lsp.Started`                           *config-api-lsp-utilslspstarted*
@@ -202,6 +214,6 @@ Field   Type                     Description
 `cmd`   `string[]`
 `env?`  `table<string, string>`
 
-Defined at line 7.
+Defined at line 10.
 
 vim:tw=78:ts=8:noet:ft=help:norl:

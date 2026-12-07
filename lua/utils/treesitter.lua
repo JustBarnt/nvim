@@ -1,3 +1,6 @@
+-- Treesitter helpers: whether a parser or query exists, foldexpr and indentexpr that fall back when one doesn't, and
+-- grammar sources fetched with git so parsers compile without curl.
+
 ---@class utils.treesitter
 local M = {}
 
@@ -9,6 +12,8 @@ function M.reset()
   queries = {}
 end
 
+--- Whether `lang` has the named query, cached: foldexpr and indentexpr ask on every line, and query.get parses
+--- the query files.
 ---@param lang string
 ---@param query string
 ---@return boolean
@@ -140,10 +145,14 @@ function M.fetch(langs, on_done)
   end
 end
 
+--- 'foldexpr' for buffers with a parser: Treesitter folds when the language has a folds query, else no folds ("0")
+--- rather than an error.
 function M.foldexpr()
   return M.have(nil, "folds") and vim.treesitter.foldexpr() or "0"
 end
 
+--- 'indentexpr' for buffers with a parser: nvim-treesitter's indent when the language has an indents query, else
+--- -1, which keeps the current line's indent.
 function M.indentexpr()
   return M.have(nil, "indents") and require("nvim-treesitter").indentexpr() or -1
 end

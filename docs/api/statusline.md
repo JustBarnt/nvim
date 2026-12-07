@@ -27,13 +27,17 @@ Defined at line 47.
 
 `statusline.render()`
 
-Defined at line 345.
+The whole line, as 'statusline' evaluates it: every component built and measured, M.fit choosing what fits the window's width by score, then the sections joined with %= between them. A component that errors shows nothing (pcall), so one broken component never takes the statusline down.
+
+Defined at line 378.
 
 ### `setup`
 
 `statusline.setup()`
 
-Defined at line 372.
+Highlights, and the redraws Neovim doesn't do on its own: after git signs update, when a macro starts or stops, and on LSP progress. Terminal only; lua/user/options.lua points 'statusline' at M.render.
+
+Defined at line 407.
 
 ## Internal functions
 
@@ -41,32 +45,40 @@ Defined at line 372.
 
 `get_hl(group)`
 
+A highlight group's resolved colours, links followed. The statusline's colours are taken from the theme's own groups (LineNr, Diagnostic\*, diff\*), so it matches whatever colour scheme is loaded instead of hard-coding one.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `group` | `string` |  |
 
 - Returns `vim.api.keyset.get_hl_info`
 
-Defined at line 84.
+Defined at line 86.
 
 ### `set_highlights`
 
 `set_highlights()`
 
-Defined at line 98.
+Defines the StatusLine\* groups from the current theme. The mode block inverts StatusLine (its background as the text colour) over the mode family's colour, so it reads as a solid tab. Run at setup and again on ColorScheme, since every colour comes from the scheme loaded at the time.
+
+Defined at line 103.
 
 ### `current_mode`
 
 `current_mode()`
 
+The current mode's label and family (Normal, Insert, Visual...), from the `modes` table. Modes Neovim adds later show as UNKNOWN in the neutral colour rather than breaking the line.
+
 - Returns `string`: name
 - Returns `string`: family
 
-Defined at line 142.
+Defined at line 149.
 
 ### `icon`
 
 `icon(icon)`
+
+A segment for an icon from utils.statusline-icons, in the icon's own highlight group.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -74,61 +86,79 @@ Defined at line 142.
 
 - Returns `StatuslineSegment`
 
-Defined at line 152.
+Defined at line 160.
 
 ### `components.mode`
 
 `components.mode()`
 
-Defined at line 166.
+The mode block on the left, coloured by its family (StatusLineMode\<family>).
+
+Defined at line 175.
 
 ### `components.branch`
 
 `components.branch()`
 
-Defined at line 171.
+The git branch and the buffer's added, changed and removed counts, from gitsigns' buffer variables: no git call of its own, and nothing outside a repository. A count of 0 is left out.
+
+Defined at line 182.
 
 ### `components.file`
 
 `components.file()`
 
-Defined at line 187.
+The file's path relative to the cwd (~ for home), [+] when modified and [RO] when it can't be changed.
+
+Defined at line 199.
 
 ### `components.macro`
 
 `components.macro()`
 
-Defined at line 199.
+The register while a macro records, in the error colour: easy to forget otherwise. RecordingEnter and RecordingLeave redraw the line (see setup), so it shows and goes the moment recording starts and stops.
+
+Defined at line 213.
 
 ### `components.dap`
 
 `components.dap()`
 
-Defined at line 207.
+The debug session's status while one runs. Only when nvim-dap is already loaded: requiring it here would load the debugger on the first redraw of every session.
+
+Defined at line 223.
 
 ### `components.lsp_progress`
 
 `components.lsp_progress()`
 
-Defined at line 218.
+A language server's current progress title (indexing, loading the workspace), from the LspProgress autocmd in setup. Hidden in insert mode.
+
+Defined at line 236.
 
 ### `components.diagnostics`
 
 `components.diagnostics()`
 
-Defined at line 229.
+The buffer's error and warning counts. Hints and information are left out, to keep the line to what needs attention.
+
+Defined at line 249.
 
 ### `components.selection`
 
 `components.selection()`
 
-Defined at line 245.
+In visual mode, the lines and characters selected; nothing otherwise.
+
+Defined at line 266.
 
 ### `components.wordcount`
 
 `components.wordcount()`
 
-Defined at line 255.
+The word count, in Markdown only, cached per buffer by changedtick: wordcount() walks the whole buffer, and the statusline redraws on every cursor move.
+
+Defined at line 278.
 
 ### `components.format`
 
@@ -136,19 +166,23 @@ Defined at line 255.
 
 Shown only when unusual: anything but unix line endings in utf-8 without a BOM.
 
-Defined at line 270.
+Defined at line 293.
 
 ### `components.indent`
 
 `components.indent()`
 
-Defined at line 289.
+Spaces or tabs and their width, so a file indented differently from the usual shows it at a glance.
+
+Defined at line 313.
 
 ### `components.lsp_clients`
 
 `components.lsp_clients()`
 
-Defined at line 295.
+The language servers attached to the buffer, by name.
+
+Defined at line 320.
 
 ### `components.npp`
 
@@ -156,23 +190,29 @@ Defined at line 295.
 
 The cursor's Notepad++ line in a log whose line numbers differ from Notepad++'s (lua/utils/npp.lua).
 
-Defined at line 306.
+Defined at line 331.
 
 ### `components.position`
 
 `components.position()`
 
-Defined at line 311.
+Where the cursor is: TOP, BOT or a percentage, then line:column. The column is the screen column (virtcol), so a tab or a wide character counts as wide as it looks.
+
+Defined at line 338.
 
 ### `components.clock`
 
 `components.clock()`
 
-Defined at line 317.
+The time, in the mode's colour so the right end matches the mode block on the left.
+
+Defined at line 345.
 
 ### `serialize`
 
 `serialize(segments)`
+
+Segments as a statusline string: each in its highlight group (%#Group#), with % doubled so text such as `100%` isn't read as a statusline item, and the default group restored at the end.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -180,7 +220,7 @@ Defined at line 317.
 
 - Returns `string`
 
-Defined at line 330.
+Defined at line 360.
 
 ### `width`
 
@@ -194,7 +234,7 @@ Display width of a statusline string: highlight codes count 0, icons and wide ch
 
 - Returns `integer`
 
-Defined at line 341.
+Defined at line 371.
 
 ## Settings and values
 
@@ -208,7 +248,7 @@ Defined at line 13.
 
 Default: `components`
 
-Defined at line 322.
+Defined at line 350.
 
 ## Types
 

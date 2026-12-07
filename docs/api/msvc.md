@@ -14,7 +14,7 @@ vswhere.exe, which the Visual Studio installer puts in the same place for every 
 
 - Returns `string`
 
-Defined at line 23.
+Defined at line 24.
 
 ### `vcvarsall`
 
@@ -28,7 +28,7 @@ vcvarsall.bat of `install`, or of the newest Visual Studio with the C++ tools (f
 
 - Returns `string?`
 
-Defined at line 33.
+Defined at line 34.
 
 ### `call_line`
 
@@ -43,7 +43,7 @@ The batch line that sets up the environment. `|| exit /b 1` makes a failed vcvar
 
 - Returns `string?`
 
-Defined at line 68.
+Defined at line 69.
 
 ### `arg`
 
@@ -58,7 +58,7 @@ The vcvarsall.bat argument for building for `target` on this machine: the target
 
 - Returns `string`
 
-Defined at line 86.
+Defined at line 87.
 
 ### `parse_set`
 
@@ -72,7 +72,7 @@ Parses `set` output into a table. Names can hold `_` and `(`, as in ProgramFiles
 
 - Returns `table<string, string>`
 
-Defined at line 95.
+Defined at line 96.
 
 ### `env`
 
@@ -87,7 +87,7 @@ The whole environment vcvarsall.bat sets up for `arg`. Cached per argument, inst
 
 - Returns `table<string, string>?`
 
-Defined at line 115.
+Defined at line 116.
 
 ### `wrap`
 
@@ -103,7 +103,7 @@ A command that runs `cmd` inside vcvarsall.bat's environment, as a Developer Com
 
 - Returns `string[]?`: cmd nil when Visual Studio is not found
 
-Defined at line 152.
+Defined at line 155.
 
 ## Internal functions
 
@@ -111,17 +111,21 @@ Defined at line 152.
 
 `install_vcvarsall(install)`
 
+vcvarsall.bat's path in an install, with backslashes, for the cmd.exe command line it goes into.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `install` | `string` |  |
 
 - Returns `string`
 
-Defined at line 17.
+Defined at line 18.
 
 ### `quote`
 
 `quote(word)`
+
+A word quoted for cmd.exe when it holds a space, quote or a character cmd.exe treats specially (& | < > ^). Inside quotes cmd.exe reads those literally, and a quote is written as two.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -129,7 +133,7 @@ Defined at line 17.
 
 - Returns `string`
 
-Defined at line 140.
+Defined at line 143.
 
 ## Types
 

@@ -1,3 +1,5 @@
+-- Icons shared by the UI plugins (signs, diagnostics, completion kinds, mason), so every place shows the same ones.
+
 ---@class utils.ui
 local M = {}
 

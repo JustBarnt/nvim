@@ -30,6 +30,7 @@ setmetatable(M, {
   end,
 })
 
+--- True when Neovim runs on Windows, from libuv's OS name.
 function M.is_win()
   return vim.uv.os_uname().sysname:find("Windows") ~= nil
 end

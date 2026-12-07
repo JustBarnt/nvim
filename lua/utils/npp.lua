@@ -242,6 +242,8 @@ function M.keymaps(buf)
   end, { buffer = buf, desc = "Jump to Notepad++ Line" })
 end
 
+--- Indexes each .log file on read (and again on write) and maps its keys, forgets a wiped buffer's index, and
+--- defines :NppLine. Only .log files: they are what support reads in Notepad++.
 function M.setup()
   vim.api.nvim_create_autocmd("BufReadPost", {
     group = vim.api.nvim_create_augroup("barnt/npp_lines", { clear = true }),

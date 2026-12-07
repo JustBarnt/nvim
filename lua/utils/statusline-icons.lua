@@ -1,3 +1,6 @@
+-- Icons for the statusline, each with its own highlight group coloured from the theme. The groups are made when the
+-- module loads and again on ColorScheme, as the colours come from the scheme loaded at the time.
+
 local M = {}
 
 ---@param group string

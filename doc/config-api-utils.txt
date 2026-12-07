@@ -15,6 +15,8 @@ Public functions                           *config-api-utils-public-functions*
 
 `utils.is_win()`
 
-Defined at line 33.
+True when Neovim runs on Windows, from libuv's OS name.
+
+Defined at line 34.
 
 vim:tw=78:ts=8:noet:ft=help:norl:

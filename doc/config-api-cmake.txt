@@ -26,7 +26,7 @@ Parameter  Type      Description
 
 - Returns `string?`
 
-Defined at line 26.
+Defined at line 28.
 
 ------------------------------------------------------------------------------
 `presets`                                           *config-api-cmake-presets*
@@ -45,7 +45,7 @@ Parameter  Type      Description
 - Returns `table<string, table>`: by_name
 - Returns `string[]`: order names in file order
 
-Defined at line 35.
+Defined at line 37.
 
 ------------------------------------------------------------------------------
 `resolve`                                           *config-api-cmake-resolve*
@@ -63,7 +63,7 @@ Parameter  Type                    Description
 
 - Returns `any`
 
-Defined at line 81.
+Defined at line 83.
 
 ------------------------------------------------------------------------------
 `cache_var`                                       *config-api-cmake-cache_var*
@@ -81,7 +81,7 @@ Parameter  Type                    Description
 
 - Returns `string?`
 
-Defined at line 92.
+Defined at line 94.
 
 ------------------------------------------------------------------------------
 `msvc_arch`                                       *config-api-cmake-msvc_arch*
@@ -101,7 +101,7 @@ Parameter           Type      Description
 
 - Returns `string?`
 
-Defined at line 108.
+Defined at line 110.
 
 ------------------------------------------------------------------------------
 `build_configure_preset`             *config-api-cmake-build_configure_preset*
@@ -117,7 +117,7 @@ Parameter       Type      Description
 
 - Returns `string?`
 
-Defined at line 134.
+Defined at line 136.
 
 ------------------------------------------------------------------------------
 `names`                                               *config-api-cmake-names*
@@ -133,7 +133,7 @@ Parameter  Type      Description
 
 - Returns `string[]`
 
-Defined at line 142.
+Defined at line 144.
 
 ------------------------------------------------------------------------------
 `binary_dir`                                     *config-api-cmake-binary_dir*
@@ -152,7 +152,7 @@ Parameter   Type                    Description
 
 - Returns `string?`
 
-Defined at line 179.
+Defined at line 181.
 
 ------------------------------------------------------------------------------
 `query_codemodel`                           *config-api-cmake-query_codemodel*
@@ -166,7 +166,7 @@ Parameter    Type      Description
 -----------  --------  -----------
 `build_dir`  `string`
 
-Defined at line 190.
+Defined at line 192.
 
 ------------------------------------------------------------------------------
 `executables`                                   *config-api-cmake-executables*
@@ -183,7 +183,7 @@ Parameter    Type      Description
 
 - Returns `utils.cmake.Executable[]?`
 
-Defined at line 212.
+Defined at line 214.
 
 ==============================================================================
 Internal functions                       *config-api-cmake-internal-functions*
@@ -193,13 +193,16 @@ Internal functions                       *config-api-cmake-internal-functions*
 
 `read_json(path)`
 
+A JSON file's content, or nil when it is missing or invalid: a broken presets
+file means no presets, not an error on every lookup.
+
 Parameter  Type      Description
 ---------  --------  -----------
 `path`     `string`
 
 - Returns `any?`
 
-Defined at line 12.
+Defined at line 14.
 
 ------------------------------------------------------------------------------
 `walk`                                                 *config-api-cmake-walk*
@@ -219,7 +222,7 @@ Parameter  Type                       Description
 
 - Returns `any`
 
-Defined at line 56.
+Defined at line 58.
 
 ------------------------------------------------------------------------------
 `expand`                                             *config-api-cmake-expand*
@@ -237,7 +240,7 @@ Parameter      Type      Description
 
 - Returns `string`
 
-Defined at line 155.
+Defined at line 157.
 
 ==============================================================================
 Settings and values                     *config-api-cmake-settings-and-values*
@@ -250,7 +253,7 @@ configuration: these are the ones to debug.
 
 Default: `{ "Debug", "RelWithDebInfo" }`
 
-Defined at line 200.
+Defined at line 202.
 
 ==============================================================================
 Types                                                 *config-api-cmake-types*
@@ -272,6 +275,6 @@ Field           Type       Description
 `multi_config`  `boolean`  the build has several configurations, so building
                            needs --config
 
-Defined at line 207.
+Defined at line 209.
 
 vim:tw=78:ts=8:noet:ft=help:norl:

@@ -8,7 +8,11 @@ way. In Neovim, `:help config-api-<module>` opens a module's page.
 
 Module                                  What it is
 --------------------------------------  --------------------------------------
-`utils.blink` |config-api-blink|
+`utils.blink` |config-api-blink|        blink.cmp's options
+                                        (lua/plugins/coding/blink.lua passes
+                                        them to setup), and its Rust matcher
+                                        built in the background so the build
+                                        never freezes Neovim.
 `utils.clangd` |config-api-clangd|      Gives clangd the right
                                         compile_commands.json and toolchain
                                         for a project, with no symlink or
@@ -44,7 +48,11 @@ Module                                  What it is
                                         loads, chosen once at startup from the
                                         projects in the folder Neovim opens
                                         in.
-`utils.files` |config-api-files|
+`utils.files` |config-api-files|        Line counts and line ranges of files
+                                        on disk, read in chunks and never
+                                        whole, for the picker's preview of
+                                        files too big to load
+                                        (lua/plugins/ui/snacks.lua).
 `utils.focus` |config-api-focus|        Focus mode: fades the parts of a
                                         function that neither feed nor are fed
                                         by the value under the cursor, so the
@@ -53,10 +61,16 @@ Module                                  What it is
                                         the selected lines as another
                                         filetype, for example XML or JSON
                                         inside a log file.
-`utils.git` |config-api-git|
+`utils.git` |config-api-git|            Git keys: hunk motions that leave diff
+                                        mode's ]c and [c alone, and the
+                                        gitsigns keys set per buffer.
 `utils` |config-api-utils|              `Utils.<name>` loads
                                         lua/utils/<name>.lua on first use.
-`utils.lsp` |config-api-lsp|
+`utils.lsp` |config-api-lsp|            LSP helpers: what each server was
+                                        started with, the :LspInfo report
+                                        built from it, the tools mason
+                                        installs, and the client capabilities
+                                        every server gets.
 `utils.msvc` |config-api-msvc|          The MSVC toolchain environment from
                                         vcvarsall.bat, which Visual Studio and
                                         its Developer Command Prompt set up
@@ -76,17 +90,25 @@ Module                                  What it is
 `utils.solution_view`                   The solution view: Snacks' explorer in
 |config-api-solution_view|              a second mode, showing a Visual Studio
                                         solution as Solution Explorer does.
-`utils.statusline-icons`
-|config-api-statusline-icons|
+`utils.statusline-icons`                Icons for the statusline, each with
+|config-api-statusline-icons|           its own highlight group coloured from
+                                        the theme.
 `utils.statusline`                      The statusline (terminal only: VSNeo
 |config-api-statusline|                 would draw it inside Visual Studio).
-`utils.treesitter`
-|config-api-treesitter|
-`utils.ui` |config-api-ui|
+`utils.treesitter`                      Treesitter helpers: whether a parser
+|config-api-treesitter|                 or query exists, foldexpr and
+                                        indentexpr that fall back when one
+                                        doesn't, and grammar sources fetched
+                                        with git so parsers compile without
+                                        curl.
+`utils.ui` |config-api-ui|              Icons shared by the UI plugins (signs,
+                                        diagnostics, completion kinds, mason),
+                                        so every place shows the same ones.
 `utils.vcxproj` |config-api-vcxproj|    compile_commands.json for Visual
                                         Studio C++ projects (.vcxproj), so
                                         clangd works on them.
-`utils.wezterm` |config-api-wezterm|
+`utils.wezterm` |config-api-wezterm|    Talks to WezTerm, the terminal Neovim
+                                        runs in, with escape sequences.
 `utils.xml` |config-api-xml|            XML schemas for lemminx, found the way
                                         Visual Studio finds them: by matching
                                         a document's namespace (xmlns) against

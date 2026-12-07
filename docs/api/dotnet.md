@@ -18,7 +18,7 @@ True for an old-style (.NET Framework) project file: no Sdk on \<Project> or any
 
 - Returns `boolean`
 
-Defined at line 32.
+Defined at line 33.
 
 ### `projects`
 
@@ -32,7 +32,7 @@ The .csproj files of the projects in `dir`: those its .sln and .slnx files list,
 
 - Returns `string[]`
 
-Defined at line 48.
+Defined at line 49.
 
 ### `use_visual_studio`
 
@@ -46,7 +46,7 @@ easy-dotnet's server.use_visual_studio for a project folder: the NVIM_DOTNET_MSB
 
 - Returns `boolean`
 
-Defined at line 85.
+Defined at line 86.
 
 ## Internal functions
 
@@ -54,13 +54,15 @@ Defined at line 85.
 
 `read(path)`
 
+A file's text, or nil when it can't be opened. Binary mode, so the text is exactly as on disk (CRLF kept).
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `path` | `string` |  |
 
 - Returns `string?`
 
-Defined at line 17.
+Defined at line 18.
 
 ## Types
 

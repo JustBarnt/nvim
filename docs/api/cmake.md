@@ -18,7 +18,7 @@ The nearest folder at or above `dir` with a presets file.
 
 - Returns `string?`
 
-Defined at line 26.
+Defined at line 28.
 
 ### `presets`
 
@@ -34,7 +34,7 @@ All presets of one kind ("configurePresets", "buildPresets", ...), hidden ones i
 - Returns `table<string, table>`: by_name
 - Returns `string[]`: order names in file order
 
-Defined at line 35.
+Defined at line 37.
 
 ### `resolve`
 
@@ -50,7 +50,7 @@ A preset's field, from the preset itself or else the first parent in `inherits` 
 
 - Returns `any`
 
-Defined at line 81.
+Defined at line 83.
 
 ### `cache_var`
 
@@ -66,7 +66,7 @@ A cache variable's value. CMake allows both `"VAR": "value"` and `"VAR": { "type
 
 - Returns `string?`
 
-Defined at line 92.
+Defined at line 94.
 
 ### `msvc_arch`
 
@@ -81,7 +81,7 @@ The target architecture when a configure preset must run inside vcvarsall.bat's 
 
 - Returns `string?`
 
-Defined at line 108.
+Defined at line 110.
 
 ### `build_configure_preset`
 
@@ -96,7 +96,7 @@ The configure preset a build preset builds.
 
 - Returns `string?`
 
-Defined at line 134.
+Defined at line 136.
 
 ### `names`
 
@@ -111,7 +111,7 @@ Names of the presets of one kind that can be run: hidden ones left out.
 
 - Returns `string[]`
 
-Defined at line 142.
+Defined at line 144.
 
 ### `binary_dir`
 
@@ -127,7 +127,7 @@ A configure preset's build folder: the first binaryDir along its `inherits` chai
 
 - Returns `string?`
 
-Defined at line 179.
+Defined at line 181.
 
 ### `query_codemodel`
 
@@ -139,7 +139,7 @@ Asks for the codemodel reply. The query must exist before CMake configures, so t
 | --- | --- | --- |
 | `build_dir` | `string` |  |
 
-Defined at line 190.
+Defined at line 192.
 
 ### `executables`
 
@@ -153,7 +153,7 @@ The executable targets in the newest file API reply of `build_dir`. nil when the
 
 - Returns `utils.cmake.Executable[]?`
 
-Defined at line 212.
+Defined at line 214.
 
 ## Internal functions
 
@@ -161,13 +161,15 @@ Defined at line 212.
 
 `read_json(path)`
 
+A JSON file's content, or nil when it is missing or invalid: a broken presets file means no presets, not an error on every lookup.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `path` | `string` |  |
 
 - Returns `any?`
 
-Defined at line 12.
+Defined at line 14.
 
 ### `walk`
 
@@ -184,7 +186,7 @@ The first non-nil `get(preset)` along a preset's `inherits` chain, depth first, 
 
 - Returns `any`
 
-Defined at line 56.
+Defined at line 58.
 
 ### `expand`
 
@@ -200,7 +202,7 @@ Expands the CMake preset macros a binaryDir uses. ${presetName} is the preset be
 
 - Returns `string`
 
-Defined at line 155.
+Defined at line 157.
 
 ## Settings and values
 
@@ -210,7 +212,7 @@ Multi-config builds (Visual Studio, Ninja Multi-Config) report every configurati
 
 Default: `{ "Debug", "RelWithDebInfo" }`
 
-Defined at line 200.
+Defined at line 202.
 
 ## Types
 
@@ -227,4 +229,4 @@ Defined at line 6.
 | `config` | `string` | configuration name; "" in a single-config build without CMAKE_BUILD_TYPE |
 | `multi_config` | `boolean` | the build has several configurations, so building needs --config |
 
-Defined at line 207.
+Defined at line 209.

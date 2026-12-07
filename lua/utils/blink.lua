@@ -1,3 +1,6 @@
+-- blink.cmp's options (lua/plugins/coding/blink.lua passes them to setup), and its Rust matcher built in the
+-- background so the build never freezes Neovim.
+
 ---@module "blink.cmp"
 
 ---@class utils.blink

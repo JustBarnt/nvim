@@ -168,6 +168,8 @@ function M.cake_server_task(dir, app)
   }
 end
 
+--- The CakePHP tasks for `dir`'s app. With no app, a string instead: overseer shows it as the provider's message,
+--- saying why there are no Cake tasks.
 ---@param dir string
 ---@return overseer.TemplateDefinition[]|string
 function M.cake_tasks(dir)
@@ -297,6 +299,7 @@ M.templates = {
   },
 }
 
+--- Registers M.templates with overseer. Run from overseer's config, after overseer.setup.
 function M.setup()
   local overseer = require("overseer")
   for _, template in ipairs(M.templates) do

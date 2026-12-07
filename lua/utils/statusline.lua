@@ -79,6 +79,8 @@ end
 -- │ Highlights                                              │
 -- ╰─────────────────────────────────────────────────────────╯
 
+--- A highlight group's resolved colours, links followed. The statusline's colours are taken from the theme's own
+--- groups (LineNr, Diagnostic*, diff*), so it matches whatever colour scheme is loaded instead of hard-coding one.
 ---@param group string
 ---@return vim.api.keyset.get_hl_info
 local function get_hl(group)
@@ -95,6 +97,9 @@ local mode_colors = {
   Replace = { group = "Constant", attr = "fg" },
 }
 
+--- Defines the StatusLine* groups from the current theme. The mode block inverts StatusLine (its background as the
+--- text colour) over the mode family's colour, so it reads as a solid tab. Run at setup and again on ColorScheme,
+--- since every colour comes from the scheme loaded at the time.
 local function set_highlights()
   local sl = get_hl("StatusLine")
   local groups = {
@@ -138,6 +143,8 @@ local modes = {
   ["!"] = { "SHELL", "Normal" }, ["t"] = { "TERMINAL", "Command" },
 }
 
+--- The current mode's label and family (Normal, Insert, Visual...), from the `modes` table. Modes Neovim adds later
+--- show as UNKNOWN in the neutral colour rather than breaking the line.
 ---@return string name, string family
 local function current_mode()
   local m = modes[vim.api.nvim_get_mode().mode]
@@ -147,6 +154,7 @@ local function current_mode()
   return m[1], m[2]
 end
 
+--- A segment for an icon from utils.statusline-icons, in the icon's own highlight group.
 ---@param icon CustomIcon
 ---@return StatuslineSegment
 local function icon(icon)
@@ -163,11 +171,14 @@ local progress = {}
 ---@type table<string, fun(): StatuslineSegment[]?>
 local components = {}
 
+--- The mode block on the left, coloured by its family (StatusLineMode<family>).
 function components.mode()
   local name, family = current_mode()
   return { { text = " " .. name .. " ", hl = "StatusLineMode" .. family } }
 end
 
+--- The git branch and the buffer's added, changed and removed counts, from gitsigns' buffer variables: no git
+--- call of its own, and nothing outside a repository. A count of 0 is left out.
 function components.branch()
   local head = vim.b.gitsigns_head
   if not head or head == "" then
@@ -184,6 +195,7 @@ function components.branch()
   return segments
 end
 
+--- The file's path relative to the cwd (~ for home), [+] when modified and [RO] when it can't be changed.
 function components.file()
   local name = vim.fn.expand("%:~:.")
   local segments = { { text = name ~= "" and name or "[No Name]" } }
@@ -196,6 +208,8 @@ function components.file()
   return segments
 end
 
+--- The register while a macro records, in the error colour: easy to forget otherwise. RecordingEnter and
+--- RecordingLeave redraw the line (see setup), so it shows and goes the moment recording starts and stops.
 function components.macro()
   local reg = vim.fn.reg_recording()
   if reg == "" then
@@ -204,6 +218,8 @@ function components.macro()
   return { { text = "@" .. reg, hl = "StatusLineError" } }
 end
 
+--- The debug session's status while one runs. Only when nvim-dap is already loaded: requiring it here would load
+--- the debugger on the first redraw of every session.
 function components.dap()
   if not package.loaded["dap"] then
     return nil
@@ -215,6 +231,8 @@ function components.dap()
   return { icon(icons.misc.bug), { text = status } }
 end
 
+--- A language server's current progress title (indexing, loading the workspace), from the LspProgress autocmd in
+--- setup. Hidden in insert mode.
 function components.lsp_progress()
   if not (progress.client and progress.title) or vim.startswith(vim.api.nvim_get_mode().mode, "i") then
     return nil
@@ -226,6 +244,8 @@ function components.lsp_progress()
   }
 end
 
+--- The buffer's error and warning counts. Hints and information are left out, to keep the line to what needs
+--- attention.
 function components.diagnostics()
   local counts = vim.diagnostic.count(0)
   local segments = {}
@@ -242,6 +262,7 @@ function components.diagnostics()
   return #segments > 0 and segments or nil
 end
 
+--- In visual mode, the lines and characters selected; nothing otherwise.
 function components.selection()
   local mode = vim.fn.mode()
   if not mode:match("^[vV\22]") then
@@ -252,6 +273,8 @@ function components.selection()
   return { { text = ("%d lines %d chars"):format(lines, chars), hl = "StatusLineBold" } }
 end
 
+--- The word count, in Markdown only, cached per buffer by changedtick: wordcount() walks the whole buffer, and the
+--- statusline redraws on every cursor move.
 function components.wordcount()
   if vim.bo.filetype ~= "markdown" then
     return nil
@@ -286,12 +309,14 @@ function components.format()
   return { { text = table.concat(parts, " "), hl = "StatusLineWarn" } }
 end
 
+--- Spaces or tabs and their width, so a file indented differently from the usual shows it at a glance.
 function components.indent()
   local kind = vim.bo.expandtab and "spaces" or "tabs"
   local size = vim.bo.expandtab and vim.fn.shiftwidth() or vim.bo.tabstop
   return { { text = kind .. ":" .. size, hl = "StatusLineDim" } }
 end
 
+--- The language servers attached to the buffer, by name.
 function components.lsp_clients()
   local names = vim.tbl_map(function(c)
     return c.name
@@ -308,12 +333,15 @@ function components.npp()
   return text and { { text = text, hl = "StatusLineDim" } } or nil
 end
 
+--- Where the cursor is: TOP, BOT or a percentage, then line:column. The column is the screen column (virtcol),
+--- so a tab or a wide character counts as wide as it looks.
 function components.position()
   local cur, total = vim.fn.line("."), vim.fn.line("$")
   local pct = cur == 1 and "TOP" or cur == total and "BOT" or ("%2d%%"):format(math.floor(cur / total * 100))
   return { { text = ("%s %d:%d"):format(pct, cur, vim.fn.virtcol(".")), hl = "StatusLineBold" } }
 end
 
+--- The time, in the mode's colour so the right end matches the mode block on the left.
 function components.clock()
   local _, family = current_mode()
   return { { text = " " .. os.date("%H:%M") .. " ", hl = "StatusLineMode" .. family } }
@@ -325,6 +353,8 @@ M.components = components
 -- │ Render                                                  │
 -- ╰─────────────────────────────────────────────────────────╯
 
+--- Segments as a statusline string: each in its highlight group (%#Group#), with % doubled so text such as `100%`
+--- isn't read as a statusline item, and the default group restored at the end.
 ---@param segments StatuslineSegment[]
 ---@return string
 local function serialize(segments)
@@ -342,6 +372,9 @@ local function width(str)
   return vim.api.nvim_eval_statusline(str, {}).width
 end
 
+--- The whole line, as 'statusline' evaluates it: every component built and measured, M.fit choosing what fits the
+--- window's width by score, then the sections joined with %= between them. A component that errors shows nothing
+--- (pcall), so one broken component never takes the statusline down.
 function M.render()
   local items, strings, sections = {}, {}, {}
   for _, section in ipairs { "left", "center", "right" } do
@@ -369,6 +402,8 @@ function M.render()
   return join("left") .. "%=" .. join("center") .. "%=" .. join("right")
 end
 
+--- Highlights, and the redraws Neovim doesn't do on its own: after git signs update, when a macro starts or stops,
+--- and on LSP progress. Terminal only; lua/user/options.lua points 'statusline' at M.render.
 function M.setup()
   set_highlights()
   local group = vim.api.nvim_create_augroup("barnt/statusline", { clear = true })

@@ -20,7 +20,7 @@ Source: `lua/utils/focus.lua`. Generated from its comments by `scripts/docs/api.
 
 - Returns `string`
 
-Defined at line 29.
+Defined at line 30.
 
 ### `set_highlight`
 
@@ -28,17 +28,19 @@ Defined at line 29.
 
 DataFlowDim from the colorscheme's Normal. Without colours in Normal (a terminal's defaults), Comment's look.
 
-Defined at line 39.
+Defined at line 40.
 
 ### `clear`
 
 `focus.clear(buf)`
 
+Removes the buffer's fading. Does nothing for a buffer that no longer exists, as a scheduled call can outlive it.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 49.
+Defined at line 51.
 
 ### `render`
 
@@ -51,7 +53,7 @@ Replaces the buffer's fading with `result` in one step, so nothing flickers in b
 | `buf` | `integer` |  |
 | `result` | `utils.dataflow.Result?` |  |
 
-Defined at line 58.
+Defined at line 60.
 
 ### `update`
 
@@ -63,7 +65,7 @@ Recomputes the fading for the cursor in the current window, if `buf` is still th
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 85.
+Defined at line 87.
 
 ### `schedule`
 
@@ -75,7 +77,7 @@ Runs update once the cursor has rested for M.delay. Each call restarts the wait.
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 108.
+Defined at line 110.
 
 ### `toggle`
 
@@ -83,19 +85,23 @@ Defined at line 108.
 
 Turns focus mode off or on in every buffer.
 
-Defined at line 128.
+Defined at line 130.
 
 ### `setup`
 
 `focus.setup()`
 
-Defined at line 144.
+The faded colour, and the autocmds: recompute when the cursor rests or the text changes, clear in insert mode and when leaving the buffer, and drop a wiped buffer's timer. Called from init.lua in the terminal only.
+
+Defined at line 148.
 
 ## Internal functions
 
 ### `rgb`
 
 `rgb(hex)`
+
+A colour from nvim_get_hl (0xRRGGBB) split into its channels, to blend each one separately.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -105,7 +111,7 @@ Defined at line 144.
 - Returns `integer`: g
 - Returns `integer`: b
 
-Defined at line 20.
+Defined at line 21.
 
 ## Settings and values
 
@@ -135,7 +141,7 @@ Defined at line 12.
 
 Default: `ns`
 
-Defined at line 181.
+Defined at line 185.
 
 ## Types
 

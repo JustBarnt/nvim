@@ -85,13 +85,15 @@ Defined at line 146.
 
 `overseer.cake_tasks(dir)`
 
+The CakePHP tasks for `dir`'s app. With no app, a string instead: overseer shows it as the provider's message, saying why there are no Cake tasks.
+
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `dir` | `string` |  |
 
 - Returns `overseer.TemplateDefinition[]|string`
 
-Defined at line 173.
+Defined at line 175.
 
 ### `msbuild_tasks`
 
@@ -105,7 +107,7 @@ MSBuild for the Visual Studio solution (or .vcxproj) around `dir`: build, rebuil
 
 - Returns `overseer.TemplateDefinition[]|string`
 
-Defined at line 193.
+Defined at line 195.
 
 ### `checkout_tasks`
 
@@ -119,13 +121,15 @@ One entry per local branch, as for CMake presets: the picker lists them all. Bra
 
 - Returns `overseer.TemplateDefinition[]|string`
 
-Defined at line 245.
+Defined at line 247.
 
 ### `setup`
 
 `overseer.setup()`
 
-Defined at line 300.
+Registers M.templates with overseer. Run from overseer's config, after overseer.setup.
+
+Defined at line 303.
 
 ## Internal functions
 
@@ -157,7 +161,7 @@ Defined at line 123.
 
 ### `templates`
 
-Defined at line 273.
+Defined at line 275.
 
 ## Types
 

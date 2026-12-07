@@ -59,6 +59,8 @@ function M.format_range(ft, line1, line2)
   vim.api.nvim_buf_set_lines(0, line1 - 1, line2, false, formatted)
 end
 
+--- :FormatAs {filetype}, over a range: formats the lines as another language (JSON inside a log, SQL in a string).
+--- Without an argument it asks which, from the filetypes conform has formatters for.
 function M.setup()
   vim.api.nvim_create_user_command("FormatAs", function(opts)
     local line1, line2 = opts.line1, opts.line2

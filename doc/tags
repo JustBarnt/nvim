@@ -317,6 +317,7 @@ config-api-files-public-functions	config-api-files.txt	/*config-api-files-public
 config-api-files-read_lines	config-api-files.txt	/*config-api-files-read_lines*
 config-api-files-scan	config-api-files.txt	/*config-api-files-scan*
 config-api-files-types	config-api-files.txt	/*config-api-files-types*
+config-api-files-utilsfiles	config-api-files.txt	/*config-api-files-utilsfiles*
 config-api-files-utilsfilesscan	config-api-files.txt	/*config-api-files-utilsfilesscan*
 config-api-focus	config-api-focus.txt	/*config-api-focus*
 config-api-focus-alpha	config-api-focus.txt	/*config-api-focus-alpha*
@@ -349,6 +350,8 @@ config-api-git	config-api-git.txt	/*config-api-git*
 config-api-git-gitsigns_on_attach	config-api-git.txt	/*config-api-git-gitsigns_on_attach*
 config-api-git-hunk_motion	config-api-git.txt	/*config-api-git-hunk_motion*
 config-api-git-public-functions	config-api-git.txt	/*config-api-git-public-functions*
+config-api-git-types	config-api-git.txt	/*config-api-git-types*
+config-api-git-utilsgit	config-api-git.txt	/*config-api-git-utilsgit*
 config-api-lsp	config-api-lsp.txt	/*config-api-lsp*
 config-api-lsp-capabilities	config-api-lsp.txt	/*config-api-lsp-capabilities*
 config-api-lsp-enable_features	config-api-lsp.txt	/*config-api-lsp-enable_features*
@@ -365,6 +368,7 @@ config-api-lsp-started	config-api-lsp.txt	/*config-api-lsp-started*
 config-api-lsp-started_by	config-api-lsp.txt	/*config-api-lsp-started_by*
 config-api-lsp-started_key	config-api-lsp.txt	/*config-api-lsp-started_key*
 config-api-lsp-types	config-api-lsp.txt	/*config-api-lsp-types*
+config-api-lsp-utilslsp	config-api-lsp.txt	/*config-api-lsp-utilslsp*
 config-api-lsp-utilslspstarted	config-api-lsp.txt	/*config-api-lsp-utilslspstarted*
 config-api-lsp-wants_install	config-api-lsp.txt	/*config-api-lsp-wants_install*
 config-api-msvc	config-api-msvc.txt	/*config-api-msvc*
@@ -585,12 +589,16 @@ config-api-treesitter-internal-functions	config-api-treesitter.txt	/*config-api-
 config-api-treesitter-public-functions	config-api-treesitter.txt	/*config-api-treesitter-public-functions*
 config-api-treesitter-register_fetch_hook	config-api-treesitter.txt	/*config-api-treesitter-register_fetch_hook*
 config-api-treesitter-reset	config-api-treesitter.txt	/*config-api-treesitter-reset*
+config-api-treesitter-types	config-api-treesitter.txt	/*config-api-treesitter-types*
 config-api-treesitter-use_fetched_grammars	config-api-treesitter.txt	/*config-api-treesitter-use_fetched_grammars*
+config-api-treesitter-utilstreesitter	config-api-treesitter.txt	/*config-api-treesitter-utilstreesitter*
 config-api-treesitter-xml_indent	config-api-treesitter.txt	/*config-api-treesitter-xml_indent*
 config-api-ui	config-api-ui.txt	/*config-api-ui*
 config-api-ui-icons	config-api-ui.txt	/*config-api-ui-icons*
 config-api-ui-kind_filter	config-api-ui.txt	/*config-api-ui-kind_filter*
 config-api-ui-settings-and-values	config-api-ui.txt	/*config-api-ui-settings-and-values*
+config-api-ui-types	config-api-ui.txt	/*config-api-ui-types*
+config-api-ui-utilsui	config-api-ui.txt	/*config-api-ui-utilsui*
 config-api-utils	config-api-utils.txt	/*config-api-utils*
 config-api-utils-is_win	config-api-utils.txt	/*config-api-utils-is_win*
 config-api-utils-public-functions	config-api-utils.txt	/*config-api-utils-public-functions*
@@ -628,6 +636,8 @@ config-api-vcxproj-utilsvcxprojresult	config-api-vcxproj.txt	/*config-api-vcxpro
 config-api-wezterm	config-api-wezterm.txt	/*config-api-wezterm*
 config-api-wezterm-public-functions	config-api-wezterm.txt	/*config-api-wezterm-public-functions*
 config-api-wezterm-set_user_var	config-api-wezterm.txt	/*config-api-wezterm-set_user_var*
+config-api-wezterm-types	config-api-wezterm.txt	/*config-api-wezterm-types*
+config-api-wezterm-utilswezterm	config-api-wezterm.txt	/*config-api-wezterm-utilswezterm*
 config-api-xml	config-api-xml.txt	/*config-api-xml*
 config-api-xml-add	config-api-xml.txt	/*config-api-xml-add*
 config-api-xml-ask	config-api-xml.txt	/*config-api-xml-ask*

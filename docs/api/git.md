@@ -1,5 +1,7 @@
 # `utils.git`
 
+Git keys: hunk motions that leave diff mode's ]c and [c alone, and the gitsigns keys set per buffer.
+
 Source: `lua/utils/git.lua`. Generated from its comments by `scripts/docs/api.lua`.
 
 ## Public functions
@@ -16,7 +18,7 @@ A hunk motion: gitsigns' next or previous hunk, except in diff mode, where Vim's
 
 - Returns `fun()`
 
-Defined at line 9.
+Defined at line 11.
 
 ### `gitsigns_on_attach`
 
@@ -28,4 +30,10 @@ Gitsigns keys for one buffer, set when gitsigns attaches.
 | --- | --- | --- |
 | `buffer` | `integer` |  |
 
-Defined at line 21.
+Defined at line 23.
+
+## Types
+
+### `utils.git`
+
+Defined at line 4.

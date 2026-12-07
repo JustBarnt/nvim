@@ -257,6 +257,8 @@ function M.php_configurations()
   }
 end
 
+--- Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, and the session
+--- listener for the step keys. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua).
 function M.setup()
   local dap = require("dap")
   dap.adapters.codelldb = M.codelldb_adapter()

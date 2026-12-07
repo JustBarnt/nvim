@@ -1,3 +1,6 @@
+-- LSP helpers: what each server was started with, the :LspInfo report built from it, the tools mason installs, and
+-- the client capabilities every server gets.
+
 ---@class utils.lsp
 local M = {}
 
@@ -10,6 +13,8 @@ local M = {}
 ---@type table<string, utils.lsp.Started>
 M.started = {}
 
+--- Key for M.started: the same server runs once per root, so the name alone would mix up their commands. \0
+--- can't occur in a name or a path, so no name and root pair collides with another.
 ---@param name string
 ---@param root? string
 local function started_key(name, root)

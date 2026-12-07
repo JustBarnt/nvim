@@ -50,7 +50,9 @@ Defined at line 52.
 
 `format.setup()`
 
-Defined at line 62.
+:FormatAs {filetype}, over a range: formats the lines as another language (JSON inside a log, SQL in a string). Without an argument it asks which, from the filetypes conform has formatters for.
+
+Defined at line 64.
 
 ## Types
 

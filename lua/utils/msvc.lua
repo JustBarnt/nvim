@@ -12,6 +12,7 @@ local M = {}
 ---@type string|false|nil
 local latest_path
 
+--- vcvarsall.bat's path in an install, with backslashes, for the cmd.exe command line it goes into.
 ---@param install string
 ---@return string
 local function install_vcvarsall(install)
@@ -135,6 +136,8 @@ function M.env(arg, opts)
   return env
 end
 
+--- A word quoted for cmd.exe when it holds a space, quote or a character cmd.exe treats specially (& | < > ^).
+--- Inside quotes cmd.exe reads those literally, and a quote is written as two.
 ---@param word string
 ---@return string
 local function quote(word)

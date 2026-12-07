@@ -7,6 +7,8 @@ local M = {}
 
 local preset_files = { "CMakeUserPresets.json", "CMakePresets.json" }
 
+--- A JSON file's content, or nil when it is missing or invalid: a broken presets file means no presets, not an
+--- error on every lookup.
 ---@param path string
 ---@return any?
 local function read_json(path)

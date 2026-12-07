@@ -15,6 +15,7 @@ local ns = vim.api.nvim_create_namespace("barnt/focus")
 ---@type table<integer, uv.uv_timer_t>
 local timers = {}
 
+--- A colour from nvim_get_hl (0xRRGGBB) split into its channels, to blend each one separately.
 ---@param hex integer
 ---@return integer r, integer g, integer b
 local function rgb(hex)
@@ -45,6 +46,7 @@ function M.set_highlight()
   end
 end
 
+--- Removes the buffer's fading. Does nothing for a buffer that no longer exists, as a scheduled call can outlive it.
 ---@param buf integer
 function M.clear(buf)
   if vim.api.nvim_buf_is_valid(buf) then
@@ -141,6 +143,8 @@ function M.toggle()
   vim.notify("Focus mode " .. (M.enabled and "on" or "off"), vim.log.levels.INFO)
 end
 
+--- The faded colour, and the autocmds: recompute when the cursor rests or the text changes, clear in insert mode
+--- and when leaving the buffer, and drop a wiped buffer's timer. Called from init.lua in the terminal only.
 function M.setup()
   M.set_highlight()
   local group = vim.api.nvim_create_augroup("barnt/focus", { clear = true })

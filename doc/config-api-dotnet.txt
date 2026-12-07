@@ -34,7 +34,7 @@ Parameter  Type      Description
 
 - Returns `boolean`
 
-Defined at line 32.
+Defined at line 33.
 
 ------------------------------------------------------------------------------
 `projects`                                        *config-api-dotnet-projects*
@@ -51,7 +51,7 @@ Parameter  Type      Description
 
 - Returns `string[]`
 
-Defined at line 48.
+Defined at line 49.
 
 ------------------------------------------------------------------------------
 `use_visual_studio`                      *config-api-dotnet-use_visual_studio*
@@ -70,7 +70,7 @@ Parameter  Type      Description
 
 - Returns `boolean`
 
-Defined at line 85.
+Defined at line 86.
 
 ==============================================================================
 Internal functions                      *config-api-dotnet-internal-functions*
@@ -80,13 +80,16 @@ Internal functions                      *config-api-dotnet-internal-functions*
 
 `read(path)`
 
+A file's text, or nil when it can't be opened. Binary mode, so the text is
+exactly as on disk (CRLF kept).
+
 Parameter  Type      Description
 ---------  --------  -----------
 `path`     `string`
 
 - Returns `string?`
 
-Defined at line 17.
+Defined at line 18.
 
 ==============================================================================
 Types                                                *config-api-dotnet-types*

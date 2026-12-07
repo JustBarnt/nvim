@@ -1,3 +1,5 @@
+-- Git keys: hunk motions that leave diff mode's ]c and [c alone, and the gitsigns keys set per buffer.
+
 ---@class utils.git
 local M = {}
 

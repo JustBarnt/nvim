@@ -1,3 +1,6 @@
+-- Line counts and line ranges of files on disk, read in chunks and never whole, for the picker's preview of files
+-- too big to load (lua/plugins/ui/snacks.lua).
+
 ---@class utils.files
 local M = {}
 

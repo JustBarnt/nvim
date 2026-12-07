@@ -142,7 +142,9 @@ Defined at line 235.
 
 `dap.setup()`
 
-Defined at line 260.
+Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, and the session listener for the step keys. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua).
+
+Defined at line 262.
 
 ## Internal functions
 

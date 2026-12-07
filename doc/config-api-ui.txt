@@ -2,6 +2,9 @@
 
 `utils.ui`                                                     *config-api-ui*
 
+Icons shared by the UI plugins (signs, diagnostics, completion kinds, mason),
+so every place shows the same ones.
+
 Source: `lua/utils/ui.lua`. Generated from its comments by
 `scripts/docs/api.lua`.
 
@@ -11,11 +14,19 @@ Settings and values                        *config-api-ui-settings-and-values*
 ------------------------------------------------------------------------------
 `icons`                                                  *config-api-ui-icons*
 
-Defined at line 4.
+Defined at line 6.
 
 ------------------------------------------------------------------------------
 `kind_filter`                                      *config-api-ui-kind_filter*
 
-Defined at line 95.
+Defined at line 97.
+
+==============================================================================
+Types                                                    *config-api-ui-types*
+
+------------------------------------------------------------------------------
+`utils.ui`                                             *config-api-ui-utilsui*
+
+Defined at line 4.
 
 vim:tw=78:ts=8:noet:ft=help:norl:

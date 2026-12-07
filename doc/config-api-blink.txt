@@ -2,6 +2,9 @@
 
 `utils.blink`                                               *config-api-blink*
 
+blink.cmp's options (lua/plugins/coding/blink.lua passes them to setup), and
+its Rust matcher built in the background so the build never freezes Neovim.
+
 Source: `lua/utils/blink.lua`. Generated from its comments by
 `scripts/docs/api.lua`.
 
@@ -20,7 +23,7 @@ blink's own setup picks the Rust matcher on the next start anyway.
 
 - Returns `boolean`: switched
 
-Defined at line 137.
+Defined at line 140.
 
 ------------------------------------------------------------------------------
 `build`                                               *config-api-blink-build*
@@ -34,7 +37,7 @@ session already on the Rust matcher (an update) can't load a second library
 for the same module, so it is told a restart is needed instead. blink reports
 the build's own progress and errors.
 
-Defined at line 168.
+Defined at line 171.
 
 ==============================================================================
 Settings and values                     *config-api-blink-settings-and-values*
@@ -42,34 +45,34 @@ Settings and values                     *config-api-blink-settings-and-values*
 ------------------------------------------------------------------------------
 `appearance`                                     *config-api-blink-appearance*
 
-Defined at line 7.
+Defined at line 10.
 
 ------------------------------------------------------------------------------
 `keymap`                                             *config-api-blink-keymap*
 
 Default: `{ preset = "default" }`
 
-Defined at line 12.
+Defined at line 15.
 
 ------------------------------------------------------------------------------
 `cmdline`                                           *config-api-blink-cmdline*
 
-Defined at line 15.
+Defined at line 18.
 
 ------------------------------------------------------------------------------
 `completion`                                     *config-api-blink-completion*
 
-Defined at line 38.
+Defined at line 41.
 
 ------------------------------------------------------------------------------
 `signature`                                       *config-api-blink-signature*
 
-Defined at line 79.
+Defined at line 82.
 
 ------------------------------------------------------------------------------
 `sources`                                           *config-api-blink-sources*
 
-Defined at line 88.
+Defined at line 91.
 
 ==============================================================================
 Types                                                 *config-api-blink-types*
@@ -77,6 +80,6 @@ Types                                                 *config-api-blink-types*
 ------------------------------------------------------------------------------
 `utils.blink`                                    *config-api-blink-utilsblink*
 
-Defined at line 4.
+Defined at line 7.
 
 vim:tw=78:ts=8:noet:ft=help:norl:

@@ -104,7 +104,9 @@ Defined at line 232.
 
 `npp.setup()`
 
-Defined at line 245.
+Indexes each .log file on read (and again on write) and maps its keys, forgets a wiped buffer's index, and defines :NppLine. Only .log files: they are what support reads in Notepad++.
+
+Defined at line 247.
 
 ## Internal functions
 

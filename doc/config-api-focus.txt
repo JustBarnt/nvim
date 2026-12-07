@@ -29,7 +29,7 @@ Parameter  Type       Description
 
 - Returns `string`
 
-Defined at line 29.
+Defined at line 30.
 
 ------------------------------------------------------------------------------
 `set_highlight`                               *config-api-focus-set_highlight*
@@ -39,18 +39,21 @@ Defined at line 29.
 DataFlowDim from the colorscheme's Normal. Without colours in Normal (a
 terminal's defaults), Comment's look.
 
-Defined at line 39.
+Defined at line 40.
 
 ------------------------------------------------------------------------------
 `clear`                                               *config-api-focus-clear*
 
 `focus.clear(buf)`
 
+Removes the buffer's fading. Does nothing for a buffer that no longer exists,
+as a scheduled call can outlive it.
+
 Parameter  Type       Description
 ---------  ---------  -----------
 `buf`      `integer`
 
-Defined at line 49.
+Defined at line 51.
 
 ------------------------------------------------------------------------------
 `render`                                             *config-api-focus-render*
@@ -65,7 +68,7 @@ Parameter  Type                      Description
 `buf`      `integer`
 `result`   `utils.dataflow.Result?`
 
-Defined at line 58.
+Defined at line 60.
 
 ------------------------------------------------------------------------------
 `update`                                             *config-api-focus-update*
@@ -80,7 +83,7 @@ Parameter  Type       Description
 ---------  ---------  -----------
 `buf`      `integer`
 
-Defined at line 85.
+Defined at line 87.
 
 ------------------------------------------------------------------------------
 `schedule`                                         *config-api-focus-schedule*
@@ -94,7 +97,7 @@ Parameter  Type       Description
 ---------  ---------  -----------
 `buf`      `integer`
 
-Defined at line 108.
+Defined at line 110.
 
 ------------------------------------------------------------------------------
 `toggle`                                             *config-api-focus-toggle*
@@ -103,14 +106,18 @@ Defined at line 108.
 
 Turns focus mode off or on in every buffer.
 
-Defined at line 128.
+Defined at line 130.
 
 ------------------------------------------------------------------------------
 `setup`                                               *config-api-focus-setup*
 
 `focus.setup()`
 
-Defined at line 144.
+The faded colour, and the autocmds: recompute when the cursor rests or the
+text changes, clear in insert mode and when leaving the buffer, and drop a
+wiped buffer's timer. Called from init.lua in the terminal only.
+
+Defined at line 148.
 
 ==============================================================================
 Internal functions                       *config-api-focus-internal-functions*
@@ -120,6 +127,9 @@ Internal functions                       *config-api-focus-internal-functions*
 
 `rgb(hex)`
 
+A colour from nvim_get_hl (0xRRGGBB) split into its channels, to blend each
+one separately.
+
 Parameter  Type       Description
 ---------  ---------  -----------
 `hex`      `integer`
@@ -128,7 +138,7 @@ Parameter  Type       Description
 - Returns `integer`: g
 - Returns `integer`: b
 
-Defined at line 20.
+Defined at line 21.
 
 ==============================================================================
 Settings and values                     *config-api-focus-settings-and-values*
@@ -165,7 +175,7 @@ Defined at line 12.
 
 Default: `ns`
 
-Defined at line 181.
+Defined at line 185.
 
 ==============================================================================
 Types                                                 *config-api-focus-types*

@@ -1,5 +1,7 @@
 # `utils.treesitter`
 
+Treesitter helpers: whether a parser or query exists, foldexpr and indentexpr that fall back when one doesn't, and grammar sources fetched with git so parsers compile without curl.
+
 Source: `lua/utils/treesitter.lua`. Generated from its comments by `scripts/docs/api.lua`.
 
 ## Public functions
@@ -10,7 +12,7 @@ Source: `lua/utils/treesitter.lua`. Generated from its comments by `scripts/docs
 
 Forgets cached query lookups, so a parser installed since then is seen.
 
-Defined at line 8.
+Defined at line 11.
 
 ### `have`
 
@@ -25,7 +27,7 @@ Whether a parser (and optionally a query) exists for a buffer or filetype. Count
 
 - Returns `boolean`
 
-Defined at line 28.
+Defined at line 33.
 
 ### `grammar_dir`
 
@@ -39,7 +41,7 @@ Folder for a grammar repo's source. Keyed by repo, because some repos hold sever
 
 - Returns `string`
 
-Defined at line 48.
+Defined at line 53.
 
 ### `use_fetched_grammars`
 
@@ -47,7 +49,7 @@ Defined at line 48.
 
 Points each parser's install_info at its fetched source, when that source is at the revision nvim-treesitter pins. Others keep the normal download. Run from `User TSUpdate`: nvim-treesitter reloads its parser table and fires that event before every install.
 
-Defined at line 65.
+Defined at line 70.
 
 ### `register_fetch_hook`
 
@@ -55,7 +57,7 @@ Defined at line 65.
 
 Creates the `User TSUpdate` hook that makes every install compile from the fetched sources. Called from the plugin's init and again from its build: when lazy.nvim installs a missing plugin at startup, it runs build before any plugin's init. The augroup is cleared each time, so calling it twice leaves one hook.
 
-Defined at line 80.
+Defined at line 85.
 
 ### `fetch`
 
@@ -68,19 +70,23 @@ Fetches each language's grammar at the revision nvim-treesitter pins: one commit
 | `langs` | `string[]` |  |
 | `on_done` | `fun(failed: string[])` |  |
 
-Defined at line 95.
+Defined at line 100.
 
 ### `foldexpr`
 
 `treesitter.foldexpr()`
 
-Defined at line 143.
+'foldexpr' for buffers with a parser: Treesitter folds when the language has a folds query, else no folds ("0") rather than an error.
+
+Defined at line 150.
 
 ### `indentexpr`
 
 `treesitter.indentexpr()`
 
-Defined at line 147.
+'indentexpr' for buffers with a parser: nvim-treesitter's indent when the language has an indents query, else -1, which keeps the current line's indent.
+
+Defined at line 156.
 
 ### `xml_indent`
 
@@ -95,13 +101,15 @@ For XML filetypes, indents with Neovim's own XmlIndentGet instead of Treesitter;
 
 - Returns `boolean`
 
-Defined at line 162.
+Defined at line 171.
 
 ## Internal functions
 
 ### `have_query`
 
 `have_query(lang, query)`
+
+Whether `lang` has the named query, cached: foldexpr and indentexpr ask on every line, and query.get parses the query files.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -110,7 +118,7 @@ Defined at line 162.
 
 - Returns `boolean`
 
-Defined at line 15.
+Defined at line 20.
 
 ### `fetched_revision`
 
@@ -124,4 +132,10 @@ Commit checked out in a fetched grammar folder. Reads the file, not `git rev-par
 
 - Returns `string?`
 
-Defined at line 57.
+Defined at line 62.
+
+## Types
+
+### `utils.treesitter`
+
+Defined at line 5.

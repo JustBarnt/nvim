@@ -9,6 +9,7 @@ local M = {}
 -- Where the Qt installer puts Qt when QTDIR isn't set: <root>\<version>\<kit>, e.g. C:\Qt\6.12.0\msvc2022_64.
 M.qt_root = "C:/Qt"
 
+--- True for an existing folder. Takes nil, so an unset variable (vim.env.QTDIR) can be passed straight in.
 ---@param path string?
 ---@return boolean
 local function is_dir(path)
@@ -27,6 +28,7 @@ local function parts(version)
   return out
 end
 
+--- Compares part by part, a missing part counting as 0, so 6.12 is newer than 6.9 and 6.12 equals 6.12.0.
 ---@param a string
 ---@param b string
 ---@return boolean a is newer than b
@@ -78,6 +80,7 @@ end
 -- Messages already shown this session, by kind: each problem is said once, not on every qmlls start.
 local warned = {}
 
+--- Shows `msg` once per session for `key`, not on every qmlls start.
 ---@param key string
 ---@param msg string
 local function warn(key, msg)
