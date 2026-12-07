@@ -1,7 +1,7 @@
 # Notepad++ line numbers
 
 Notepad++ ends a line at every lone CR as well as at CRLF and LF, so in a log with lone CRs its line numbers run ahead
-of Neovim's; this maps between the two without changing the buffer. Use it to go to the line a support technician
+of Neovim's; this maps between the two without changing the buffer. Use it to go to a line someone
 named from Notepad++, or to tell them which line you are on.
 
 The terminal only, and only for `.log` files (`:NppLine` also works in any other file).

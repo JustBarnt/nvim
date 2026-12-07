@@ -675,7 +675,6 @@ config-api-xml-validation_filters	config-api-xml.txt	/*config-api-xml-validation
 config-api-xml-vs_schema_dir	config-api-xml.txt	/*config-api-xml-vs_schema_dir*
 config-api-xml-write_state	config-api-xml.txt	/*config-api-xml-write_state*
 config-architecture	config-architecture.txt	/*config-architecture*
-config-architecture-builds-without-curl	config-architecture.txt	/*config-architecture-builds-without-curl*
 config-architecture-clangds-database-and-toolchain	config-architecture.txt	/*config-architecture-clangds-database-and-toolchain*
 config-architecture-focus-mode-and-the-data-flow-analysis	config-architecture.txt	/*config-architecture-focus-mode-and-the-data-flow-analysis*
 config-architecture-function-commands-and-lspinfo	config-architecture.txt	/*config-architecture-function-commands-and-lspinfo*
@@ -685,6 +684,7 @@ config-architecture-marks-and-redraws	config-architecture.txt	/*config-architect
 config-architecture-msvc-environments	config-architecture.txt	/*config-architecture-msvc-environments*
 config-architecture-notepad-lines	config-architecture.txt	/*config-architecture-notepad-lines*
 config-architecture-overseer-templates	config-architecture.txt	/*config-architecture-overseer-templates*
+config-architecture-plugin-builds	config-architecture.txt	/*config-architecture-plugin-builds*
 config-architecture-qmlls	config-architecture.txt	/*config-architecture-qmlls*
 config-architecture-reading-solutions-and-projects	config-architecture.txt	/*config-architecture-reading-solutions-and-projects*
 config-architecture-start-up-and-the-two-hosts	config-architecture.txt	/*config-architecture-start-up-and-the-two-hosts*

@@ -19,11 +19,11 @@ Code: [`utils.xml`](../api/xml.md) (`lua/utils/xml.lua`) and the server's settin
 | `:XmlSchemas` | List the schema folders, and choose again between schemas of one namespace |
 
 A folder is used in place, so the files a schema includes by relative path keep working; a file that includes others
-says so, and to add its folder instead. A URL is fetched with PowerShell, not curl. `:XmlSchemaAdd` rebuilds the catalog
+says so, and to add its folder instead. A URL is fetched with PowerShell. `:XmlSchemaAdd` rebuilds the catalog
 and restarts lemminx, so the schema applies to the open files at once.
 
 ```vim
-:XmlSchemaAdd D:\customer\schemas
+:XmlSchemaAdd D:\src\app\schemas
 :XmlSchemaAdd https://example.com/schemas/order.xsd
 ```
 
@@ -33,7 +33,8 @@ Every `.xsd` under these folders, ten levels deep, is read for its `targetNamesp
 first 16 KB is read, where both sit:
 
 1. Visual Studio's schema cache, `Xml\Schemas` in the newest install vswhere finds, with any edition.
-2. The personal folder, `xml\schemas` in Neovim's data folder: company and customer schemas, per machine.
+2. The personal folder, `xml\schemas` in Neovim's data folder: schemas kept per machine, outside the
+   repository.
 3. The folders added with `:XmlSchemaAdd`.
 
 A schema without a `targetNamespace` is skipped: only a file association binds those, as in Visual Studio.

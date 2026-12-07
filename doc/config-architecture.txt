@@ -40,10 +40,9 @@ update checker and change detection, and the bootstrap refuses to clone
 lazy.nvim there: it says to start the terminal Neovim once instead.
 
 ------------------------------------------------------------------------------
-Builds without curl                  *config-architecture-builds-without-curl*
+Plugin builds                              *config-architecture-plugin-builds*
 
-Antivirus at work blocks curl, which two plugins use to download what they
-build:
+Two plugins build from source without downloading with curl:
 
 - nvim-treesitter compiles each parser from a source folder fetched with git
   (`Utils.treesitter`, see `use_fetched_grammars`
@@ -190,9 +189,8 @@ Our own `:LspInfo`                      lspconfig's is an alias for
 Mason skips tools with no package       Looking up an empty name logged an
 (nushell's `nu --lsp`)                  error at every start
 
-Mason installs what is missing at every start. At work, antivirus blocked some
-npm installs; a blocked package stays missing and is tried again at the next
-start.
+Mason installs what is missing at every start, so a package whose install
+failed is tried again at the next start.
 
 ==============================================================================
                           *config-architecture-clangds-database-and-toolchain*
@@ -267,8 +265,7 @@ Studio install                          on Visual Studio 2026's MSVC 14.52
 Only the toolchain variables reach      Tried first: `vcvarsall.bat`'s whole
 clangd                                  environment. It replaced Neovim's,
                                         `PATH` included, and clangd failed to
-                                        start at work ("Unknown system error
-                                        -1")
+                                        start ("Unknown system error -1")
 The compiler's long path, for MSVC      CMake can write 8.3 short names
 only                                    (`MSVC/1451~1.362/`), which hide the
                                         toolset version. `--query-driver` must
@@ -313,7 +310,7 @@ A batch file, not                       `cmd.exe`'s rules for quotes inside
                                         Studio's path
 Tasks run `vcvarsall.bat` themselves,   Tried first: passing the environment
 inside their own `cmd.exe`              as a table to the process, which broke
-                                        starting clangd at work
+                                        starting clangd
 The task's batch file named after its   The same command reuses its file, and
 content                                 nothing has to be deleted while a task
                                         still runs
@@ -361,10 +358,10 @@ What the command does for its user is on Visual Studio projects for clangd
 Later, `stale` |config-api-vcxproj-stale| compares the projects in
 `vcxproj.json` with the database's modification time, for clangd's notice.
 
-Measured on the home PC (Visual Studio 2026, MSBuild 18.6): wxWidgets'
-`wx_base.vcxproj`, 113 files with precompiled headers, in 1 s. `wx_vc16.sln`
-gave 26 projects and 1,084 files; a CMake-generated solution gave a database
-on which clangd reported no errors.
+Measured with Visual Studio 2026 (MSBuild 18.6): wxWidgets' `wx_base.vcxproj`,
+113 files with precompiled headers, in 1 s. `wx_vc16.sln` gave 26 projects and
+1,084 files; a CMake-generated solution gave a database on which clangd
+reported no errors.
 
 Decisions:
 
@@ -385,7 +382,7 @@ MSBuild's `GetClCommandLines` target    Visual Studio's IntelliSense takes
                                         names the install and toolset, which
                                         clangd's MSVC setup reads
 The configuration remembered by path    A second checkout of the same solution
-and by file name                        (a worktree, home and work) starts
+and by file name                        (a worktree, another machine) starts
                                         from the same choice
 `CustomBuild` counted only when its     CMake's projects each have a custom
 outputs include code                    build step that reruns CMake and
@@ -597,8 +594,9 @@ branch                                  filters as you type. A form with an
                                         through completion, after you start
                                         typing
 CMake inside `vcvarsall.bat` when the   Without it CMake takes the first
-preset needs MSVC                       compiler on `PATH`, MinGW's on Brent's
-                                        machines, and Waku's CMakeLists stops
+preset needs MSVC                       compiler on `PATH`, which may not be
+                                        MSVC, and a project that needs MSVC
+                                        stops
 The MSBuild task list built in order,   `table.sort` isn't stable, and the
 not sorted                              solution's own order should stay after
                                         the remembered configuration
@@ -608,10 +606,9 @@ not sorted                              solution's own order should stay after
                                         debugger on in `php.ini` the cake
                                         shell connects too. Run directly,
                                         `php.ini` can keep Xdebug off for
-                                        every other PHP run. A `php-debug.ini`
-                                        beside PHP replaces `php.ini` for it,
-                                        because ionCube and Xdebug's debugger
-                                        crash PHP together
+                                        every other PHP run, and a
+                                        `php-debug.ini` beside PHP replaces
+                                        `php.ini` for it
 
 ==============================================================================
                   *config-architecture-the-xml-catalog-and-validation-filters*
@@ -687,8 +684,8 @@ XSL bound to XSLT 3.0                   lemminx binds no XSLT schema to a
                                         `xslt.xsd` is 1.0 only. In the test,
                                         lemminx downloaded the schema once
                                         into `~/.lemminx/cache`
-The personal folder outside the         Customer schemas aren't Brent's to
-dotfiles repository                     publish
+The personal folder outside the         Schemas from elsewhere aren't the
+dotfiles repository                     repository's to publish
 No schema validation in MSBuild files   Any element name is a property or an
                                         item type, and `Condition` goes on any
                                         of them, which the schema can't say:
@@ -696,8 +693,6 @@ No schema validation in MSBuild files   Any element name is a property or an
                                         `Microsoft.Build.CommonTypes.xsd`.
                                         Visual Studio reports none of these
                                         either
-`:XmlSchemaAdd` downloads with          Antivirus blocks curl at work
-PowerShell
 XML indented by Neovim's                nvim-treesitter's `indentexpr`
 `XmlIndentGet`, with 0 as its second    collects the indent captures of the
 argument                                whole file on every call, cached per
@@ -810,8 +805,8 @@ read                                    the file
                                         scans the text
 `modified`, not `b:changedtick`, says   Plugins bump the tick after a read
 the index still fits                    without changing the text
-`.log` files only                       Logs are what support reads in
-                                        Notepad++ and passes line numbers from
+`.log` files only                       Logs are the files whose Notepad++
+                                        line numbers get passed on
 
 ==============================================================================
                    *config-architecture-focus-mode-and-the-data-flow-analysis*

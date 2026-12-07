@@ -27,9 +27,9 @@ sort.nvim and ts-comments.nvim (`lua/plugins/treesitter.lua`, `lua/plugins/editi
 installing missing plugins, the update checker and change detection, and the bootstrap refuses to clone lazy.nvim
 there: it says to start the terminal Neovim once instead.
 
-### Builds without curl
+### Plugin builds
 
-Antivirus at work blocks curl, which two plugins use to download what they build:
+Two plugins build from source without downloading with curl:
 
 - nvim-treesitter compiles each parser from a source folder fetched with git (`Utils.treesitter`, see
   [`use_fetched_grammars`](api/treesitter.md#use_fetched_grammars)). The `User TSUpdate` hook that points the parsers
@@ -125,8 +125,7 @@ Decisions:
 | Our own `:LspInfo` | lspconfig's is an alias for `:checkhealth vim.lsp`, which shows no executable or environment for a function `cmd`: it couldn't show which clangd ran with which MSVC toolset |
 | Mason skips tools with no package (nushell's `nu --lsp`) | Looking up an empty name logged an error at every start |
 
-Mason installs what is missing at every start. At work, antivirus blocked some npm installs; a blocked package stays
-missing and is tried again at the next start.
+Mason installs what is missing at every start, so a package whose install failed is tried again at the next start.
 
 ## clangd's database and toolchain
 
@@ -177,7 +176,7 @@ Decisions:
 | --- | --- |
 | One clangd per root | Projects with different toolchains work side by side |
 | clangd from the compiler's own Visual Studio install | Visual Studio 2022's clangd 19 crashed on Visual Studio 2026's MSVC 14.52 headers with `/std:c++latest` (Waku). The clangd from the same install is as new as the headers |
-| Only the toolchain variables reach clangd | Tried first: `vcvarsall.bat`'s whole environment. It replaced Neovim's, `PATH` included, and clangd failed to start at work ("Unknown system error -1") |
+| Only the toolchain variables reach clangd | Tried first: `vcvarsall.bat`'s whole environment. It replaced Neovim's, `PATH` included, and clangd failed to start ("Unknown system error -1") |
 | The compiler's long path, for MSVC only | CMake can write 8.3 short names (`MSVC/1451~1.362/`), which hide the toolset version. `--query-driver` must keep the database's own spelling, so gcc and clang paths stay as written |
 | The notice at start-up and on `:cd` | Neovim is mostly started with no file, so a notice that waits for a C++ buffer comes late |
 
@@ -205,7 +204,7 @@ Decisions:
 | Chosen | Why |
 | --- | --- |
 | A batch file, not `cmd /c "...\vcvarsall.bat" x64 && set` | `cmd.exe`'s rules for quotes inside `/c` break on the spaces in Visual Studio's path |
-| Tasks run `vcvarsall.bat` themselves, inside their own `cmd.exe` | Tried first: passing the environment as a table to the process, which broke starting clangd at work |
+| Tasks run `vcvarsall.bat` themselves, inside their own `cmd.exe` | Tried first: passing the environment as a table to the process, which broke starting clangd |
 | The task's batch file named after its content | The same command reuses its file, and nothing has to be deleted while a task still runs |
 
 Not handled: a CMake preset or vcpkg triplet that pins a toolset version. The tasks run the default toolset of the
@@ -240,7 +239,7 @@ What the command does for its user is on [Visual Studio projects for clangd](fea
 Later, [`stale`](api/vcxproj.md#stale) compares the projects in `vcxproj.json` with the database's modification time,
 for clangd's notice.
 
-Measured on the home PC (Visual Studio 2026, MSBuild 18.6): wxWidgets' `wx_base.vcxproj`, 113 files with
+Measured with Visual Studio 2026 (MSBuild 18.6): wxWidgets' `wx_base.vcxproj`, 113 files with
 precompiled headers, in 1 s. `wx_vc16.sln` gave 26 projects and 1,084 files; a CMake-generated solution gave a
 database on which clangd reported no errors.
 
@@ -251,7 +250,7 @@ Decisions:
 | MSBuild's `GetClCommandLines` target | Visual Studio's IntelliSense takes each file's flags from it (`Microsoft.Cpp.DesignTime.targets`), and MSBuild 17.8+ prints a target's items as JSON with `-getItem`: the exact command lines, without building and without another tool |
 | `IncludePath` added as `/imsvc` | Visual Studio's "VC++ Directories" aren't on the command line. As system headers, they give no warnings |
 | `cl.exe`'s path built from `VCToolsInstallDir` | The items' `ToolPath` isn't usable as a path to `cl.exe`. The built path names the install and toolset, which clangd's MSVC setup reads |
-| The configuration remembered by path and by file name | A second checkout of the same solution (a worktree, home and work) starts from the same choice |
+| The configuration remembered by path and by file name | A second checkout of the same solution (a worktree, another machine) starts from the same choice |
 | `CustomBuild` counted only when its outputs include code | CMake's projects each have a custom build step that reruns CMake and writes a `.stamp` file |
 
 Not handled: a solution configuration that maps to a differently named project configuration. Headers a project
@@ -378,9 +377,9 @@ Decisions:
 | --- | --- |
 | Overseer for builds, Snacks terminals for watch-only processes | Builds need their errors in the quickfix list; a watcher only needs a terminal |
 | One task per preset, configuration or branch | Overseer's picker lists them all and filters as you type. A form with an enum field offers the values only through completion, after you start typing |
-| CMake inside `vcvarsall.bat` when the preset needs MSVC | Without it CMake takes the first compiler on `PATH`, MinGW's on Brent's machines, and Waku's CMakeLists stops |
+| CMake inside `vcvarsall.bat` when the preset needs MSVC | Without it CMake takes the first compiler on `PATH`, which may not be MSVC, and a project that needs MSVC stops |
 | The MSBuild task list built in order, not sorted | `table.sort` isn't stable, and the solution's own order should stay after the remembered configuration |
-| `php -S` run directly, not `cake server` | `cake server` runs the same command as a second PHP process, which `-d` flags can't reach, and with the debugger on in `php.ini` the cake shell connects too. Run directly, `php.ini` can keep Xdebug off for every other PHP run. A `php-debug.ini` beside PHP replaces `php.ini` for it, because ionCube and Xdebug's debugger crash PHP together |
+| `php -S` run directly, not `cake server` | `cake server` runs the same command as a second PHP process, which `-d` flags can't reach, and with the debugger on in `php.ini` the cake shell connects too. Run directly, `php.ini` can keep Xdebug off for every other PHP run, and a `php-debug.ini` beside PHP replaces `php.ini` for it |
 
 ## The XML catalog and validation filters
 
@@ -427,9 +426,8 @@ Decisions:
 | Several schemas for one namespace: ask | Brent's choice over newest-wins. Asked when a document uses the namespace, not at start-up: Visual Studio's cache alone has a few, for schemas you may never open |
 | Included files dropped before conflicts | A schema split into files (MSBuild's `Microsoft.Build.xsd` includes its Core file) needs no answer |
 | XSL bound to XSLT 3.0 | lemminx binds no XSLT schema to a stylesheet by itself (tested: no `xsl:` completion). 3.0 covers the 1.0 stylesheets too; Visual Studio's `xslt.xsd` is 1.0 only. In the test, lemminx downloaded the schema once into `~/.lemminx/cache` |
-| The personal folder outside the dotfiles repository | Customer schemas aren't Brent's to publish |
+| The personal folder outside the dotfiles repository | Schemas from elsewhere aren't the repository's to publish |
 | No schema validation in MSBuild files | Any element name is a property or an item type, and `Condition` goes on any of them, which the schema can't say: 19 errors in its own `Microsoft.Build.CommonTypes.xsd`. Visual Studio reports none of these either |
-| `:XmlSchemaAdd` downloads with PowerShell | Antivirus blocks curl at work |
 | XML indented by Neovim's `XmlIndentGet`, with 0 as its second argument | nvim-treesitter's `indentexpr` collects the indent captures of the whole file on every call, cached per tree root, and every edit makes a new root. With 1, `XmlIndentGet` finds tags through regex syntax groups, which Treesitter highlighting replaces, and indents nothing |
 | `redrawtime` 10000 | Treesitter's background parse gives up for good once it has used `redrawtime` in total, and the file stays unhighlighted: 10 MB needs about 5 s, the default is 2 s. It parses in 3 ms slices, so the screen isn't blocked |
 | Highlighting and Treesitter folds kept on large files | Files up to 10 MB: folds make no difference to opening at that size, and Brent keeps highlighting at the cost of the first pass |
@@ -501,7 +499,7 @@ Decisions:
 | Map the numbers, keep the buffer as read | Changing the line endings would change the file |
 | `rg` on the file, in the background | Logs run to several GB; Neovim never scans the text |
 | `modified`, not `b:changedtick`, says the index still fits | Plugins bump the tick after a read without changing the text |
-| `.log` files only | Logs are what support reads in Notepad++ and passes line numbers from |
+| `.log` files only | Logs are the files whose Notepad++ line numbers get passed on |
 
 ## Focus mode and the data flow analysis
 
