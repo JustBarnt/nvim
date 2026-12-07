@@ -4,11 +4,11 @@ PHP rules for the data flow analysis. Node names from nvim-treesitter's PHP pars
 
 Source: `lua/utils/dataflow/php.lua`. Generated from its comments by `scripts/docs/api.lua`.
 
-## Internal functions
+## Public functions
 
-### `R.variable`
+### `variable`
 
-`R.variable(node)`
+`php.variable(node)`
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -17,6 +17,36 @@ Source: `lua/utils/dataflow/php.lua`. Generated from its comments by `scripts/do
 - Returns `TSNode?`
 
 Defined at line 65.
+
+### `entry`
+
+`php.entry(b, fn)`
+
+Parameters, and what an anonymous function's `use` brings in: written once, at the start.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `b` | `utils.dataflow.PhpBuilder` |  |
+| `fn` | `TSNode` |  |
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 583.
+
+### `body`
+
+`php.body(b, fn)`
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `b` | `utils.dataflow.PhpBuilder` |  |
+| `fn` | `TSNode` |  |
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 605.
+
+## Internal functions
 
 ### `B:lookup`
 
@@ -251,33 +281,11 @@ Defined at line 522.
 
 Defined at line 554.
 
-### `R.entry`
+## Settings and values
 
-`R.entry(b, fn)`
+### `functions`
 
-Parameters, and what an anonymous function's `use` brings in: written once, at the start.
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `b` | `utils.dataflow.PhpBuilder` |  |
-| `fn` | `TSNode` |  |
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 583.
-
-### `R.body`
-
-`R.body(b, fn)`
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `b` | `utils.dataflow.PhpBuilder` |  |
-| `fn` | `TSNode` |  |
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 605.
+Defined at line 16.
 
 ## Types
 

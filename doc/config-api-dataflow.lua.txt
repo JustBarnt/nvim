@@ -10,6 +10,53 @@ Source: `lua/utils/dataflow/lua.lua`. Generated from its comments by
 `scripts/docs/api.lua`.
 
 ==============================================================================
+Public functions                    *config-api-dataflow.lua-public-functions*
+
+------------------------------------------------------------------------------
+`variable`                                  *config-api-dataflow.lua-variable*
+
+`lua.variable(node)`
+
+Parameter  Type      Description
+---------  --------  -----------
+`node`     `TSNode`
+
+- Returns `TSNode?`
+
+Defined at line 55.
+
+------------------------------------------------------------------------------
+`entry`                                        *config-api-dataflow.lua-entry*
+
+`lua.entry(b, fn)`
+
+Parameters, `...`, and the implicit self of `function M:f()`: written once,
+at the start.
+
+Parameter  Type                         Description
+---------  ---------------------------  -----------
+`b`        `utils.dataflow.LuaBuilder`
+`fn`       `TSNode`
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 355.
+
+------------------------------------------------------------------------------
+`body`                                          *config-api-dataflow.lua-body*
+
+`lua.body(b, fn)`
+
+Parameter  Type                         Description
+---------  ---------------------------  -----------
+`b`        `utils.dataflow.LuaBuilder`
+`fn`       `TSNode`
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 386.
+
+==============================================================================
 Internal functions                *config-api-dataflow.lua-internal-functions*
 
 ------------------------------------------------------------------------------
@@ -24,19 +71,6 @@ Parameter  Type      Description
 - Returns `boolean`
 
 Defined at line 41.
-
-------------------------------------------------------------------------------
-`R.variable`                               *config-api-dataflow.lua-rvariable*
-
-`R.variable(node)`
-
-Parameter  Type      Description
----------  --------  -----------
-`node`     `TSNode`
-
-- Returns `TSNode?`
-
-Defined at line 55.
 
 ------------------------------------------------------------------------------
 `base`                                          *config-api-dataflow.lua-base*
@@ -161,36 +195,15 @@ Parameter  Type                  Description
 
 Defined at line 291.
 
-------------------------------------------------------------------------------
-`R.entry`                                     *config-api-dataflow.lua-rentry*
-
-`R.entry(b, fn)`
-
-Parameters, `...`, and the implicit self of `function M:f()`: written once,
-at the start.
-
-Parameter  Type                         Description
----------  ---------------------------  -----------
-`b`        `utils.dataflow.LuaBuilder`
-`fn`       `TSNode`
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 355.
+==============================================================================
+Settings and values              *config-api-dataflow.lua-settings-and-values*
 
 ------------------------------------------------------------------------------
-`R.body`                                       *config-api-dataflow.lua-rbody*
+`functions`                                *config-api-dataflow.lua-functions*
 
-`R.body(b, fn)`
+Default: `{ function_declaration = true, function_definition = true }`
 
-Parameter  Type                         Description
----------  ---------------------------  -----------
-`b`        `utils.dataflow.LuaBuilder`
-`fn`       `TSNode`
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 386.
+Defined at line 13.
 
 ==============================================================================
 Types                                          *config-api-dataflow.lua-types*

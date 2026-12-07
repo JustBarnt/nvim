@@ -13,12 +13,12 @@ Source: `lua/utils/dataflow/cs.lua`. Generated from its comments by
 `scripts/docs/api.lua`.
 
 ==============================================================================
-Internal functions                 *config-api-dataflow.cs-internal-functions*
+Public functions                     *config-api-dataflow.cs-public-functions*
 
 ------------------------------------------------------------------------------
-`R.variable`                                *config-api-dataflow.cs-rvariable*
+`variable`                                   *config-api-dataflow.cs-variable*
 
-`R.variable(node)`
+`cs.variable(node)`
 
 Parameter  Type      Description
 ---------  --------  -----------
@@ -27,6 +27,37 @@ Parameter  Type      Description
 - Returns `TSNode?`
 
 Defined at line 78.
+
+------------------------------------------------------------------------------
+`entry`                                         *config-api-dataflow.cs-entry*
+
+`cs.entry(b, fn)`
+
+Parameter  Type                        Description
+---------  --------------------------  -----------
+`b`        `utils.dataflow.CsBuilder`
+`fn`       `TSNode`
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 726.
+
+------------------------------------------------------------------------------
+`body`                                           *config-api-dataflow.cs-body*
+
+`cs.body(b, fn)`
+
+Parameter  Type                        Description
+---------  --------------------------  -----------
+`b`        `utils.dataflow.CsBuilder`
+`fn`       `TSNode`
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 733.
+
+==============================================================================
+Internal functions                 *config-api-dataflow.cs-internal-functions*
 
 ------------------------------------------------------------------------------
 `operator`                                   *config-api-dataflow.cs-operator*
@@ -364,33 +395,13 @@ Parameter  Type                  Description
 
 Defined at line 690.
 
-------------------------------------------------------------------------------
-`R.entry`                                      *config-api-dataflow.cs-rentry*
-
-`R.entry(b, fn)`
-
-Parameter  Type                        Description
----------  --------------------------  -----------
-`b`        `utils.dataflow.CsBuilder`
-`fn`       `TSNode`
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 726.
+==============================================================================
+Settings and values               *config-api-dataflow.cs-settings-and-values*
 
 ------------------------------------------------------------------------------
-`R.body`                                        *config-api-dataflow.cs-rbody*
+`functions`                                 *config-api-dataflow.cs-functions*
 
-`R.body(b, fn)`
-
-Parameter  Type                        Description
----------  --------------------------  -----------
-`b`        `utils.dataflow.CsBuilder`
-`fn`       `TSNode`
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 733.
+Defined at line 15.
 
 ==============================================================================
 Types                                           *config-api-dataflow.cs-types*

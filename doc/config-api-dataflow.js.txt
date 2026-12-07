@@ -22,19 +22,12 @@ Source: `lua/utils/dataflow/js.lua`. Generated from its comments by
 `scripts/docs/api.lua`.
 
 ==============================================================================
-Internal functions                 *config-api-dataflow.js-internal-functions*
+Public functions                     *config-api-dataflow.js-public-functions*
 
 ------------------------------------------------------------------------------
-`is_type`                                     *config-api-dataflow.js-is_type*
+`variable`                                   *config-api-dataflow.js-variable*
 
-`is_type(node)`
-
-Defined at line 43.
-
-------------------------------------------------------------------------------
-`R.variable`                                *config-api-dataflow.js-rvariable*
-
-`R.variable(node)`
+`js.variable(node)`
 
 Parameter  Type      Description
 ---------  --------  -----------
@@ -43,6 +36,44 @@ Parameter  Type      Description
 - Returns `TSNode?`
 
 Defined at line 90.
+
+------------------------------------------------------------------------------
+`entry`                                         *config-api-dataflow.js-entry*
+
+`js.entry(b, fn)`
+
+Parameter  Type                        Description
+---------  --------------------------  -----------
+`b`        `utils.dataflow.JsBuilder`
+`fn`       `TSNode`
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 794.
+
+------------------------------------------------------------------------------
+`body`                                           *config-api-dataflow.js-body*
+
+`js.body(b, fn)`
+
+Parameter  Type                        Description
+---------  --------------------------  -----------
+`b`        `utils.dataflow.JsBuilder`
+`fn`       `TSNode`
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 803.
+
+==============================================================================
+Internal functions                 *config-api-dataflow.js-internal-functions*
+
+------------------------------------------------------------------------------
+`is_type`                                     *config-api-dataflow.js-is_type*
+
+`is_type(node)`
+
+Defined at line 43.
 
 ------------------------------------------------------------------------------
 `primitive_value`                     *config-api-dataflow.js-primitive_value*
@@ -405,33 +436,13 @@ Parameter  Type                  Description
 
 Defined at line 765.
 
-------------------------------------------------------------------------------
-`R.entry`                                      *config-api-dataflow.js-rentry*
-
-`R.entry(b, fn)`
-
-Parameter  Type                        Description
----------  --------------------------  -----------
-`b`        `utils.dataflow.JsBuilder`
-`fn`       `TSNode`
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 794.
+==============================================================================
+Settings and values               *config-api-dataflow.js-settings-and-values*
 
 ------------------------------------------------------------------------------
-`R.body`                                        *config-api-dataflow.js-rbody*
+`functions`                                 *config-api-dataflow.js-functions*
 
-`R.body(b, fn)`
-
-Parameter  Type                        Description
----------  --------------------------  -----------
-`b`        `utils.dataflow.JsBuilder`
-`fn`       `TSNode`
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 803.
+Defined at line 22.
 
 ==============================================================================
 Types                                           *config-api-dataflow.js-types*

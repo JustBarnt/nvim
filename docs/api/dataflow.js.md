@@ -8,17 +8,11 @@ Calls: objects are passed by reference, so a call may change an object argument 
 
 Source: `lua/utils/dataflow/js.lua`. Generated from its comments by `scripts/docs/api.lua`.
 
-## Internal functions
+## Public functions
 
-### `is_type`
+### `variable`
 
-`is_type(node)`
-
-Defined at line 43.
-
-### `R.variable`
-
-`R.variable(node)`
+`js.variable(node)`
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -27,6 +21,40 @@ Defined at line 43.
 - Returns `TSNode?`
 
 Defined at line 90.
+
+### `entry`
+
+`js.entry(b, fn)`
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `b` | `utils.dataflow.JsBuilder` |  |
+| `fn` | `TSNode` |  |
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 794.
+
+### `body`
+
+`js.body(b, fn)`
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `b` | `utils.dataflow.JsBuilder` |  |
+| `fn` | `TSNode` |  |
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 803.
+
+## Internal functions
+
+### `is_type`
+
+`is_type(node)`
+
+Defined at line 43.
 
 ### `primitive_value`
 
@@ -344,31 +372,11 @@ Defined at line 723.
 
 Defined at line 765.
 
-### `R.entry`
+## Settings and values
 
-`R.entry(b, fn)`
+### `functions`
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `b` | `utils.dataflow.JsBuilder` |  |
-| `fn` | `TSNode` |  |
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 794.
-
-### `R.body`
-
-`R.body(b, fn)`
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `b` | `utils.dataflow.JsBuilder` |  |
-| `fn` | `TSNode` |  |
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 803.
+Defined at line 22.
 
 ## Types
 

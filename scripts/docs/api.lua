@@ -171,6 +171,17 @@ function M.read(root, rel)
   local name = rel:gsub("^lua/", ""):gsub("%.lua$", ""):gsub("/init$", ""):gsub("/", ".")
   local short = name:match("([^.]+)$")
   local module = { name = name, short = short, file = rel, intro = intro_of(lines), entries = {} }
+  -- The module's table is whatever it returns: M almost everywhere, R in the dataflow language rules, whose R.variable
+  -- and R.body are the interface the analysis calls.
+  local mod = "M"
+  for i = #lines, 1, -1 do
+    local returned = lines[i]:match("^return ([%a_][%w_]*)%s*$")
+    if returned then
+      mod = returned
+      break
+    end
+  end
+  local mod_dot = "^" .. vim.pesc(mod) .. "%."
 
   -- The opening comment is the module's, not the first declaration's.
   local first_code = #lines + 1
@@ -212,12 +223,12 @@ function M.read(root, rel)
       end
       local fname, args = line:match("^function ([%w_.:]+)%((.-)%)")
       local lname, largs = line:match("^local function ([%w_]+)%((.-)%)")
-      local vname, value = line:match("^M%.([%w_]+)%s*=%s*(.-)%s*$")
+      local vname, value = line:match("^" .. vim.pesc(mod) .. "%.([%w_]+)%s*=%s*(.-)%s*$")
       if fname then
-        local public = fname:match("^M%.") ~= nil
+        local public = fname:match(mod_dot) ~= nil
         table.insert(module.entries, {
           kind = "function",
-          name = public and (short .. fname:sub(2)) or fname,
+          name = public and (short .. fname:sub(#mod + 1)) or fname,
           args = args,
           public = public,
           desc = desc,

@@ -23,12 +23,12 @@ Source: `lua/utils/dataflow/cpp.lua`. Generated from its comments by
 `scripts/docs/api.lua`.
 
 ==============================================================================
-Internal functions                *config-api-dataflow.cpp-internal-functions*
+Public functions                    *config-api-dataflow.cpp-public-functions*
 
 ------------------------------------------------------------------------------
-`R.variable`                               *config-api-dataflow.cpp-rvariable*
+`variable`                                  *config-api-dataflow.cpp-variable*
 
-`R.variable(node)`
+`cpp.variable(node)`
 
 Parameter  Type      Description
 ---------  --------  -----------
@@ -37,6 +37,56 @@ Parameter  Type      Description
 - Returns `TSNode?`
 
 Defined at line 60.
+
+------------------------------------------------------------------------------
+`mutation`                                  *config-api-dataflow.cpp-mutation*
+
+`cpp.mutation(source, node)`
+
+The tokens Neovim's highlighter holds at an identifier, as clangd's view of
+it: true when clangd marks it as passed to something that may change it, false
+when clangd has a token there without that mark, nil when there is no clangd
+token to go by. A field so tests can stand in for it.
+
+Parameter  Type              Description
+---------  ----------------  -----------
+`source`   `integer|string`
+`node`     `TSNode`
+
+- Returns `boolean?`
+
+Defined at line 110.
+
+------------------------------------------------------------------------------
+`entry`                                        *config-api-dataflow.cpp-entry*
+
+`cpp.entry(b, fn)`
+
+Parameter  Type                         Description
+---------  ---------------------------  -----------
+`b`        `utils.dataflow.CppBuilder`
+`fn`       `TSNode`
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 761.
+
+------------------------------------------------------------------------------
+`body`                                          *config-api-dataflow.cpp-body*
+
+`cpp.body(b, fn)`
+
+Parameter  Type                         Description
+---------  ---------------------------  -----------
+`b`        `utils.dataflow.CppBuilder`
+`fn`       `TSNode`
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 772.
+
+==============================================================================
+Internal functions                *config-api-dataflow.cpp-internal-functions*
 
 ------------------------------------------------------------------------------
 `declared`                                  *config-api-dataflow.cpp-declared*
@@ -84,25 +134,6 @@ Parameter  Type       Description
 - Returns `TSNode?`
 
 Defined at line 90.
-
-------------------------------------------------------------------------------
-`R.mutation`                               *config-api-dataflow.cpp-rmutation*
-
-`R.mutation(source, node)`
-
-The tokens Neovim's highlighter holds at an identifier, as clangd's view of
-it: true when clangd marks it as passed to something that may change it, false
-when clangd has a token there without that mark, nil when there is no clangd
-token to go by. A field so tests can stand in for it.
-
-Parameter  Type              Description
----------  ----------------  -----------
-`source`   `integer|string`
-`node`     `TSNode`
-
-- Returns `boolean?`
-
-Defined at line 110.
 
 ------------------------------------------------------------------------------
 `B:field`                                     *config-api-dataflow.cpp-bfield*
@@ -458,33 +489,15 @@ after pass 1, once every alias is known; follows chains
 
 Defined at line 730.
 
-------------------------------------------------------------------------------
-`R.entry`                                     *config-api-dataflow.cpp-rentry*
-
-`R.entry(b, fn)`
-
-Parameter  Type                         Description
----------  ---------------------------  -----------
-`b`        `utils.dataflow.CppBuilder`
-`fn`       `TSNode`
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 761.
+==============================================================================
+Settings and values              *config-api-dataflow.cpp-settings-and-values*
 
 ------------------------------------------------------------------------------
-`R.body`                                       *config-api-dataflow.cpp-rbody*
+`functions`                                *config-api-dataflow.cpp-functions*
 
-`R.body(b, fn)`
+Default: `{ function_definition = true, lambda_expression = true }`
 
-Parameter  Type                         Description
----------  ---------------------------  -----------
-`b`        `utils.dataflow.CppBuilder`
-`fn`       `TSNode`
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 772.
+Defined at line 23.
 
 ==============================================================================
 Types                                          *config-api-dataflow.cpp-types*

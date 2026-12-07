@@ -333,6 +333,29 @@ T["api"]["a module's page: intro, public and internal functions, values, types; 
   eq(undocumented, { "lua/utils/sample.lua:27 bare" })
 end
 
+T["api"]["a module that returns another table: its functions are the public ones"] = function()
+  local root = vim.fs.normalize(vim.fn.tempname())
+  vim.fn.mkdir(root .. "/lua/utils/dataflow", "p")
+  vim.fn.writefile({
+    "-- Rules.",
+    "local R = {}",
+    "--- The rule.",
+    "function R.body(node) end",
+    "--- A helper.",
+    "local function pure(x) end",
+    "return R",
+  }, root .. "/lua/utils/dataflow/lang.lua")
+  local module = api.read(root, "lua/utils/dataflow/lang.lua")
+  vim.fn.delete(root, "rf")
+  eq(module.name, "utils.dataflow.lang")
+  eq(
+    vim.tbl_map(function(e)
+      return { e.name, e.public }
+    end, module.entries),
+    { { "lang.body", true }, { "pure", false } }
+  )
+end
+
 T["api"]["the generator writes the page as Markdown and :help, and checks it like the rest"] = function()
   local root = sample_module()
   local build = generate.build(root)

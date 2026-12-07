@@ -8,11 +8,11 @@ Calls: clangd's semantic tokens say which arguments a call can change (`usedAsMu
 
 Source: `lua/utils/dataflow/cpp.lua`. Generated from its comments by `scripts/docs/api.lua`.
 
-## Internal functions
+## Public functions
 
-### `R.variable`
+### `variable`
 
-`R.variable(node)`
+`cpp.variable(node)`
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -21,6 +21,49 @@ Source: `lua/utils/dataflow/cpp.lua`. Generated from its comments by `scripts/do
 - Returns `TSNode?`
 
 Defined at line 60.
+
+### `mutation`
+
+`cpp.mutation(source, node)`
+
+The tokens Neovim's highlighter holds at an identifier, as clangd's view of it: true when clangd marks it as passed to something that may change it, false when clangd has a token there without that mark, nil when there is no clangd token to go by. A field so tests can stand in for it.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `source` | `integer\|string` |  |
+| `node` | `TSNode` |  |
+
+- Returns `boolean?`
+
+Defined at line 110.
+
+### `entry`
+
+`cpp.entry(b, fn)`
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `b` | `utils.dataflow.CppBuilder` |  |
+| `fn` | `TSNode` |  |
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 761.
+
+### `body`
+
+`cpp.body(b, fn)`
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `b` | `utils.dataflow.CppBuilder` |  |
+| `fn` | `TSNode` |  |
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 772.
+
+## Internal functions
 
 ### `declared`
 
@@ -63,21 +106,6 @@ The variable an expression is rooted in: `a` for `a`, `a.b`, `a->b`, `a[i]`, `*a
 - Returns `TSNode?`
 
 Defined at line 90.
-
-### `R.mutation`
-
-`R.mutation(source, node)`
-
-The tokens Neovim's highlighter holds at an identifier, as clangd's view of it: true when clangd marks it as passed to something that may change it, false when clangd has a token there without that mark, nil when there is no clangd token to go by. A field so tests can stand in for it.
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `source` | `integer\|string` |  |
-| `node` | `TSNode` |  |
-
-- Returns `boolean?`
-
-Defined at line 110.
 
 ### `B:field`
 
@@ -387,31 +415,13 @@ Reads and writes through references and pointers reach what they point at. Run a
 
 Defined at line 730.
 
-### `R.entry`
+## Settings and values
 
-`R.entry(b, fn)`
+### `functions`
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `b` | `utils.dataflow.CppBuilder` |  |
-| `fn` | `TSNode` |  |
+Default: `{ function_definition = true, lambda_expression = true }`
 
-- Returns `utils.dataflow.Prog`
-
-Defined at line 761.
-
-### `R.body`
-
-`R.body(b, fn)`
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `b` | `utils.dataflow.CppBuilder` |  |
-| `fn` | `TSNode` |  |
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 772.
+Defined at line 23.
 
 ## Types
 

@@ -4,6 +4,48 @@ Lua rules for the data flow analysis: what each construct reads and writes. Node
 
 Source: `lua/utils/dataflow/lua.lua`. Generated from its comments by `scripts/docs/api.lua`.
 
+## Public functions
+
+### `variable`
+
+`lua.variable(node)`
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `node` | `TSNode` |  |
+
+- Returns `TSNode?`
+
+Defined at line 55.
+
+### `entry`
+
+`lua.entry(b, fn)`
+
+Parameters, `...`, and the implicit self of `function M:f()`: written once, at the start.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `b` | `utils.dataflow.LuaBuilder` |  |
+| `fn` | `TSNode` |  |
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 355.
+
+### `body`
+
+`lua.body(b, fn)`
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `b` | `utils.dataflow.LuaBuilder` |  |
+| `fn` | `TSNode` |  |
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 386.
+
 ## Internal functions
 
 ### `pure`
@@ -17,18 +59,6 @@ Source: `lua/utils/dataflow/lua.lua`. Generated from its comments by `scripts/do
 - Returns `boolean`
 
 Defined at line 41.
-
-### `R.variable`
-
-`R.variable(node)`
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `node` | `TSNode` |  |
-
-- Returns `TSNode?`
-
-Defined at line 55.
 
 ### `base`
 
@@ -138,33 +168,13 @@ Defined at line 254.
 
 Defined at line 291.
 
-### `R.entry`
+## Settings and values
 
-`R.entry(b, fn)`
+### `functions`
 
-Parameters, `...`, and the implicit self of `function M:f()`: written once, at the start.
+Default: `{ function_declaration = true, function_definition = true }`
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `b` | `utils.dataflow.LuaBuilder` |  |
-| `fn` | `TSNode` |  |
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 355.
-
-### `R.body`
-
-`R.body(b, fn)`
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `b` | `utils.dataflow.LuaBuilder` |  |
-| `fn` | `TSNode` |  |
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 386.
+Defined at line 13.
 
 ## Types
 

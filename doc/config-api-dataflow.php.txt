@@ -13,12 +13,12 @@ Source: `lua/utils/dataflow/php.lua`. Generated from its comments by
 `scripts/docs/api.lua`.
 
 ==============================================================================
-Internal functions                *config-api-dataflow.php-internal-functions*
+Public functions                    *config-api-dataflow.php-public-functions*
 
 ------------------------------------------------------------------------------
-`R.variable`                               *config-api-dataflow.php-rvariable*
+`variable`                                  *config-api-dataflow.php-variable*
 
-`R.variable(node)`
+`php.variable(node)`
 
 Parameter  Type      Description
 ---------  --------  -----------
@@ -27,6 +27,40 @@ Parameter  Type      Description
 - Returns `TSNode?`
 
 Defined at line 65.
+
+------------------------------------------------------------------------------
+`entry`                                        *config-api-dataflow.php-entry*
+
+`php.entry(b, fn)`
+
+Parameters, and what an anonymous function's `use` brings in: written once, at
+the start.
+
+Parameter  Type                         Description
+---------  ---------------------------  -----------
+`b`        `utils.dataflow.PhpBuilder`
+`fn`       `TSNode`
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 583.
+
+------------------------------------------------------------------------------
+`body`                                          *config-api-dataflow.php-body*
+
+`php.body(b, fn)`
+
+Parameter  Type                         Description
+---------  ---------------------------  -----------
+`b`        `utils.dataflow.PhpBuilder`
+`fn`       `TSNode`
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 605.
+
+==============================================================================
+Internal functions                *config-api-dataflow.php-internal-functions*
 
 ------------------------------------------------------------------------------
 `B:lookup`                                   *config-api-dataflow.php-blookup*
@@ -289,36 +323,13 @@ Parameter  Type                  Description
 
 Defined at line 554.
 
-------------------------------------------------------------------------------
-`R.entry`                                     *config-api-dataflow.php-rentry*
-
-`R.entry(b, fn)`
-
-Parameters, and what an anonymous function's `use` brings in: written once, at
-the start.
-
-Parameter  Type                         Description
----------  ---------------------------  -----------
-`b`        `utils.dataflow.PhpBuilder`
-`fn`       `TSNode`
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 583.
+==============================================================================
+Settings and values              *config-api-dataflow.php-settings-and-values*
 
 ------------------------------------------------------------------------------
-`R.body`                                       *config-api-dataflow.php-rbody*
+`functions`                                *config-api-dataflow.php-functions*
 
-`R.body(b, fn)`
-
-Parameter  Type                         Description
----------  ---------------------------  -----------
-`b`        `utils.dataflow.PhpBuilder`
-`fn`       `TSNode`
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 605.
+Defined at line 16.
 
 ==============================================================================
 Types                                          *config-api-dataflow.php-types*

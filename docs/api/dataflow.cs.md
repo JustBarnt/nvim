@@ -4,11 +4,11 @@ C# rules for the data flow analysis. Node names from nvim-treesitter's c_sharp p
 
 Source: `lua/utils/dataflow/cs.lua`. Generated from its comments by `scripts/docs/api.lua`.
 
-## Internal functions
+## Public functions
 
-### `R.variable`
+### `variable`
 
-`R.variable(node)`
+`cs.variable(node)`
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -17,6 +17,34 @@ Source: `lua/utils/dataflow/cs.lua`. Generated from its comments by `scripts/doc
 - Returns `TSNode?`
 
 Defined at line 78.
+
+### `entry`
+
+`cs.entry(b, fn)`
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `b` | `utils.dataflow.CsBuilder` |  |
+| `fn` | `TSNode` |  |
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 726.
+
+### `body`
+
+`cs.body(b, fn)`
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `b` | `utils.dataflow.CsBuilder` |  |
+| `fn` | `TSNode` |  |
+
+- Returns `utils.dataflow.Prog`
+
+Defined at line 733.
+
+## Internal functions
 
 ### `operator`
 
@@ -317,31 +345,11 @@ Defined at line 645.
 
 Defined at line 690.
 
-### `R.entry`
+## Settings and values
 
-`R.entry(b, fn)`
+### `functions`
 
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `b` | `utils.dataflow.CsBuilder` |  |
-| `fn` | `TSNode` |  |
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 726.
-
-### `R.body`
-
-`R.body(b, fn)`
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `b` | `utils.dataflow.CsBuilder` |  |
-| `fn` | `TSNode` |  |
-
-- Returns `utils.dataflow.Prog`
-
-Defined at line 733.
+Defined at line 15.
 
 ## Types
 
