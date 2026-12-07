@@ -269,13 +269,19 @@ function M.msbuild()
   return msbuild_path or nil
 end
 
---- Asks MSBuild for one project's command lines, in the background.
+--- The MSBuild command that asks one project of `solution` for its command lines. It sets the Solution* properties
+--- Visual Studio sets when it builds through a solution: MSBuild run on a lone .vcxproj leaves them unset, and a
+--- project that imports `$(SolutionDir)...` then finds nothing, since SolutionDir falls back to its own folder.
 ---@param msbuild string
 ---@param project string
+---@param solution string
 ---@param config string Configuration|Platform
----@param on_done fun(result?: utils.vcxproj.Result, err?: string)
-function M.query(msbuild, project, config, on_done)
+---@return string[]
+function M.msbuild_command(msbuild, project, solution, config)
   local configuration, platform = config:match("^(.-)|(.+)$")
+  -- Windows paths, as Visual Studio passes them; SolutionDir ends in \ because projects write $(SolutionDir)name.
+  local path = vim.fs.normalize(solution):gsub("/", "\\")
+  local file = vim.fs.basename(path)
   local cmd = {
     msbuild,
     project,
@@ -283,6 +289,11 @@ function M.query(msbuild, project, config, on_done)
     "-t:GetClCommandLines",
     "-p:Configuration=" .. configuration,
     "-p:Platform=" .. platform,
+    "-p:SolutionDir=" .. vim.fs.dirname(vim.fs.normalize(solution)):gsub("/", "\\") .. "\\",
+    "-p:SolutionPath=" .. path,
+    "-p:SolutionName=" .. vim.fn.fnamemodify(file, ":r"),
+    "-p:SolutionFileName=" .. file,
+    "-p:SolutionExt=." .. vim.fn.fnamemodify(file, ":e"),
     "-getProperty:IncludePath",
     "-getProperty:VCToolsInstallDir",
     "-getProperty:PlatformTarget",
@@ -291,7 +302,17 @@ function M.query(msbuild, project, config, on_done)
   for _, name in ipairs(M.generator_items) do
     table.insert(cmd, "-getItem:" .. name)
   end
-  vim.system(cmd, { text = true }, function(result)
+  return cmd
+end
+
+--- Asks MSBuild for one project's command lines, in the background.
+---@param msbuild string
+---@param project string
+---@param solution string the solution the project is built through
+---@param config string Configuration|Platform
+---@param on_done fun(result?: utils.vcxproj.Result, err?: string)
+function M.query(msbuild, project, solution, config, on_done)
+  vim.system(M.msbuild_command(msbuild, project, solution, config), { text = true }, function(result)
     local ok, json = pcall(vim.json.decode, result.stdout or "")
     if result.code ~= 0 or not ok or type(json) ~= "table" then
       -- On failure MSBuild prints its errors, not JSON: the first error line says why.
@@ -341,7 +362,7 @@ function M.generate(solution, config)
   vim.notify(("VcxprojDatabase: asking MSBuild about %d project(s), %s"):format(#projects, config))
   local pending, results, notes = #projects, {}, {}
   for i, project in ipairs(projects) do
-    M.query(msbuild, project, config, function(result, err)
+    M.query(msbuild, project, solution, config, function(result, err)
       vim.schedule(function()
         results[i] = result or { entries = {}, generators = {} }
         local name = vim.fs.basename(project)

@@ -144,9 +144,26 @@ MSBuild.exe from the newest Visual Studio (vswhere; cached).
 
 Defined at line 251.
 
+### `msbuild_command`
+
+`vcxproj.msbuild_command(msbuild, project, solution, config)`
+
+The MSBuild command that asks one project of `solution` for its command lines. It sets the Solution\* properties Visual Studio sets when it builds through a solution: MSBuild run on a lone .vcxproj leaves them unset, and a project that imports `$(SolutionDir)...` then finds nothing, since SolutionDir falls back to its own folder.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `msbuild` | `string` |  |
+| `project` | `string` |  |
+| `solution` | `string` |  |
+| `config` | `string` | Configuration\|Platform |
+
+- Returns `string[]`
+
+Defined at line 280.
+
 ### `query`
 
-`vcxproj.query(msbuild, project, config, on_done)`
+`vcxproj.query(msbuild, project, solution, config, on_done)`
 
 Asks MSBuild for one project's command lines, in the background.
 
@@ -154,10 +171,11 @@ Asks MSBuild for one project's command lines, in the background.
 | --- | --- | --- |
 | `msbuild` | `string` |  |
 | `project` | `string` |  |
+| `solution` | `string` | the solution the project is built through |
 | `config` | `string` | Configuration\|Platform |
 | `on_done` | `fun(result?: utils.vcxproj.Result, err?: string)` |  |
 
-Defined at line 277.
+Defined at line 314.
 
 ### `find`
 
@@ -171,7 +189,7 @@ The solutions (.slnx, .sln) in the nearest folder above `dir` that has one, else
 
 - Returns `string[]`: candidates in the nearest folder that has any
 
-Defined at line 309.
+Defined at line 330.
 
 ### `generate`
 
@@ -184,7 +202,7 @@ Writes the database for a solution and Configuration|Platform: every project que
 | `solution` | `string` |  |
 | `config` | `string` |  |
 
-Defined at line 328.
+Defined at line 349.
 
 ### `finish`
 
@@ -199,7 +217,7 @@ Once every project's query is back: merges their entries (a file in two projects
 | `results` | `utils.vcxproj.Result[]` |  |
 | `notes` | `string[]` |  |
 
-Defined at line 377.
+Defined at line 398.
 
 ### `root`
 
@@ -213,7 +231,7 @@ The clangd root a solution's files get: their root marker, as after/lsp/clangd.l
 
 - Returns `string`
 
-Defined at line 409.
+Defined at line 430.
 
 ### `stale`
 
@@ -227,7 +245,7 @@ Projects changed since the database in `dir` was written, when it came from this
 
 - Returns `string[]`
 
-Defined at line 420.
+Defined at line 441.
 
 ### `command`
 
@@ -240,7 +258,7 @@ Defined at line 420.
 | `arg` | `string` |  |
 | `ask` | `boolean` |  |
 
-Defined at line 440.
+Defined at line 461.
 
 ### `setup`
 
@@ -248,7 +266,7 @@ Defined at line 440.
 
 :VcxprojDatabase and \<leader>cV. Terminal only (init.lua calls it outside VSNeo): Visual Studio has its own IntelliSense, and VSNeo runs no clangd.
 
-Defined at line 478.
+Defined at line 499.
 
 ## Internal functions
 

@@ -43,7 +43,8 @@ nothing.
 1. MSBuild comes from the newest Visual Studio that vswhere finds. It needs MSBuild 17.8 or newer, which can print a
    target's items as JSON.
 2. Every project is asked at once, about a second each: the target `GetClCommandLines`, the one Visual Studio's
-   IntelliSense uses.
+   IntelliSense uses. Each project sees the solution's `SolutionDir`, `SolutionPath`, `SolutionName`,
+   `SolutionFileName` and `SolutionExt`, as in Visual Studio, so a project that imports `$(SolutionDir)...` finds it.
 3. Each source file (`.c`, `.cc`, `.cpp`, `.cxx`, `.c++`) becomes one entry with the project's own flags and `cl.exe`
    from its toolset. The include path Visual Studio shows as "VC++ Directories" is added as system headers
    (`/imsvc`), so clangd reports no warnings from them.

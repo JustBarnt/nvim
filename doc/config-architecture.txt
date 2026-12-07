@@ -387,6 +387,12 @@ and by file name                        (a worktree, another machine) starts
 `CustomBuild` counted only when its     CMake's projects each have a custom
 outputs include code                    build step that reruns CMake and
                                         writes a `.stamp` file
+The `Solution*` properties passed with  Visual Studio sets them when it builds
+`-p:`                                   through a solution. MSBuild run on a
+                                        lone `.vcxproj` doesn't, `SolutionDir`
+                                        falls back to the project's folder,
+                                        and an import of `$(SolutionDir)...`
+                                        stops the project's evaluation
 
 Not handled: a solution configuration that maps to a differently named project
 configuration. Headers a project generates while it builds exist only after

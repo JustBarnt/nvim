@@ -143,6 +143,25 @@ T["convert"]["counts the steps that generate code, not CMake's rerun rule"] = fu
   eq(vcx.convert(msbuild_json).generators, { CustomBuild = 1, QtMoc = 2 })
 end
 
+T["msbuild_command: the Solution* properties Visual Studio sets, so $(SolutionDir) imports resolve"] = function()
+  local cmd = vcx.msbuild_command("msbuild.exe", "D:/x/app/lib/lib.vcxproj", "D:/x/app/app.sln", "Debug|Win32")
+  local props = vim.tbl_filter(function(arg)
+    return arg:match("^%-p:") ~= nil
+  end, cmd)
+  eq(props, {
+    "-p:Configuration=Debug",
+    "-p:Platform=Win32",
+    "-p:SolutionDir=D:\\x\\app\\",
+    "-p:SolutionPath=D:\\x\\app\\app.sln",
+    "-p:SolutionName=app",
+    "-p:SolutionFileName=app.sln",
+    "-p:SolutionExt=.sln",
+  })
+  eq(vim.list_slice(cmd, 1, 2), { "msbuild.exe", "D:/x/app/lib/lib.vcxproj" })
+  local slnx = vcx.msbuild_command("msbuild.exe", "p.vcxproj", "D:/x/app/app.slnx", "Debug|x64")
+  eq(vim.tbl_contains(slnx, "-p:SolutionExt=.slnx"), true)
+end
+
 T["convert"]["x64 and ARM64 targets get their own cl.exe folder"] = function()
   eq(vcx.compiler { VCToolsInstallDir = "C:\\T\\", PlatformTarget = "x64" }, "C:/T/bin/Hostx64/x64/cl.exe")
   eq(vcx.compiler { VCToolsInstallDir = "C:\\T\\", PlatformTarget = "ARM64" }, "C:/T/bin/Hostx64/arm64/cl.exe")

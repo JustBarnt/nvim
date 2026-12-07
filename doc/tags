@@ -652,6 +652,7 @@ config-api-vcxproj-has_configuration	config-api-vcxproj.txt	/*config-api-vcxproj
 config-api-vcxproj-internal-functions	config-api-vcxproj.txt	/*config-api-vcxproj-internal-functions*
 config-api-vcxproj-key	config-api-vcxproj.txt	/*config-api-vcxproj-key*
 config-api-vcxproj-msbuild	config-api-vcxproj.txt	/*config-api-vcxproj-msbuild*
+config-api-vcxproj-msbuild_command	config-api-vcxproj.txt	/*config-api-vcxproj-msbuild_command*
 config-api-vcxproj-projects	config-api-vcxproj.txt	/*config-api-vcxproj-projects*
 config-api-vcxproj-public-functions	config-api-vcxproj.txt	/*config-api-vcxproj-public-functions*
 config-api-vcxproj-query	config-api-vcxproj.txt	/*config-api-vcxproj-query*
