@@ -59,7 +59,8 @@ or Release is given to each command) and has no way to switch the project from o
    `SolutionFileName` and `SolutionExt`, as in Visual Studio, so a project that imports `$(SolutionDir)...` finds it.
 3. Each source file (`.c`, `.cc`, `.cpp`, `.cxx`, `.c++`) becomes one entry with the project's own flags and `cl.exe`
    from its toolset. The include path Visual Studio shows as "VC++ Directories" is added as system headers
-   (`/imsvc`), so clangd reports no warnings from them.
+   (`/imsvc`), so clangd reports no warnings from them. A `Win32` project's entries also get `-m32`: clang parses for
+   x64 unless told otherwise, whatever folder `cl.exe` is in.
 4. A file that is in two projects keeps the first project's entry, as clangd takes one command per file.
 5. The folder is written under Neovim's cache folder, one per solution: `vcxproj/<solution name>-<hash>`. It holds
    `compile_commands.json`, and `vcxproj.json` that lists the projects it came from.

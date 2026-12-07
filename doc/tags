@@ -676,6 +676,7 @@ config-api-vcxproj-solution_for	config-api-vcxproj.txt	/*config-api-vcxproj-solu
 config-api-vcxproj-stale	config-api-vcxproj.txt	/*config-api-vcxproj-stale*
 config-api-vcxproj-status	config-api-vcxproj.txt	/*config-api-vcxproj-status*
 config-api-vcxproj-store_file	config-api-vcxproj.txt	/*config-api-vcxproj-store_file*
+config-api-vcxproj-target_arch	config-api-vcxproj.txt	/*config-api-vcxproj-target_arch*
 config-api-vcxproj-types	config-api-vcxproj.txt	/*config-api-vcxproj-types*
 config-api-vcxproj-utilsvcxproj	config-api-vcxproj.txt	/*config-api-vcxproj-utilsvcxproj*
 config-api-vcxproj-utilsvcxprojresult	config-api-vcxproj.txt	/*config-api-vcxproj-utilsvcxprojresult*

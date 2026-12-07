@@ -199,7 +199,7 @@ Parameter  Type                     Description
 
 - Returns `string`
 
-Defined at line 227.
+Defined at line 235.
 
 ------------------------------------------------------------------------------
 `convert`                                         *config-api-vcxproj-convert*
@@ -219,7 +219,7 @@ Parameter  Type     Description
 
 - Returns `utils.vcxproj.Result`
 
-Defined at line 265.
+Defined at line 271.
 
 ------------------------------------------------------------------------------
 `msbuild`                                         *config-api-vcxproj-msbuild*
@@ -230,7 +230,7 @@ MSBuild.exe from the newest Visual Studio (vswhere; cached).
 
 - Returns `string?`
 
-Defined at line 313.
+Defined at line 319.
 
 ------------------------------------------------------------------------------
 `msbuild_command`                         *config-api-vcxproj-msbuild_command*
@@ -252,7 +252,7 @@ Parameter   Type      Description
 
 - Returns `string[]`
 
-Defined at line 342.
+Defined at line 348.
 
 ------------------------------------------------------------------------------
 `query`                                             *config-api-vcxproj-query*
@@ -270,7 +270,7 @@ Parameter   Type                              Description
 `config`    `string`                          Configuration|Platform
 `on_done`   `fun(result?: utils.vcxproj.Result, err?: string)`
 
-Defined at line 376.
+Defined at line 382.
 
 ------------------------------------------------------------------------------
 `find`                                               *config-api-vcxproj-find*
@@ -286,7 +286,7 @@ Parameter  Type      Description
 
 - Returns `string[]`: candidates in the nearest folder that has any
 
-Defined at line 392.
+Defined at line 398.
 
 ------------------------------------------------------------------------------
 `generate`                                       *config-api-vcxproj-generate*
@@ -302,7 +302,7 @@ Parameter   Type      Description
 `solution`  `string`
 `config`    `string`
 
-Defined at line 411.
+Defined at line 417.
 
 ------------------------------------------------------------------------------
 `finish`                                           *config-api-vcxproj-finish*
@@ -322,7 +322,7 @@ Parameter   Type                      Description
 `results`   `utils.vcxproj.Result[]`
 `notes`     `string[]`
 
-Defined at line 460.
+Defined at line 466.
 
 ------------------------------------------------------------------------------
 `root`                                               *config-api-vcxproj-root*
@@ -339,7 +339,7 @@ Parameter   Type      Description
 
 - Returns `string`
 
-Defined at line 492.
+Defined at line 498.
 
 ------------------------------------------------------------------------------
 `stale`                                             *config-api-vcxproj-stale*
@@ -355,7 +355,7 @@ Parameter  Type      Description
 
 - Returns `string[]`
 
-Defined at line 503.
+Defined at line 509.
 
 ------------------------------------------------------------------------------
 `command`                                         *config-api-vcxproj-command*
@@ -370,7 +370,7 @@ Parameter  Type       Description
 `arg`      `string`
 `ask`      `boolean`
 
-Defined at line 523.
+Defined at line 529.
 
 ------------------------------------------------------------------------------
 `setup`                                             *config-api-vcxproj-setup*
@@ -380,7 +380,7 @@ Defined at line 523.
 :VcxprojDatabase and <leader>cV. Terminal only (init.lua calls it outside
 VSNeo): Visual Studio has its own IntelliSense, and VSNeo runs no clangd.
 
-Defined at line 563.
+Defined at line 569.
 
 ==============================================================================
 Internal functions                     *config-api-vcxproj-internal-functions*
@@ -443,6 +443,22 @@ The store, read once and kept until M.remember changes it.
 Defined at line 145.
 
 ------------------------------------------------------------------------------
+`target_arch`                                 *config-api-vcxproj-target_arch*
+
+`target_arch(props)`
+
+A project's target as cl.exe's bin folder names it: x86 (MSBuild's Win32), x64
+or arm64. Default x64.
+
+Parameter  Type                     Description
+---------  -----------------------  -------------------------------
+`props`    `table<string, string>`  MSBuild property PlatformTarget
+
+- Returns `string`
+
+Defined at line 226.
+
+------------------------------------------------------------------------------
 `generates_code`                           *config-api-vcxproj-generates_code*
 
 `generates_code(outputs)`
@@ -456,7 +472,7 @@ Parameter  Type       Description
 
 - Returns `boolean`
 
-Defined at line 246.
+Defined at line 252.
 
 ==============================================================================
 Settings and values                   *config-api-vcxproj-settings-and-values*
@@ -495,6 +511,6 @@ Field         Type                      Description
 `entries`     `table[]`                 compile_commands.json entries
 `generators`  `table<string, integer>`  generator item type to its count
 
-Defined at line 259.
+Defined at line 265.
 
 vim:tw=78:ts=8:noet:ft=help:norl:

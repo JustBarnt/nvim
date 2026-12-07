@@ -220,6 +220,14 @@ function M.database_dir(solution)
   return vim.fs.joinpath(vim.fn.stdpath("cache"), "vcxproj", name .. "-" .. vim.fn.sha256(key(solution)):sub(1, 10))
 end
 
+--- A project's target as cl.exe's bin folder names it: x86 (MSBuild's Win32), x64 or arm64. Default x64.
+---@param props table<string, string> MSBuild property PlatformTarget
+---@return string
+local function target_arch(props)
+  local target = (props.PlatformTarget or "x64"):lower()
+  return target == "win32" and "x86" or target
+end
+
 --- cl.exe for a project, as Visual Studio runs it: <VCToolsInstallDir>bin/Hostx64/<target>/cl.exe. The path names
 --- the install and toolset, from which lua/utils/clangd.lua sets up MSVC's environment and picks the matching clangd.
 ---@param props table<string, string> MSBuild properties VCToolsInstallDir and PlatformTarget
@@ -229,9 +237,7 @@ function M.compiler(props)
   if tools == "" then
     return "cl.exe"
   end
-  local target = (props.PlatformTarget or "x64"):lower()
-  target = target == "win32" and "x86" or target
-  return vim.fs.normalize(vim.fs.joinpath(tools, "bin", "Hostx64", target, "cl.exe"))
+  return vim.fs.normalize(vim.fs.joinpath(tools, "bin", "Hostx64", target_arch(props), "cl.exe"))
 end
 
 -- Files a build step writes that a compile reads.
@@ -266,6 +272,9 @@ function M.convert(json)
   local props = json.Properties or {}
   local items = json.Items or {}
   local compiler = M.compiler(props)
+  -- clang picks its target from its own default (x86_64), not from cl.exe's folder: without -m32 a Win32 project is
+  -- parsed as 64-bit (_WIN64 defined, 8-byte size_t and pointers), and code written for 32-bit fails to parse.
+  local head = '"' .. compiler .. '"' .. (target_arch(props) == "x86" and " -m32" or "")
   local system = {}
   for dir in (props.IncludePath or ""):gmatch("[^;]+") do
     if vim.trim(dir) ~= "" then
@@ -280,10 +289,7 @@ function M.convert(json)
         table.insert(entries, {
           directory = group.WorkingDirectory,
           file = file,
-          command = table.concat(
-            { '"' .. compiler .. '"', group.Identity, table.concat(system, " "), '"' .. file .. '"' },
-            " "
-          ),
+          command = table.concat({ head, group.Identity, table.concat(system, " "), '"' .. file .. '"' }, " "),
         })
       end
     end

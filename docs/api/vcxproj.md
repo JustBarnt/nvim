@@ -154,7 +154,7 @@ cl.exe for a project, as Visual Studio runs it: \<VCToolsInstallDir>bin/Hostx64/
 
 - Returns `string`
 
-Defined at line 227.
+Defined at line 235.
 
 ### `convert`
 
@@ -168,7 +168,7 @@ Converts MSBuild's -getItem/-getProperty JSON for one project into compile_comma
 
 - Returns `utils.vcxproj.Result`
 
-Defined at line 265.
+Defined at line 271.
 
 ### `msbuild`
 
@@ -178,7 +178,7 @@ MSBuild.exe from the newest Visual Studio (vswhere; cached).
 
 - Returns `string?`
 
-Defined at line 313.
+Defined at line 319.
 
 ### `msbuild_command`
 
@@ -195,7 +195,7 @@ The MSBuild command that asks one project of `solution` for its command lines. I
 
 - Returns `string[]`
 
-Defined at line 342.
+Defined at line 348.
 
 ### `query`
 
@@ -211,7 +211,7 @@ Asks MSBuild for one project's command lines, in the background.
 | `config` | `string` | Configuration\|Platform |
 | `on_done` | `fun(result?: utils.vcxproj.Result, err?: string)` |  |
 
-Defined at line 376.
+Defined at line 382.
 
 ### `find`
 
@@ -225,7 +225,7 @@ The solutions (.slnx, .sln) in the nearest folder above `dir` that has one, else
 
 - Returns `string[]`: candidates in the nearest folder that has any
 
-Defined at line 392.
+Defined at line 398.
 
 ### `generate`
 
@@ -238,7 +238,7 @@ Writes the database for a solution and Configuration|Platform: every project que
 | `solution` | `string` |  |
 | `config` | `string` |  |
 
-Defined at line 411.
+Defined at line 417.
 
 ### `finish`
 
@@ -253,7 +253,7 @@ Once every project's query is back: merges their entries (a file in two projects
 | `results` | `utils.vcxproj.Result[]` |  |
 | `notes` | `string[]` |  |
 
-Defined at line 460.
+Defined at line 466.
 
 ### `root`
 
@@ -267,7 +267,7 @@ The clangd root a solution's files get: their root marker, as after/lsp/clangd.l
 
 - Returns `string`
 
-Defined at line 492.
+Defined at line 498.
 
 ### `stale`
 
@@ -281,7 +281,7 @@ Projects changed since the database in `dir` was written, when it came from this
 
 - Returns `string[]`
 
-Defined at line 503.
+Defined at line 509.
 
 ### `command`
 
@@ -294,7 +294,7 @@ Defined at line 503.
 | `arg` | `string` |  |
 | `ask` | `boolean` |  |
 
-Defined at line 523.
+Defined at line 529.
 
 ### `setup`
 
@@ -302,7 +302,7 @@ Defined at line 523.
 
 :VcxprojDatabase and \<leader>cV. Terminal only (init.lua calls it outside VSNeo): Visual Studio has its own IntelliSense, and VSNeo runs no clangd.
 
-Defined at line 563.
+Defined at line 569.
 
 ## Internal functions
 
@@ -354,6 +354,20 @@ The store, read once and kept until M.remember changes it.
 
 Defined at line 145.
 
+### `target_arch`
+
+`target_arch(props)`
+
+A project's target as cl.exe's bin folder names it: x86 (MSBuild's Win32), x64 or arm64. Default x64.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `props` | `table<string, string>` | MSBuild property PlatformTarget |
+
+- Returns `string`
+
+Defined at line 226.
+
 ### `generates_code`
 
 `generates_code(outputs)`
@@ -366,7 +380,7 @@ Whether a build step's Outputs (;-separated) include a header or a source file.
 
 - Returns `boolean`
 
-Defined at line 246.
+Defined at line 252.
 
 ## Settings and values
 
@@ -397,4 +411,4 @@ Defined at line 11.
 | `entries` | `table[]` | compile_commands.json entries |
 | `generators` | `table<string, integer>` | generator item type to its count |
 
-Defined at line 259.
+Defined at line 265.
