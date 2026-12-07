@@ -12,12 +12,9 @@ local base = {
 ---@type vim.lsp.Config
 return {
   cmd = function(dispatchers, config)
-    -- No root marker (a loose .cpp outside any project): plain clangd, nothing to detect or save a choice for.
-    -- Each start is recorded for :LspInfo, which can't read a function cmd.
-    if not config.root_dir then
-      Utils.lsp.record("clangd", nil, base)
-      return vim.lsp.rpc.start(base, dispatchers)
-    end
+    -- root_dir below always sets a root: a buffer with none (a loose .cpp outside any project) starts no clangd, as
+    -- Neovim activates a server only through on_dir. Each start is recorded for :LspInfo, which can't read a function
+    -- cmd.
     local cmd, env = Utils.clangd.command(config.root_dir, base)
     Utils.lsp.record("clangd", config.root_dir, cmd, env)
     return vim.lsp.rpc.start(cmd, dispatchers, { cwd = config.root_dir, env = env })
