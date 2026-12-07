@@ -245,6 +245,121 @@ T["generate"]["write writes nothing when a page is broken"] = function()
   vim.fn.delete(root, "rf")
 end
 
+T["api"] = MiniTest.new_set()
+
+local api = dofile("scripts/docs/api.lua")
+
+T["api"]["types with spaces inside brackets, and fun(...): T"] = function()
+  eq({ api.split_type("fun(a: string): integer the rest") }, { "fun(a: string): integer", "the rest" })
+  eq({ api.split_type("table<string, integer> by name") }, { "table<string, integer>", "by name" })
+  eq({ api.split_type("{ a: string, b?: integer }") }, { "{ a: string, b?: integer }", "" })
+  eq({ api.split_type("string? err") }, { "string?", "err" })
+end
+
+--- A module in a temporary repo: lua/utils/sample.lua.
+---@return string root
+local function sample_module()
+  local root = vim.fs.normalize(vim.fn.tempname())
+  vim.fn.mkdir(root .. "/lua/utils", "p")
+  vim.fn.writefile({
+    "-- A sample module: what it is for.",
+    "--",
+    "-- Second paragraph of the introduction.",
+    "",
+    "local M = {}",
+    "",
+    "-- How long to wait, in ms.",
+    "M.wait = 200",
+    "",
+    '---@alias sample.Kind "a"|"b"',
+    "",
+    "--- A thing.",
+    "---@class sample.Thing",
+    "---@field name string its name",
+    "---@field kind sample.Kind",
+    "",
+    "--- Reads <CR> and *proj. Not `a and false or nil`:",
+    "--- that idiom gives nil.",
+    "---@param path string where",
+    "---@param on_done fun(ok: boolean): nil called once",
+    "---@return sample.Thing? thing, string? err",
+    "function M.read(path, on_done) end",
+    "",
+    "--- Internal: why it exists.",
+    "local function helper(x) end",
+    "",
+    "local function bare() end",
+    "",
+    "return M",
+  }, root .. "/lua/utils/sample.lua")
+  return root
+end
+
+T["api"]["a module's page: intro, public and internal functions, values, types; undocumented listed"] = function()
+  local root = sample_module()
+  local lines, undocumented = api.page(api.read(root, "lua/utils/sample.lua"))
+  local text = table.concat(lines, "\n")
+  vim.fn.delete(root, "rf")
+  eq(lines[1], "# `utils.sample`")
+  eq(text:find("A sample module: what it is for.\n\nSecond paragraph of the introduction.", 1, true) ~= nil, true)
+  -- Sections in order, each entry under its own heading.
+  local order = {}
+  for _, l in ipairs(lines) do
+    if l:match("^##") then
+      table.insert(order, l)
+    end
+  end
+  eq(order, {
+    "## Public functions",
+    "### `read`",
+    "## Internal functions",
+    "### `helper`",
+    "### `bare`",
+    "## Settings and values",
+    "### `wait`",
+    "## Types",
+    "### `sample.Kind`",
+    "### `sample.Thing`",
+  })
+  -- The signature under the heading, so the heading's tag stays short.
+  eq(text:find("### `read`\n\n`sample.read(path, on_done)`", 1, true) ~= nil, true)
+  -- Comment text escaped for Markdown, code kept; the parameter table and both returns.
+  eq(text:find("Reads \\<CR> and \\*proj. Not `a and false or nil`: that idiom gives nil.", 1, true) ~= nil, true)
+  eq(text:find("| `on_done` | `fun(ok: boolean): nil` | called once |", 1, true) ~= nil, true)
+  eq(text:find("- Returns `sample.Thing?`: thing\n- Returns `string?`: err", 1, true) ~= nil, true)
+  eq(text:find("Default: `200`", 1, true) ~= nil, true)
+  eq(text:find('One of: `"a"|"b"`.', 1, true) ~= nil, true)
+  eq(text:find("| `name` | `string` | its name |", 1, true) ~= nil, true)
+  eq(undocumented, { "lua/utils/sample.lua:27 bare" })
+end
+
+T["api"]["the generator writes the page as Markdown and :help, and checks it like the rest"] = function()
+  local root = sample_module()
+  local build = generate.build(root)
+  eq(build.errors, {})
+  eq(build.notes, { "lua/utils/sample.lua:27 bare: no description" })
+  eq(build.files["docs/api/sample.md"] ~= nil, true)
+  -- The index: :help config-api, a row per module linking to its page.
+  eq(build.files["docs/api.md"][1], "# Code reference")
+  eq(
+    vim.tbl_contains(
+      build.files["docs/api.md"],
+      "| [`utils.sample`](api/sample.md) | A sample module: what it is for. |"
+    ),
+    true
+  )
+  eq(build.files["doc/tags"][1]:match("^config%-api\t") ~= nil, true)
+  eq(build.files["doc/config-api-sample.txt"][1]:match("^%*config%-api%-sample%.txt%*") ~= nil, true)
+  generate.write(root)
+  eq((generate.check(root)), {})
+  -- A module removed: its page is a leftover.
+  vim.fn.delete(root .. "/lua/utils/sample.lua")
+  vim.fn.writefile({ "local M = {}", "return M" }, root .. "/lua/utils/other.lua")
+  local problems = generate.check(root)
+  eq(vim.tbl_contains(problems, "docs/api/sample.md: no page makes it any more"), true)
+  vim.fn.delete(root, "rf")
+end
+
 T[":help finds the generated tags"] = function()
   local dir = vim.fs.normalize(vim.fn.tempname())
   vim.fn.mkdir(dir .. "/doc", "p")

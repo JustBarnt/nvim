@@ -1,0 +1,285 @@
+*config-api-statusline.txt*                                 `utils.statusline`
+
+`utils.statusline`                                     *config-api-statusline*
+
+The statusline (terminal only: VSNeo would draw it inside Visual Studio). Set
+in lua/user/options.lua.
+
+To change it, edit M.layout: where each component sits, and its score. When
+the line is wider than the screen, the lowest score drops first, and on a tie
+the one further right. A component is a function in `components` returning
+segments, or nil when it has nothing to show.
+
+Source: `lua/utils/statusline.lua`. Generated from its comments by
+`scripts/docs/api.lua`.
+
+==============================================================================
+Public functions                      *config-api-statusline-public-functions*
+
+------------------------------------------------------------------------------
+`fit`                                              *config-api-statusline-fit*
+
+`statusline.fit(items, available)`
+
+Which components to show when they must fit in `available` columns. Pure:
+takes widths, returns names. Items are in screen order, left to right. Shown
+components are separated by one space.
+
+Parameter    Type                Description
+-----------  ------------------  -----------
+`items`      `StatuslineItem[]`
+`available`  `integer`
+
+- Returns `table<string, boolean>`: shown
+
+Defined at line 47.
+
+------------------------------------------------------------------------------
+`render`                                        *config-api-statusline-render*
+
+`statusline.render()`
+
+Defined at line 345.
+
+------------------------------------------------------------------------------
+`setup`                                          *config-api-statusline-setup*
+
+`statusline.setup()`
+
+Defined at line 372.
+
+==============================================================================
+Internal functions                  *config-api-statusline-internal-functions*
+
+------------------------------------------------------------------------------
+`get_hl`                                        *config-api-statusline-get_hl*
+
+`get_hl(group)`
+
+Parameter  Type      Description
+---------  --------  -----------
+`group`    `string`
+
+- Returns `vim.api.keyset.get_hl_info`
+
+Defined at line 84.
+
+------------------------------------------------------------------------------
+`set_highlights`                        *config-api-statusline-set_highlights*
+
+`set_highlights()`
+
+Defined at line 98.
+
+------------------------------------------------------------------------------
+`current_mode`                            *config-api-statusline-current_mode*
+
+`current_mode()`
+
+- Returns `string`: name
+- Returns `string`: family
+
+Defined at line 142.
+
+------------------------------------------------------------------------------
+`icon`                                            *config-api-statusline-icon*
+
+`icon(icon)`
+
+Parameter  Type          Description
+---------  ------------  -----------
+`icon`     `CustomIcon`
+
+- Returns `StatuslineSegment`
+
+Defined at line 152.
+
+------------------------------------------------------------------------------
+`components.mode`                       *config-api-statusline-componentsmode*
+
+`components.mode()`
+
+Defined at line 166.
+
+------------------------------------------------------------------------------
+`components.branch`                   *config-api-statusline-componentsbranch*
+
+`components.branch()`
+
+Defined at line 171.
+
+------------------------------------------------------------------------------
+`components.file`                       *config-api-statusline-componentsfile*
+
+`components.file()`
+
+Defined at line 187.
+
+------------------------------------------------------------------------------
+`components.macro`                     *config-api-statusline-componentsmacro*
+
+`components.macro()`
+
+Defined at line 199.
+
+------------------------------------------------------------------------------
+`components.dap`                         *config-api-statusline-componentsdap*
+
+`components.dap()`
+
+Defined at line 207.
+
+------------------------------------------------------------------------------
+`components.lsp_progress`       *config-api-statusline-componentslsp_progress*
+
+`components.lsp_progress()`
+
+Defined at line 218.
+
+------------------------------------------------------------------------------
+`components.diagnostics`         *config-api-statusline-componentsdiagnostics*
+
+`components.diagnostics()`
+
+Defined at line 229.
+
+------------------------------------------------------------------------------
+`components.selection`             *config-api-statusline-componentsselection*
+
+`components.selection()`
+
+Defined at line 245.
+
+------------------------------------------------------------------------------
+`components.wordcount`             *config-api-statusline-componentswordcount*
+
+`components.wordcount()`
+
+Defined at line 255.
+
+------------------------------------------------------------------------------
+`components.format`                   *config-api-statusline-componentsformat*
+
+`components.format()`
+
+Shown only when unusual: anything but unix line endings in utf-8 without a
+BOM.
+
+Defined at line 270.
+
+------------------------------------------------------------------------------
+`components.indent`                   *config-api-statusline-componentsindent*
+
+`components.indent()`
+
+Defined at line 289.
+
+------------------------------------------------------------------------------
+`components.lsp_clients`         *config-api-statusline-componentslsp_clients*
+
+`components.lsp_clients()`
+
+Defined at line 295.
+
+------------------------------------------------------------------------------
+`components.npp`                         *config-api-statusline-componentsnpp*
+
+`components.npp()`
+
+The cursor's Notepad++ line in a log whose line numbers differ from
+Notepad++'s (lua/utils/npp.lua).
+
+Defined at line 306.
+
+------------------------------------------------------------------------------
+`components.position`               *config-api-statusline-componentsposition*
+
+`components.position()`
+
+Defined at line 311.
+
+------------------------------------------------------------------------------
+`components.clock`                     *config-api-statusline-componentsclock*
+
+`components.clock()`
+
+Defined at line 317.
+
+------------------------------------------------------------------------------
+`serialize`                                  *config-api-statusline-serialize*
+
+`serialize(segments)`
+
+Parameter   Type                   Description
+----------  ---------------------  -----------
+`segments`  `StatuslineSegment[]`
+
+- Returns `string`
+
+Defined at line 330.
+
+------------------------------------------------------------------------------
+`width`                                          *config-api-statusline-width*
+
+`width(str)`
+
+Display width of a statusline string: highlight codes count 0, icons and wide
+characters their real width.
+
+Parameter  Type      Description
+---------  --------  -----------
+`str`      `string`
+
+- Returns `integer`
+
+Defined at line 341.
+
+==============================================================================
+Settings and values                *config-api-statusline-settings-and-values*
+
+------------------------------------------------------------------------------
+`layout`                                        *config-api-statusline-layout*
+
+Left to right in each section. { name, score }: when the line does not fit,
+the lowest score drops first. Scores leave gaps, so a new component slots in
+between without renumbering.
+
+Defined at line 13.
+
+------------------------------------------------------------------------------
+`components`                                *config-api-statusline-components*
+
+Default: `components`
+
+Defined at line 322.
+
+==============================================================================
+Types                                            *config-api-statusline-types*
+
+------------------------------------------------------------------------------
+`utils.statusline`                     *config-api-statusline-utilsstatusline*
+
+Defined at line 9.
+
+------------------------------------------------------------------------------
+`StatuslineSegment`                  *config-api-statusline-statuslinesegment*
+
+Field   Type      Description
+------  --------  -----------------------------------------------
+`text`  `string`  plain text; % is escaped when the line is built
+`hl?`   `string`  highlight group, default StatusLine
+
+Defined at line 32.
+
+------------------------------------------------------------------------------
+`StatuslineItem`                        *config-api-statusline-statuslineitem*
+
+Field    Type       Description
+-------  ---------  -------------------------------------------------
+`name`   `string`
+`score`  `integer`
+`width`  `integer`  display width, 0 when the component shows nothing
+
+Defined at line 41.
+
+vim:tw=78:ts=8:noet:ft=help:norl:

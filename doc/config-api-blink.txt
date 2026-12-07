@@ -1,0 +1,82 @@
+*config-api-blink.txt*                                           `utils.blink`
+
+`utils.blink`                                               *config-api-blink*
+
+Source: `lua/utils/blink.lua`. Generated from its comments by
+`scripts/docs/api.lua`.
+
+==============================================================================
+Public functions                           *config-api-blink-public-functions*
+
+------------------------------------------------------------------------------
+`use_rust`                                         *config-api-blink-use_rust*
+
+`blink.use_rust()`
+
+Switches the running blink to the Rust matcher, once the library for blink's
+current commit is built. Uses blink.cmp.fuzzy, internal to blink, so a failure
+(say a blink update renames it) becomes a notification rather than an error:
+blink's own setup picks the Rust matcher on the next start anyway.
+
+- Returns `boolean`: switched
+
+Defined at line 137.
+
+------------------------------------------------------------------------------
+`build`                                               *config-api-blink-build*
+
+`blink.build()`
+
+blink.cmp's build hook. cargo takes 3-5 minutes, and waiting for it (the
+build's :pwait()) froze Neovim that long, so the build runs in the background:
+blink keeps the Lua matcher meanwhile and switches when the build is done. A
+session already on the Rust matcher (an update) can't load a second library
+for the same module, so it is told a restart is needed instead. blink reports
+the build's own progress and errors.
+
+Defined at line 168.
+
+==============================================================================
+Settings and values                     *config-api-blink-settings-and-values*
+
+------------------------------------------------------------------------------
+`appearance`                                     *config-api-blink-appearance*
+
+Defined at line 7.
+
+------------------------------------------------------------------------------
+`keymap`                                             *config-api-blink-keymap*
+
+Default: `{ preset = "default" }`
+
+Defined at line 12.
+
+------------------------------------------------------------------------------
+`cmdline`                                           *config-api-blink-cmdline*
+
+Defined at line 15.
+
+------------------------------------------------------------------------------
+`completion`                                     *config-api-blink-completion*
+
+Defined at line 38.
+
+------------------------------------------------------------------------------
+`signature`                                       *config-api-blink-signature*
+
+Defined at line 79.
+
+------------------------------------------------------------------------------
+`sources`                                           *config-api-blink-sources*
+
+Defined at line 88.
+
+==============================================================================
+Types                                                 *config-api-blink-types*
+
+------------------------------------------------------------------------------
+`utils.blink`                                    *config-api-blink-utilsblink*
+
+Defined at line 4.
+
+vim:tw=78:ts=8:noet:ft=help:norl:

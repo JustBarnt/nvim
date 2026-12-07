@@ -9,8 +9,15 @@ local M = {}
 -- (The parentheses keep gsub's second result, the count, from reaching normalize as its opts.)
 local here = vim.fs.dirname(vim.fs.normalize((debug.getinfo(1, "S").source:gsub("^@", ""))))
 local vimdoc = dofile(here .. "/vimdoc.lua")
+local api = dofile(here .. "/api.lua")
 
---- The Markdown pages under docs/, as paths relative to the repo root with /, in a stable order.
+-- Markdown pages the generator writes itself (the code reference and its index); everything else under docs/ is
+-- written by hand.
+local function generated_md(rel)
+  return rel:match("^docs/api/") ~= nil or rel == "docs/api.md"
+end
+
+--- The hand-written Markdown pages under docs/, as paths relative to the repo root with /, in a stable order.
 ---@param root string
 ---@return string[]
 function M.pages(root)
@@ -20,8 +27,9 @@ function M.pages(root)
   end
   local out = {}
   for name, kind in vim.fs.dir(docs, { depth = math.huge }) do
-    if kind == "file" and name:match("%.md$") then
-      table.insert(out, "docs/" .. name)
+    local rel = "docs/" .. name
+    if kind == "file" and name:match("%.md$") and not generated_md(rel) then
+      table.insert(out, rel)
     end
   end
   table.sort(out)
@@ -40,22 +48,45 @@ end
 ---@class docs.Build
 ---@field files table<string, string[]> generated files by path relative to the root, with /
 ---@field errors string[] what stops the docs being right: unsupported Markdown, a link to no heading, two pages with one name
+---@field notes string[] worth knowing, not a failure: the functions with no description
 
 --- Every generated file, built in memory.
 ---@param root string
+---@param opts? { api?: boolean } api = false leaves out the code reference (the tests build small trees)
 ---@return docs.Build
-function M.build(root)
+function M.build(root, opts)
   local files, errors, tags = {}, {}, {}
+  local notes = {}
   local links = {} ---@type { tag: string, where: string }[]
   local seen = {} ---@type table<string, string> page name -> its file
 
+  -- Markdown to convert: the hand-written pages from disk, and the code reference built here (also written as
+  -- Markdown, for GitHub).
+  local sources = {} ---@type { rel: string, lines: string[] }[]
   for _, rel in ipairs(M.pages(root)) do
+    table.insert(sources, { rel = rel, lines = read_lines(root .. "/" .. rel) })
+  end
+  if not (opts and opts.api == false) and vim.uv.fs_stat(root .. "/lua/utils") then
+    local pages, undocumented = api.build(root)
+    local names = vim.tbl_keys(pages)
+    table.sort(names)
+    for _, rel in ipairs(names) do
+      files[rel] = pages[rel]
+      table.insert(sources, { rel = rel, lines = pages[rel] })
+    end
+    for _, u in ipairs(undocumented) do
+      table.insert(notes, u .. ": no description")
+    end
+  end
+
+  for _, source in ipairs(sources) do
+    local rel = source.rel
     local page = vimdoc.page_of(rel)
     if seen[page] then
       table.insert(errors, ("%s and %s both make the page %s"):format(seen[page], rel, vimdoc.tag(page)))
     else
       seen[page] = rel
-      local ok, result = pcall(vimdoc.convert, table.concat(read_lines(root .. "/" .. rel), "\n"), {
+      local ok, result = pcall(vimdoc.convert, table.concat(source.lines, "\n"), {
         page = page,
         file = rel,
       })
@@ -88,7 +119,7 @@ function M.build(root)
       return ("%s\t%s\t/*%s*"):format(tag, tags[tag], tag)
     end, names)
   end
-  return { files = files, errors = errors }
+  return { files = files, errors = errors, notes = notes }
 end
 
 --- Generated files on disk that the build no longer makes (a page removed or renamed).
@@ -106,6 +137,16 @@ local function extras(root, files)
       end
     end
   end
+  -- A code reference page for a module that is gone.
+  local api_dir = root .. "/docs/api"
+  if vim.uv.fs_stat(api_dir) then
+    for name, kind in vim.fs.dir(api_dir) do
+      local rel = "docs/api/" .. name
+      if kind == "file" and name:match("%.md$") and not files[rel] then
+        table.insert(out, rel)
+      end
+    end
+  end
   table.sort(out)
   return out
 end
@@ -113,7 +154,7 @@ end
 --- What is wrong with the committed docs: the build's errors, then each generated file that is stale, missing or no
 --- longer generated. Empty when all is current.
 ---@param root string
----@return string[]
+---@return string[] problems, string[] notes
 function M.check(root)
   local build = M.build(root)
   local problems = vim.list_slice(build.errors)
@@ -130,7 +171,7 @@ function M.check(root)
   for _, rel in ipairs(extras(root, build.files)) do
     table.insert(problems, rel .. ": no page makes it any more")
   end
-  return problems
+  return problems, build.notes
 end
 
 --- Writes every generated file and removes the ones no page makes any more. Writes nothing when the build has

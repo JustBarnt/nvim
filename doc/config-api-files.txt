@@ -1,0 +1,86 @@
+*config-api-files.txt*                                           `utils.files`
+
+`utils.files`                                               *config-api-files*
+
+Source: `lua/utils/files.lua`. Generated from its comments by
+`scripts/docs/api.lua`.
+
+==============================================================================
+Public functions                           *config-api-files-public-functions*
+
+------------------------------------------------------------------------------
+`line_count`                                     *config-api-files-line_count*
+
+`files.line_count(path)`
+
+Number of lines in a file, counted the way Neovim counts them (by "\n", so a
+CRLF file counts once per line). Never loads the file whole, so even a file
+too big to preview is counted.
+
+Parameter  Type      Description
+---------  --------  -----------
+`path`     `string`
+
+- Returns `integer?`: lines
+- Returns `nil`: when the file cannot be read
+
+Defined at line 72.
+
+------------------------------------------------------------------------------
+`read_lines`                                     *config-api-files-read_lines*
+
+`files.read_lines(path, first, last, max_len)`
+
+Lines first..last (1-based, inclusive) of a file, without reading the lines
+before them from the top: seeks to the nearest recorded offset first. A
+trailing "\r" (CRLF) is removed; lines longer than max_len are cut and end in
+"...".
+
+Parameter   Type       Description
+----------  ---------  -----------
+`path`      `string`
+`first`     `integer`
+`last`      `integer`
+`max_len?`  `integer`
+
+- Returns `string[]?`: lines
+- Returns `nil`: when the file cannot be read
+
+Defined at line 85.
+
+==============================================================================
+Internal functions                       *config-api-files-internal-functions*
+
+------------------------------------------------------------------------------
+`scan`                                                 *config-api-files-scan*
+
+`scan(path)`
+
+Reads a file once in 1 MB chunks: counts its lines and records the offsets.
+Cached by path, size and mtime.
+
+Parameter  Type      Description
+---------  --------  -----------
+`path`     `string`
+
+- Returns `utils.files.Scan?`
+
+Defined at line 20.
+
+==============================================================================
+Types                                                 *config-api-files-types*
+
+------------------------------------------------------------------------------
+`utils.files.Scan`                           *config-api-files-utilsfilesscan*
+
+Field      Type                       Description
+---------  -------------------------  ----------------------------------------
+`size`     `integer`
+`mtime`    `integer`
+`lines`    `integer`
+`offsets`  `table<integer, integer>`  offsets[k] = byte offset (0-based) of
+                                      line k * STEP + 1
+
+Defined at line 13.
+
+vim:tw=78:ts=8:noet:ft=help:norl:

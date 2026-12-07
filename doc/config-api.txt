@@ -1,0 +1,96 @@
+*config-api.txt*                                                Code reference
+
+Code reference                                                    *config-api*
+
+One page per module in `lua/utils/`, generated from the code's comments: what
+each function does, and, for the internal ones especially, why it is done that
+way. In Neovim, `:help config-api-<module>` opens a module's page.
+
+Module                                  What it is
+--------------------------------------  --------------------------------------
+`utils.blink` |config-api-blink|
+`utils.clangd` |config-api-clangd|      Gives clangd the right
+                                        compile_commands.json and toolchain
+                                        for a project, with no symlink or
+                                        manual step.
+`utils.cmake` |config-api-cmake|        CMake presets and build folders, read
+                                        from the files instead of parsing
+                                        `cmake --list-presets` text.
+`utils.dap` |config-api-dap|            Debugger setup: signs, the
+                                        stopped-line highlight, step keys that
+                                        exist only while a session runs, and
+                                        the adapters and launch configs per
+                                        language (C, C++ and PHP here).
+`utils.dataflow.core`                   The parts of pass 1 every language
+|config-api-dataflow.core|              shares: units, variables, occurrences,
+                                        writes, and the helpers the language
+                                        rules build on.
+`utils.dataflow.cpp`                    C++ rules for the data flow analysis.
+|config-api-dataflow.cpp|
+`utils.dataflow.cs`                     C# rules for the data flow analysis.
+|config-api-dataflow.cs|
+`utils.dataflow` |config-api-dataflow|  Information flow inside one function:
+                                        which parts of it feed the value under
+                                        the cursor, or are fed by it.
+`utils.dataflow.js`                     JavaScript and TypeScript rules for
+|config-api-dataflow.js|                the data flow analysis (the
+                                        javascript, typescript and tsx
+                                        grammars share them).
+`utils.dataflow.lua`                    Lua rules for the data flow analysis:
+|config-api-dataflow.lua|               what each construct reads and writes.
+`utils.dataflow.php`                    PHP rules for the data flow analysis.
+|config-api-dataflow.php|
+`utils.dotnet` |config-api-dotnet|      Which MSBuild easy-dotnet's server
+                                        loads, chosen once at startup from the
+                                        projects in the folder Neovim opens
+                                        in.
+`utils.files` |config-api-files|
+`utils.focus` |config-api-focus|        Focus mode: fades the parts of a
+                                        function that neither feed nor are fed
+                                        by the value under the cursor, so the
+                                        code that matters stands out.
+`utils.format` |config-api-format|      :FormatAs [filetype] and grF: format
+                                        the selected lines as another
+                                        filetype, for example XML or JSON
+                                        inside a log file.
+`utils.git` |config-api-git|
+`utils` |config-api-utils|              `Utils.<name>` loads
+                                        lua/utils/<name>.lua on first use.
+`utils.lsp` |config-api-lsp|
+`utils.msvc` |config-api-msvc|          The MSVC toolchain environment from
+                                        vcvarsall.bat, which Visual Studio and
+                                        its Developer Command Prompt set up
+                                        before running compilers.
+`utils.npp` |config-api-npp|            Notepad++ line numbers for log files.
+`utils.overseer` |config-api-overseer|  Overseer templates for what overseer
+                                        cannot discover itself.
+`utils.qml` |config-api-qml|            qmlls for QML: Waku shells (Brent's
+                                        Waku, a Windows shell with a
+                                        Quickshell-compatible QML API), later
+                                        Qt apps.
+`utils.solution` |config-api-solution|  Visual Studio solutions as a tree: the
+                                        solution, its solution folders, its
+                                        projects and its solution items, read
+                                        from the .sln or .slnx as text (no
+                                        MSBuild).
+`utils.solution_view`                   The solution view: Snacks' explorer in
+|config-api-solution_view|              a second mode, showing a Visual Studio
+                                        solution as Solution Explorer does.
+`utils.statusline-icons`
+|config-api-statusline-icons|
+`utils.statusline`                      The statusline (terminal only: VSNeo
+|config-api-statusline|                 would draw it inside Visual Studio).
+`utils.treesitter`
+|config-api-treesitter|
+`utils.ui` |config-api-ui|
+`utils.vcxproj` |config-api-vcxproj|    compile_commands.json for Visual
+                                        Studio C++ projects (.vcxproj), so
+                                        clangd works on them.
+`utils.wezterm` |config-api-wezterm|
+`utils.xml` |config-api-xml|            XML schemas for lemminx, found the way
+                                        Visual Studio finds them: by matching
+                                        a document's namespace (xmlns) against
+                                        the targetNamespace of every schema it
+                                        knows.
+
+vim:tw=78:ts=8:noet:ft=help:norl:

@@ -1,0 +1,336 @@
+# `utils.vcxproj`
+
+compile_commands.json for Visual Studio C++ projects (.vcxproj), so clangd works on them. Visual Studio's IntelliSense gets each file's compiler flags from an MSBuild target, GetClCommandLines (Microsoft.Cpp.DesignTime.targets), and MSBuild 17.8+ prints a target's items as JSON with -getItem: the exact command lines, about a second per project, without building. Each command becomes one compile_commands.json entry per source file. Plan and tests behind it: https://claude.ai/artifact/VHqWGa7bcLc2vXrKHQr3EH
+
+Limit, as in Visual Studio: headers a project generates while it builds (custom build steps, MIDL, Qt's moc) exist only after one build; the command says which projects have such steps.
+
+Source: `lua/utils/vcxproj.lua`. Generated from its comments by `scripts/docs/api.lua`.
+
+## Public functions
+
+### `projects`
+
+`vcxproj.projects(path)`
+
+The .vcxproj files of a solution (.sln or .slnx), or the project itself. Absolute, normalized paths, in the order the solution's tree shows them (lua/utils/solution.lua).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `path` | `string` |  |
+
+- Returns `string[]`
+
+Defined at line 49.
+
+### `configurations`
+
+`vcxproj.configurations(projects)`
+
+The Configuration|Platform pairs the projects declare (ProjectConfiguration items), in their order, without repeats.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `projects` | `string[]` |  |
+
+- Returns `string[]`
+
+Defined at line 66.
+
+### `solution_configurations`
+
+`vcxproj.solution_configurations(path)`
+
+The Configuration|Platform pairs to build a solution with, which MSBuild takes from the solution, not its projects (a solution's Debug|x86 builds the projects' Debug|Win32). From a .sln's SolutionConfigurationPlatforms, a .slnx's BuildType and Platform names, or a .vcxproj's own ProjectConfiguration items.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `path` | `string` |  |
+
+- Returns `string[]`
+
+Defined at line 84.
+
+### `has_configuration`
+
+`vcxproj.has_configuration(project, config)`
+
+Whether a project declares a configuration.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `project` | `string` |  |
+| `config` | `string` |  |
+
+- Returns `boolean`
+
+Defined at line 117.
+
+### `remembered`
+
+`vcxproj.remembered(solution)`
+
+The configuration remembered for a solution: by its path, else by its file name.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `solution` | `string` |  |
+
+- Returns `string?`
+
+Defined at line 135.
+
+### `remember`
+
+`vcxproj.remember(solution, config)`
+
+Remembers the Configuration|Platform picked for a solution, twice: by its path, and by its file name, so a second checkout of the same solution elsewhere (a worktree, home and work) starts from the same choice (Brent's call in the qmlls/vcxproj doc).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `solution` | `string` |  |
+| `config` | `string` |  |
+
+Defined at line 145.
+
+### `database_dir`
+
+`vcxproj.database_dir(solution)`
+
+Where a solution's compile_commands.json goes: Neovim's cache folder, one folder per solution path.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `solution` | `string` |  |
+
+- Returns `string`
+
+Defined at line 156.
+
+### `compiler`
+
+`vcxproj.compiler(props)`
+
+cl.exe for a project, as Visual Studio runs it: \<VCToolsInstallDir>bin/Hostx64/\<target>/cl.exe. The path names the install and toolset, from which lua/utils/clangd.lua sets up MSVC's environment and picks the matching clangd.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `props` | `table<string, string>` | MSBuild properties VCToolsInstallDir and PlatformTarget |
+
+- Returns `string`
+
+Defined at line 165.
+
+### `convert`
+
+`vcxproj.convert(json)`
+
+Converts MSBuild's -getItem/-getProperty JSON for one project into compile_commands.json entries. IncludePath (Visual Studio's "VC++ Directories": MSVC, the Windows SDK and a project's own additions) isn't on the command line, so it's added, as system headers (/imsvc: no warnings from them).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `json` | `table` | decoded MSBuild output: { Properties = {...}, Items = { ClCommandLines = {...}, ... } } |
+
+- Returns `utils.vcxproj.Result`
+
+Defined at line 203.
+
+### `msbuild`
+
+`vcxproj.msbuild()`
+
+MSBuild.exe from the newest Visual Studio (vswhere; cached).
+
+- Returns `string?`
+
+Defined at line 251.
+
+### `query`
+
+`vcxproj.query(msbuild, project, config, on_done)`
+
+Asks MSBuild for one project's command lines, in the background.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `msbuild` | `string` |  |
+| `project` | `string` |  |
+| `config` | `string` | Configuration\|Platform |
+| `on_done` | `fun(result?: utils.vcxproj.Result, err?: string)` |  |
+
+Defined at line 277.
+
+### `find`
+
+`vcxproj.find(dir)`
+
+The solutions (.slnx, .sln) in the nearest folder above `dir` that has one, else the .vcxproj files there.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `dir` | `string` |  |
+
+- Returns `string[]`: candidates in the nearest folder that has any
+
+Defined at line 309.
+
+### `generate`
+
+`vcxproj.generate(solution, config)`
+
+Writes the database for a solution and Configuration|Platform: every project queried at once, entries merged (a file in two projects keeps the first). Hands the folder to clangd for the solution's root.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `solution` | `string` |  |
+| `config` | `string` |  |
+
+Defined at line 328.
+
+### `finish`
+
+`vcxproj.finish(solution, config, results, notes)`
+
+Once every project's query is back: merges their entries (a file in two projects keeps the first, as clangd takes one command per file), writes compile_commands.json and vcxproj.json (the projects it came from, for M.stale), says what happened, and hands the folder to clangd for the solution's root so it restarts on it at once.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `solution` | `string` |  |
+| `config` | `string` |  |
+| `results` | `utils.vcxproj.Result[]` |  |
+| `notes` | `string[]` |  |
+
+Defined at line 377.
+
+### `root`
+
+`vcxproj.root(solution)`
+
+The clangd root a solution's files get: their root marker, as after/lsp/clangd.lua's root_dir finds it, else the solution's folder (that root_dir's fallback).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `solution` | `string` |  |
+
+- Returns `string`
+
+Defined at line 409.
+
+### `stale`
+
+`vcxproj.stale(dir)`
+
+Projects changed since the database in `dir` was written, when it came from this command.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `dir` | `string` |  |
+
+- Returns `string[]`
+
+Defined at line 419.
+
+### `command`
+
+`vcxproj.command(arg, ask)`
+
+:VcxprojDatabase[!] [solution or project]: the nearest one when none is given. The configuration is asked once per solution and remembered; ! asks again.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `arg` | `string` |  |
+| `ask` | `boolean` |  |
+
+Defined at line 439.
+
+### `setup`
+
+`vcxproj.setup()`
+
+:VcxprojDatabase and \<leader>cV. Terminal only (init.lua calls it outside VSNeo): Visual Studio has its own IntelliSense, and VSNeo runs no clangd.
+
+Defined at line 477.
+
+## Internal functions
+
+### `key`
+
+`key(path)`
+
+A path as a lookup key: normalized and lower case, because Windows paths ignore case and the same solution reaches here spelled as typed, as found, or as MSBuild prints it.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `path` | `string` |  |
+
+- Returns `string`
+
+Defined at line 26.
+
+### `read`
+
+`read(path)`
+
+A file's text without its byte order mark, nil when it can't be opened. Binary mode: a solution's CRLF line ends reach the line patterns as they are.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `path` | `string` |  |
+
+- Returns `string?`
+
+Defined at line 34.
+
+### `read_store`
+
+`read_store()`
+
+The remembered configurations, always with both tables: a missing or damaged file reads as empty, so it costs the remembered choices (asked again), never the command.
+
+- Returns `table`
+
+Defined at line 124.
+
+### `generates_code`
+
+`generates_code(outputs)`
+
+Whether a build step's Outputs (;-separated) include a header or a source file.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `outputs` | `string?` |  |
+
+- Returns `boolean`
+
+Defined at line 184.
+
+## Settings and values
+
+### `generator_items`
+
+Item types that generate files during a build, listed per project so the command can say that it needs one build.
+
+Default: `{ "CustomBuild", "Midl", "QtMoc", "QtUic", "QtRcc" }`
+
+Defined at line 14.
+
+### `store_file`
+
+The configuration chosen per solution: by its path, and by its file name for the same solution checked out elsewhere.
+
+Defined at line 20.
+
+## Types
+
+### `utils.vcxproj`
+
+Defined at line 11.
+
+### `utils.vcxproj.Result`
+
+| Field | Type | Description |
+| --- | --- | --- |
+| `entries` | `table[]` | compile_commands.json entries |
+| `generators` | `table<string, integer>` | generator item type to its count |
+
+Defined at line 197.

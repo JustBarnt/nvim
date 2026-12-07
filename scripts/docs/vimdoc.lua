@@ -40,7 +40,14 @@ end
 ---@return string
 function M.page_of(path)
   local name = vim.fs.basename(path):gsub("%.md$", "")
-  return name == "README" and "index" or name
+  if name == "README" then
+    return "index"
+  end
+  -- The code reference (docs/api/) shares module names with the feature pages (api/xml.md, features/xml.md).
+  if ("/" .. path:gsub("\\", "/")):find("/api/[^/]+$") then
+    return "api-" .. name
+  end
+  return name
 end
 
 ---@class docs.vimdoc.Result
@@ -73,6 +80,13 @@ local function inline(ctx, text, line)
     table.insert(spans, ticks .. body .. ticks)
     return "\0" .. #spans .. "\0"
   end)
+  -- Backslash escapes, as Markdown has them: \< \* \_ \[ \] \| stand for the character itself (code comments
+  -- quoted in the code reference hold <CR>, *proj and the like, which would read as HTML or emphasis).
+  local escaped = {}
+  text = text:gsub("\\([<*_%[%]|`])", function(ch)
+    table.insert(escaped, ch)
+    return "\1" .. #escaped .. "\1"
+  end)
   if text:find("<%a") or text:find("!%[") then
     fail(ctx, line, "HTML and images aren't supported in docs: " .. text)
   end
@@ -88,8 +102,12 @@ local function inline(ctx, text, line)
   end)
   text = text:gsub("%*%*(.-)%*%*", "%1"):gsub("__(.-)__", "%1")
   text = text:gsub("(%s)%*([^%s*][^*]-)%*", "%1%2"):gsub("^%*([^%s*][^*]-)%*", "%1")
+  text = text:gsub("\1(%d+)\1", function(i)
+    return escaped[tonumber(i)]
+  end)
   text = text:gsub("%z(%d+)%z", function(i)
-    return spans[tonumber(i)]
+    -- Inside code, \| is GitHub's way to keep | in a table cell; :help shows the bar alone.
+    return (spans[tonumber(i)]:gsub("\\|", "|"))
   end)
   return text
 end
@@ -144,16 +162,19 @@ end
 local function split_row(row)
   row = vim.trim(row):gsub("^|", ""):gsub("|$", "")
   local cells, current, in_code = {}, {}, false
+  local prev = ""
   for ch in row:gmatch(".") do
     if ch == "`" then
       in_code = not in_code
     end
-    if ch == "|" and not in_code then
+    -- \| (GitHub's escape, needed even inside code in a table) stays in its cell; inline() drops the backslash.
+    if ch == "|" and not in_code and prev ~= "\\" then
       table.insert(cells, vim.trim(table.concat(current)))
       current = {}
     else
       table.insert(current, ch)
     end
+    prev = ch
   end
   table.insert(cells, vim.trim(table.concat(current)))
   return cells

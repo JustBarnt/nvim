@@ -1,0 +1,524 @@
+*config-api-clangd.txt*                                         `utils.clangd`
+
+`utils.clangd`                                             *config-api-clangd*
+
+Gives clangd the right compile_commands.json and toolchain for a project, with
+no symlink or manual step. Everything except vcvars_env only reads files, so
+tests can run it on fixture folders without a compiler. Manual test projects
+for every layout: D:\clangd-tests (setup.ps1 rebuilds them, README.md lists
+the checks).
+
+Source: `lua/utils/clangd.lua`. Generated from its comments by
+`scripts/docs/api.lua`.
+
+==============================================================================
+Public functions                          *config-api-clangd-public-functions*
+
+------------------------------------------------------------------------------
+`saved`                                              *config-api-clangd-saved*
+
+`clangd.saved(root)`
+
+The database folder saved for a root, if any.
+
+Parameter  Type      Description
+---------  --------  -----------
+`root`     `string`
+
+- Returns `string?`
+
+Defined at line 73.
+
+------------------------------------------------------------------------------
+`save`                                                *config-api-clangd-save*
+
+`clangd.save(root, dir)`
+
+Saves the database folder for a root. Refuses a folder without
+compile_commands.json.
+
+Parameter  Type      Description
+---------  --------  -----------
+`root`     `string`
+`dir`      `string`
+
+- Returns `boolean`: ok
+- Returns `string?`: err
+
+Defined at line 81.
+
+------------------------------------------------------------------------------
+`find_database`                              *config-api-clangd-find_database*
+
+`clangd.find_database(root)`
+
+Finds the folder with the project's compile_commands.json, in this order:
+
+>text
+      0. the folder saved for this root with :ClangdDatabase
+      1. the root, then root/build (the two places clangd searches by itself)
+      2. the binaryDir of each CMake configure preset; the newest database wins
+      3. any build*/<name>/ or out/<name>/ or out/build/<name>/ folder; the newest database wins
+<
+
+Parameter  Type      Description
+---------  --------  ------------
+`root`     `string`  project root
+
+- Returns `string?`: dir
+
+Defined at line 100.
+
+------------------------------------------------------------------------------
+`detect_toolchain`                        *config-api-clangd-detect_toolchain*
+
+`clangd.detect_toolchain(dir)`
+
+What compiler the build uses: the first entry of compile_commands.json, else
+CMAKE_CXX_COMPILER from CMakeCache.txt in the same folder.
+
+Parameter  Type      Description
+---------  --------  ---------------------------------
+`dir`      `string`  folder with compile_commands.json
+
+- Returns `utils.clangd.Toolchain?`: toolchain
+- Returns `string?`: unknown the compiler found
+- Returns `when`: it is not one this recognizes
+
+Defined at line 159.
+
+------------------------------------------------------------------------------
+`vcvars_arch`                                  *config-api-clangd-vcvars_arch*
+
+`clangd.vcvars_arch(compiler)`
+
+The vcvarsall.bat argument for an MSVC compiler path:
+...\bin\Hostx64\x86\cl.exe is "x64_x86". Default x64.
+
+Parameter   Type      Description
+----------  --------  -----------
+`compiler`  `string`
+
+- Returns `string`
+
+Defined at line 204.
+
+------------------------------------------------------------------------------
+`msvc_toolchain`                            *config-api-clangd-msvc_toolchain*
+
+`clangd.msvc_toolchain(compiler)`
+
+The Visual Studio install and MSVC toolset a compiler comes from, read from
+its path: <install>/VC/Tools/MSVC/<toolset>/bin/Hostx64/x64/cl.exe. clangd's
+environment and clangd itself come from these, so headers, libraries and
+clangd all match what built the project. A clang-cl from Visual Studio
+(<install>/VC/Tools/Llvm/...) has an install and no toolset; one from a
+standalone LLVM has neither.
+
+Parameter   Type      Description
+----------  --------  ----------------------------------------
+`compiler`  `string`  cl.exe or clang-cl path, forward slashes
+
+- Returns `utils.msvc.Opts`
+
+Defined at line 218.
+
+------------------------------------------------------------------------------
+`msvc_clangd`                                  *config-api-clangd-msvc_clangd*
+
+`clangd.msvc_clangd(compiler)`
+
+The clangd that ships with the same Visual Studio install as an MSVC compiler,
+when that install has the C++ Clang tools. A clangd older than the compiler's
+STL crashed on it: Visual Studio 2022's clangd 19 on Visual Studio 2026's MSVC
+14.52 headers with /std:c++latest (Waku). Matching the install keeps clangd as
+new as the headers.
+
+Parameter   Type      Description
+----------  --------  ----------------------------------------
+`compiler`  `string`  cl.exe or clang-cl path, forward slashes
+
+- Returns `string?`
+
+Defined at line 229.
+
+------------------------------------------------------------------------------
+`toolchain_env`                              *config-api-clangd-toolchain_env*
+
+`clangd.toolchain_env(env)`
+
+The toolchain variables out of a full `set` environment. Names compare without
+case, as Windows does.
+
+Parameter  Type                     Description
+---------  -----------------------  -----------
+`env`      `table<string, string>`
+
+- Returns `table<string, string>`
+
+Defined at line 273.
+
+------------------------------------------------------------------------------
+`vcvars_env`                                    *config-api-clangd-vcvars_env*
+
+`clangd.vcvars_env(arch, toolchain)`
+
+The toolchain variables of vcvarsall.bat's environment (lua/utils/msvc.lua),
+for running clangd against an MSVC build. Uses the compiler's own install and
+toolset when given. If that toolset or install is gone (removed since the
+build), it falls back to the install's newest toolset, then the newest Visual
+Studio, and says so.
+
+Parameter     Type               Description
+------------  -----------------  ----------------------------------------
+`arch`        `string`           vcvarsall.bat argument, from vcvars_arch
+`toolchain?`  `utils.msvc.Opts`  from msvc_toolchain
+
+- Returns `table<string, string>?`
+
+Defined at line 291.
+
+------------------------------------------------------------------------------
+`has_clangd_database_setting`  *config-api-clangd-has_clangd_database_setting*
+
+`clangd.has_clangd_database_setting(root)`
+
+Whether the project's .clangd already names a compilation database, which then
+wins over ours.
+
+Parameter  Type      Description
+---------  --------  -----------
+`root`     `string`
+
+- Returns `boolean`
+
+Defined at line 327.
+
+------------------------------------------------------------------------------
+`root`                                                *config-api-clangd-root*
+
+`clangd.root(source)`
+
+clangd's project root for a buffer or file: the nearest root marker, else the
+folder of a Visual Studio solution, so :VcxprojDatabase's database applies to
+it (utils/vcxproj.lua's root() finds the same one).
+
+Parameter  Type              Description
+---------  ----------------  -------------------
+`source`   `integer|string`  buffer or file path
+
+- Returns `string?`
+
+Defined at line 358.
+
+------------------------------------------------------------------------------
+`solution`                                        *config-api-clangd-solution*
+
+`clangd.solution(root)`
+
+The Visual Studio solution (or .vcxproj) for a root: at or above it, else at
+or above the cwd while the cwd is inside the root. A repository often keeps
+its solutions in a subfolder (wxWidgets' build\msw), where Brent starts
+Neovim, and the root is the repository's.
+
+Parameter  Type      Description
+---------  --------  -----------
+`root`     `string`
+
+- Returns `string?`
+
+Defined at line 370.
+
+------------------------------------------------------------------------------
+`check_dir`                                      *config-api-clangd-check_dir*
+
+`clangd.check_dir(dir)`
+
+The same notice for the project in `dir` without opening a file, for Neovim
+started with no file (`vim`) or a :cd into a project. Only C/C++ projects: a
+Visual Studio solution, or a CMakeLists.txt at the root; a root marker alone
+(.git) says nothing about the language.
+
+Parameter  Type      Description
+---------  --------  -----------
+`dir`      `string`
+
+Defined at line 406.
+
+------------------------------------------------------------------------------
+`command`                                          *config-api-clangd-command*
+
+`clangd.command(root, base)`
+
+clangd's arguments and environment for a project root. When the database or
+the compiler cannot be worked out, clangd still starts, and a notification
+says what to do.
+
+Parameter  Type        Description
+---------  ----------  ----------------------------------
+`root`     `string`
+`base`     `string[]`  clangd command and its usual flags
+
+- Returns `string[]`: cmd, table<string, string>? env
+
+Defined at line 425.
+
+------------------------------------------------------------------------------
+`use`                                                  *config-api-clangd-use*
+
+`clangd.use(root, dir)`
+
+Saves `dir` as the database folder for a project root and restarts clangd for
+it. Also used by :VcxprojDatabase (lua/utils/vcxproj.lua) for the database it
+writes.
+
+Parameter  Type      Description
+---------  --------  -----------
+`root`     `string`
+`dir`      `string`
+
+Defined at line 503.
+
+------------------------------------------------------------------------------
+`setup`                                              *config-api-clangd-setup*
+
+`clangd.setup()`
+
+:ClangdDatabase [folder] and <leader>cD: choose the compile_commands.json
+folder for the current project. Without a folder, prompts with folder
+completion, starting at the project root.
+
+Defined at line 521.
+
+==============================================================================
+Internal functions                      *config-api-clangd-internal-functions*
+
+------------------------------------------------------------------------------
+`read_json`                                      *config-api-clangd-read_json*
+
+`read_json(path)`
+
+A JSON file decoded, nil when it is missing or doesn't parse: a
+compile_commands.json clangd is still writing, or a damaged store, reads as
+nothing found rather than an error at clangd's start.
+
+Parameter  Type      Description
+---------  --------  -----------
+`path`     `string`
+
+- Returns `any?`
+
+Defined at line 12.
+
+------------------------------------------------------------------------------
+`mtime`                                              *config-api-clangd-mtime*
+
+`mtime(path)`
+
+A file's modification time in seconds, 0 when missing. Seconds are enough
+here: it orders build folders by when they were configured, which is minutes
+apart, not milliseconds.
+
+Parameter  Type      Description
+---------  --------  -----------
+`path`     `string`
+
+- Returns `integer`
+
+Defined at line 27.
+
+------------------------------------------------------------------------------
+`has_database`                                *config-api-clangd-has_database*
+
+`has_database(dir)`
+
+Whether a folder holds a compile_commands.json. Only that it exists: reading
+it is left to clangd and detect_toolchain, so the search over build folders
+stays cheap.
+
+Parameter  Type      Description
+---------  --------  -----------
+`dir`      `string`
+
+- Returns `boolean`
+
+Defined at line 36.
+
+------------------------------------------------------------------------------
+`newest`                                            *config-api-clangd-newest*
+
+`newest(dirs)`
+
+The folder among `dirs` whose compile_commands.json was written last: the
+build configured most recently.
+
+Parameter  Type        Description
+---------  ----------  -----------
+`dirs`     `string[]`
+
+- Returns `string?`
+
+Defined at line 43.
+
+------------------------------------------------------------------------------
+`store_key`                                      *config-api-clangd-store_key*
+
+`store_key(root)`
+
+Store key for a root: Windows paths compare without case.
+
+Parameter  Type      Description
+---------  --------  -----------
+`root`     `string`
+
+- Returns `string`
+
+Defined at line 57.
+
+------------------------------------------------------------------------------
+`read_store`                                    *config-api-clangd-read_store*
+
+`read_store()`
+
+The database folders chosen with :ClangdDatabase, by project root (store_key).
+A missing or damaged file reads as empty: the automatic search then decides,
+as before any choice.
+
+- Returns `table<string, string>`
+
+Defined at line 65.
+
+------------------------------------------------------------------------------
+`entry_compiler`                            *config-api-clangd-entry_compiler*
+
+`entry_compiler(entry)`
+
+The compiler a compile_commands.json entry runs: arguments[1], or the first
+word of command (quoted or not).
+
+Parameter  Type     Description
+---------  -------  -----------
+`entry`    `table`
+
+- Returns `string?`
+
+Defined at line 141.
+
+------------------------------------------------------------------------------
+`notify_once`                                  *config-api-clangd-notify_once*
+
+`notify_once(root, message)`
+
+One notification per root and session, so opening ten files of a project does
+not repeat it.
+
+Parameter  Type      Description
+---------  --------  -----------
+`root`     `string`
+`message`  `string`
+
+Defined at line 343.
+
+------------------------------------------------------------------------------
+`missing_database`                        *config-api-clangd-missing_database*
+
+`missing_database(root)`
+
+Says, once per root, that clangd has no database there and how to give it one.
+A .clangd CompilationDatabase setting is the user's own answer; clangd reads
+it without help, so it gets no notice.
+
+Parameter  Type      Description
+---------  --------  -----------
+`root`     `string`
+
+Defined at line 386.
+
+------------------------------------------------------------------------------
+`current_root`                                *config-api-clangd-current_root*
+
+`current_root()`
+
+The project root for the current buffer: its clangd client's root, else the
+nearest root marker, else the cwd.
+
+- Returns `string`
+
+Defined at line 472.
+
+------------------------------------------------------------------------------
+`restart`                                          *config-api-clangd-restart*
+
+`restart(root)`
+
+Restarts clangd for a root, so a newly saved database folder applies now.
+vim.lsp.enable starts clangd again on the FileType event, so this stops the
+client and fires FileType again in the buffers it served.
+
+Parameter  Type      Description
+---------  --------  -----------
+`root`     `string`
+
+Defined at line 483.
+
+------------------------------------------------------------------------------
+`choose`                                            *config-api-clangd-choose*
+
+`choose(dir)`
+
+Saves `dir` as the database folder for the current project and restarts clangd
+for it.
+
+Parameter  Type      Description
+---------  --------  -----------
+`dir`      `string`
+
+Defined at line 515.
+
+==============================================================================
+Settings and values                    *config-api-clangd-settings-and-values*
+
+------------------------------------------------------------------------------
+`store_file`                                    *config-api-clangd-store_file*
+
+Database folders chosen with :ClangdDatabase, per project root. Kept in the
+state folder, not the project, so it works in repos you don't own and never
+shows in git status. A field so tests can point it at a temporary file.
+
+Defined at line 52.
+
+------------------------------------------------------------------------------
+`parse_set`                                      *config-api-clangd-parse_set*
+
+Parses `set` output (lua/utils/msvc.lua).
+
+Default: `require("utils.msvc").parse_set`
+
+Defined at line 248.
+
+------------------------------------------------------------------------------
+`root_markers`                                *config-api-clangd-root_markers*
+
+Defined at line 352.
+
+==============================================================================
+Types                                                *config-api-clangd-types*
+
+------------------------------------------------------------------------------
+`utils.clangd`                                 *config-api-clangd-utilsclangd*
+
+Defined at line 6.
+
+------------------------------------------------------------------------------
+`utils.clangd.Toolchain`              *config-api-clangd-utilsclangdtoolchain*
+
+Field       Type            Description
+----------  --------------  --------------------------------------------------
+`kind`      `"msvc"|"gnu"`  msvc: cl.exe or clang-cl, needs vcvarsall's
+                            environment. gnu: gcc, g++ or clang, use
+                            --query-driver
+`compiler`  `string`        full path when known, forward slashes
+
+Defined at line 154.
+
+vim:tw=78:ts=8:noet:ft=help:norl:
