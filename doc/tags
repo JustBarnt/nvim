@@ -688,3 +688,14 @@ config-keymaps-vsneo-normal-mode	config-keymaps.txt	/*config-keymaps-vsneo-norma
 config-keymaps-vsneo-operator-pending-mode	config-keymaps.txt	/*config-keymaps-vsneo-operator-pending-mode*
 config-keymaps-vsneo-visual-and-select-mode	config-keymaps.txt	/*config-keymaps-vsneo-visual-and-select-mode*
 config-keymaps-vsneo-visual-mode	config-keymaps.txt	/*config-keymaps-vsneo-visual-mode*
+config-solution-view	config-solution-view.txt	/*config-solution-view*
+config-solution-view-following-the-current-file	config-solution-view.txt	/*config-solution-view-following-the-current-file*
+config-solution-view-keys	config-solution-view.txt	/*config-solution-view-keys*
+config-solution-view-not-in-this-version	config-solution-view.txt	/*config-solution-view-not-in-this-version*
+config-solution-view-opening	config-solution-view.txt	/*config-solution-view-opening*
+config-solution-view-search	config-solution-view.txt	/*config-solution-view-search*
+config-solution-view-settings	config-solution-view.txt	/*config-solution-view-settings*
+config-solution-view-snacks-updates	config-solution-view.txt	/*config-solution-view-snacks-updates*
+config-solution-view-staying-current	config-solution-view.txt	/*config-solution-view-staying-current*
+config-solution-view-what-it-remembers	config-solution-view.txt	/*config-solution-view-what-it-remembers*
+config-solution-view-what-it-shows	config-solution-view.txt	/*config-solution-view-what-it-shows*
