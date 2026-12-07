@@ -453,7 +453,7 @@ T["keymaps"]["a config that fails to start is an error naming the host"] = funct
   eq(errors[2]:match("as vsneo") ~= nil, true)
 end
 
-T["keymaps"]["the page: a table per mode and file, the line column only where lines are known, bars escaped"] = function()
+T["keymaps"]["the page: a table per mode and file, rows in the order the file sets them, bars escaped"] = function()
   local lines, errors = keymaps.page {
     terminal = {
       { mode = "n", lhs = "<leader>|", desc = "Split", file = "lua/user/a.lua", line = 3 },
@@ -477,18 +477,18 @@ T["keymaps"]["the page: a table per mode and file, the line column only where li
     "",
     "Set in `lua/user/a.lua`:",
     "",
-    "| Key | What it does | Line |",
-    "| --- | --- | --- |",
-    "| `<leader>x` | Uses `<cword>` \\| or | 1 |",
-    "| `<leader>\\|` | Split | 3 |",
+    "| Key | What it does |",
+    "| --- | --- |",
+    "| `<leader>x` | Uses `<cword>` \\| or |",
+    "| `<leader>\\|` | Split |",
     "",
     "### Terminal, insert mode",
     "",
     "Set in `lua/user/a.lua`:",
     "",
-    "| Key | What it does | Line |",
-    "| --- | --- | --- |",
-    "| `<C-y>` | Accept | 9 |",
+    "| Key | What it does |",
+    "| --- | --- |",
+    "| `<C-y>` | Accept |",
     "",
     "## VSNeo",
   })
@@ -508,6 +508,11 @@ T["keymaps"]["the generator writes the cheat sheet as Markdown and :help, and ch
   eq(build.files["doc/config-keymaps.txt"][1]:match("^%*config%-keymaps%.txt%*") ~= nil, true)
   eq(build.files["doc/tags"][1]:match("^config%-keymaps\t") ~= nil, true)
   generate.write(root)
+  eq((generate.check(root)), {})
+  -- A comment shifts every key's line but changes no key, so the page is still current.
+  local init = vim.fn.readfile(root .. "/init.lua")
+  table.insert(init, 1, "-- a comment above every key")
+  vim.fn.writefile(init, root .. "/init.lua")
   eq((generate.check(root)), {})
   -- A key added to the config makes the committed page stale.
   vim.fn.writefile({ 'vim.keymap.set("n", "<leader>z", "x", { desc = "Zeta" })' }, root .. "/init.lua", "a")
