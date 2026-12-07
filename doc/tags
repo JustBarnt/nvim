@@ -660,6 +660,7 @@ config-api-vcxproj-generate	config-api-vcxproj.txt	/*config-api-vcxproj-generate
 config-api-vcxproj-generates_code	config-api-vcxproj.txt	/*config-api-vcxproj-generates_code*
 config-api-vcxproj-generator_items	config-api-vcxproj.txt	/*config-api-vcxproj-generator_items*
 config-api-vcxproj-has_configuration	config-api-vcxproj.txt	/*config-api-vcxproj-has_configuration*
+config-api-vcxproj-int_dir	config-api-vcxproj.txt	/*config-api-vcxproj-int_dir*
 config-api-vcxproj-internal-functions	config-api-vcxproj.txt	/*config-api-vcxproj-internal-functions*
 config-api-vcxproj-key	config-api-vcxproj.txt	/*config-api-vcxproj-key*
 config-api-vcxproj-msbuild	config-api-vcxproj.txt	/*config-api-vcxproj-msbuild*

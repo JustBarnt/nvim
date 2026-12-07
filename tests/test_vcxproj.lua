@@ -105,12 +105,15 @@ end
 
 T["convert"] = MiniTest.new_set()
 
--- Shaped as MSBuild's output for -getProperty IncludePath, VCToolsInstallDir, PlatformTarget and -getItem.
+-- Shaped as MSBuild's output for -getProperty IncludePath, VCToolsInstallDir, PlatformTarget, IntDir, ProjectDir and
+-- -getItem.
 local msbuild_json = {
   Properties = {
     IncludePath = "C:\\VS\\MSVC\\include;;C:\\Kits\\ucrt\\;",
     VCToolsInstallDir = "C:\\VS\\VC\\Tools\\MSVC\\14.51.36231\\",
     PlatformTarget = "Win32",
+    IntDir = "Debug\\",
+    ProjectDir = "D:\\proj\\",
   },
   Items = {
     ClCommandLines = {
@@ -128,7 +131,7 @@ local msbuild_json = {
   },
 }
 
-T["convert"]["one entry per C/C++ file, with cl.exe's path and IncludePath as system headers"] = function()
+T["convert"]["one entry per C/C++ file, with cl.exe's path, IntDir and IncludePath as system headers"] = function()
   local result = vcx.convert(msbuild_json)
   eq(
     vim.tbl_map(function(e)
@@ -140,8 +143,21 @@ T["convert"]["one entry per C/C++ file, with cl.exe's path and IncludePath as sy
   eq(
     result.entries[1].command,
     '"C:/VS/VC/Tools/MSVC/14.51.36231/bin/Hostx64/x86/cl.exe" -m32 -D__clang_analyzer__ /c /I..\\inc /D APP '
-      .. '/imsvc"C:\\VS\\MSVC\\include" /imsvc"C:\\Kits\\ucrt" "D:\\proj\\a.cpp"'
+      .. '/I"D:\\proj\\Debug" /imsvc"C:\\VS\\MSVC\\include" /imsvc"C:\\Kits\\ucrt" "D:\\proj\\a.cpp"'
   )
+end
+
+T["convert"]["int_dir: IntDir under the project's folder, an absolute one as it is, none without it"] = function()
+  eq(vcx.int_dir { IntDir = "Debug\\", ProjectDir = "D:\\proj\\" }, "D:\\proj\\Debug")
+  eq(vcx.int_dir { IntDir = "x64\\Debug\\", ProjectDir = "D:\\proj" }, "D:\\proj\\x64\\Debug")
+  eq(vcx.int_dir { IntDir = "D:\\obj\\lib\\", ProjectDir = "D:\\proj\\" }, "D:\\obj\\lib")
+  eq(vcx.int_dir { IntDir = "\\\\server\\obj\\", ProjectDir = "D:\\proj\\" }, "\\\\server\\obj")
+  eq(vcx.int_dir { IntDir = "", ProjectDir = "D:\\proj\\" }, nil)
+  eq(vcx.int_dir { IntDir = "Debug\\" }, nil)
+  -- Without one, the command has no /I for it.
+  local json = vim.deepcopy(msbuild_json)
+  json.Properties.IntDir = nil
+  eq(vcx.convert(json).entries[1].command:find('/I"', 1, true), nil)
 end
 
 T["convert"]["counts the steps that generate code, not CMake's rerun rule"] = function()

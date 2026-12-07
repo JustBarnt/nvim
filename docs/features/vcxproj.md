@@ -70,6 +70,21 @@ or Release is given to each command) and has no way to switch the project from o
    `config_os.h`: `#error "Unsupported configuration"`) unless `__clang_analyzer__` is defined. `cl.exe` builds the
    project and never sees the flag. If a library changes its code under `__clang_analyzer__` and something goes
    missing in clangd only, this flag is the first suspect.
+
+   The project's intermediate folder (`IntDir`, as MSBuild works it out, e.g. `Debug\`) is added as an include
+   folder, after the project's own. It holds what `#import "x.dll"` generates: `cl.exe` reads the DLL's type library
+   and writes `x.tlh` and `x.tli` there, but clang can't read a type library (`#import of type library is an
+   unsupported Microsoft feature`). Give clang the files of the last build instead:
+
+   ```cpp
+   #ifdef __clang__
+   #include "x.tlh" // written by the #import below on the last build
+   #else
+   #import "x.dll" named_guids
+   #endif
+   ```
+
+   They exist after one build and change only with a rebuild, as in Visual Studio.
 4. A file that is in two projects keeps the first project's entry, as clangd takes one command per file.
 5. The folder is written under Neovim's cache folder, one per solution: `vcxproj/<solution name>-<hash>`. It holds
    `compile_commands.json`, and `vcxproj.json` that lists the projects it came from.

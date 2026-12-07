@@ -287,9 +287,31 @@ end
 ---@field entries table[] compile_commands.json entries
 ---@field generators table<string, integer> generator item type to its count
 
+--- The project's intermediate folder, absolute and without a trailing slash: MSBuild's IntDir, which is relative to the
+--- project's folder (ProjectDir) unless it starts with a drive or `\\`. nil when MSBuild reported none.
+---@param props table<string, string> MSBuild properties IntDir and ProjectDir
+---@return string?
+function M.int_dir(props)
+  local dir = vim.trim(props.IntDir or "")
+  if dir == "" then
+    return nil
+  end
+  if not (dir:match("^%a:") or dir:match("^[\\/][\\/]")) then
+    local project = vim.trim(props.ProjectDir or "")
+    if project == "" then
+      return nil
+    end
+    dir = project:gsub("[\\/]+$", "") .. "\\" .. dir
+  end
+  -- No trailing backslash: in `/I"dir\"` it would escape the closing quote.
+  return (dir:gsub("[\\/]+$", ""))
+end
+
 --- Converts MSBuild's -getItem/-getProperty JSON for one project into compile_commands.json entries. IncludePath
 --- (Visual Studio's "VC++ Directories": MSVC, the Windows SDK and a project's own additions) isn't on the command
---- line, so it's added, as system headers (/imsvc: no warnings from them).
+--- line, so it's added, as system headers (/imsvc: no warnings from them). The intermediate folder (M.int_dir) is
+--- added as an include folder too: cl.exe's `#import "x.dll"` writes x.tlh and x.tli there, and clang, which can't
+--- read a type library, can `#include "x.tlh"` from the last build instead.
 ---@param json table decoded MSBuild output: { Properties = {...}, Items = { ClCommandLines = {...}, ... } }
 ---@return utils.vcxproj.Result
 function M.convert(json)
@@ -309,6 +331,13 @@ function M.convert(json)
       table.insert(system, '/imsvc"' .. vim.trim(dir):gsub("\\$", "") .. '"')
     end
   end
+  -- The intermediate folder goes after the project's own /I folders and before the system ones: only files the build
+  -- generated are found there.
+  local int_dir = M.int_dir(props)
+  local folders = table.concat(system, " ")
+  if int_dir then
+    folders = '/I"' .. int_dir .. '" ' .. folders
+  end
   local entries = {}
   for _, group in ipairs(items.ClCommandLines or {}) do
     for file in (group.Files or ""):gmatch("[^;]+") do
@@ -317,7 +346,7 @@ function M.convert(json)
         table.insert(entries, {
           directory = group.WorkingDirectory,
           file = file,
-          command = table.concat({ head, group.Identity, table.concat(system, " "), '"' .. file .. '"' }, " "),
+          command = table.concat({ head, group.Identity, folders, '"' .. file .. '"' }, " "),
         })
       end
     end
@@ -393,6 +422,8 @@ function M.msbuild_command(msbuild, project, solution, config)
     "-getProperty:IncludePath",
     "-getProperty:VCToolsInstallDir",
     "-getProperty:PlatformTarget",
+    "-getProperty:IntDir",
+    "-getProperty:ProjectDir",
     "-getItem:ClCommandLines",
   }
   for _, name in ipairs(M.generator_items) do

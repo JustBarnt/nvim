@@ -156,11 +156,25 @@ cl.exe for a project, as Visual Studio runs it: \<VCToolsInstallDir>bin/Hostx64/
 
 Defined at line 259.
 
+### `int_dir`
+
+`vcxproj.int_dir(props)`
+
+The project's intermediate folder, absolute and without a trailing slash: MSBuild's IntDir, which is relative to the project's folder (ProjectDir) unless it starts with a drive or `\\`. nil when MSBuild reported none.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `props` | `table<string, string>` | MSBuild properties IntDir and ProjectDir |
+
+- Returns `string?`
+
+Defined at line 294.
+
 ### `convert`
 
 `vcxproj.convert(json)`
 
-Converts MSBuild's -getItem/-getProperty JSON for one project into compile_commands.json entries. IncludePath (Visual Studio's "VC++ Directories": MSVC, the Windows SDK and a project's own additions) isn't on the command line, so it's added, as system headers (/imsvc: no warnings from them).
+Converts MSBuild's -getItem/-getProperty JSON for one project into compile_commands.json entries. IncludePath (Visual Studio's "VC++ Directories": MSVC, the Windows SDK and a project's own additions) isn't on the command line, so it's added, as system headers (/imsvc: no warnings from them). The intermediate folder (M.int_dir) is added as an include folder too: cl.exe's `#import "x.dll"` writes x.tlh and x.tli there, and clang, which can't read a type library, can `#include "x.tlh"` from the last build instead.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -168,7 +182,7 @@ Converts MSBuild's -getItem/-getProperty JSON for one project into compile_comma
 
 - Returns `utils.vcxproj.Result`
 
-Defined at line 295.
+Defined at line 317.
 
 ### `msbuild`
 
@@ -178,7 +192,7 @@ MSBuild.exe from the newest Visual Studio (vswhere; cached).
 
 - Returns `string?`
 
-Defined at line 347.
+Defined at line 376.
 
 ### `msbuild_command`
 
@@ -195,7 +209,7 @@ The MSBuild command that asks one project of `solution` for its command lines. I
 
 - Returns `string[]`
 
-Defined at line 376.
+Defined at line 405.
 
 ### `query`
 
@@ -211,7 +225,7 @@ Asks MSBuild for one project's command lines, in the background.
 | `config` | `string` | Configuration\|Platform |
 | `on_done` | `fun(result?: utils.vcxproj.Result, err?: string)` |  |
 
-Defined at line 410.
+Defined at line 441.
 
 ### `find`
 
@@ -225,7 +239,7 @@ The solutions (.slnx, .sln) in the nearest folder above `dir` that has one, else
 
 - Returns `string[]`: candidates in the nearest folder that has any
 
-Defined at line 426.
+Defined at line 457.
 
 ### `generate`
 
@@ -238,7 +252,7 @@ Writes the database for a solution and Configuration|Platform: every project que
 | `solution` | `string` |  |
 | `config` | `string` |  |
 
-Defined at line 445.
+Defined at line 476.
 
 ### `finish`
 
@@ -253,7 +267,7 @@ Once every project's query is back: merges their entries (a file in two projects
 | `results` | `utils.vcxproj.Result[]` |  |
 | `notes` | `string[]` |  |
 
-Defined at line 494.
+Defined at line 525.
 
 ### `root`
 
@@ -267,7 +281,7 @@ The clangd root a solution's files get: their root marker, as after/lsp/clangd.l
 
 - Returns `string`
 
-Defined at line 528.
+Defined at line 559.
 
 ### `stale`
 
@@ -281,7 +295,7 @@ Projects changed since the database in `dir` was written, when it came from this
 
 - Returns `string[]`
 
-Defined at line 539.
+Defined at line 570.
 
 ### `command`
 
@@ -294,7 +308,7 @@ Defined at line 539.
 | `arg` | `string` |  |
 | `ask` | `boolean` |  |
 
-Defined at line 559.
+Defined at line 590.
 
 ### `setup`
 
@@ -302,7 +316,7 @@ Defined at line 559.
 
 :VcxprojDatabase and \<leader>cV. Terminal only (init.lua calls it outside VSNeo): Visual Studio has its own IntelliSense, and VSNeo runs no clangd.
 
-Defined at line 605.
+Defined at line 636.
 
 ## Internal functions
 
