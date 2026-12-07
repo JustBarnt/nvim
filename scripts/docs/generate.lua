@@ -1,0 +1,160 @@
+-- Builds every generated documentation file from docs/ and keeps them current: doc/config-*.txt from each Markdown
+-- page (scripts/docs/vimdoc.lua), and doc/tags. `check` compares with what is committed, `write` replaces it.
+-- Run through scripts/docs.lua; check.ps1's `docs` check calls it.
+-- Spec: https://claude.ai/artifact/TG7g31GxVVXJVKjhER4XPu (The generator, Kept current)
+
+local M = {}
+
+-- The converter beside this file, whatever root is being built (the tests build docs in temporary folders).
+-- (The parentheses keep gsub's second result, the count, from reaching normalize as its opts.)
+local here = vim.fs.dirname(vim.fs.normalize((debug.getinfo(1, "S").source:gsub("^@", ""))))
+local vimdoc = dofile(here .. "/vimdoc.lua")
+
+--- The Markdown pages under docs/, as paths relative to the repo root with /, in a stable order.
+---@param root string
+---@return string[]
+function M.pages(root)
+  local docs = root .. "/docs"
+  if not vim.uv.fs_stat(docs) then
+    return {}
+  end
+  local out = {}
+  for name, kind in vim.fs.dir(docs, { depth = math.huge }) do
+    if kind == "file" and name:match("%.md$") then
+      table.insert(out, "docs/" .. name)
+    end
+  end
+  table.sort(out)
+  return out
+end
+
+---@param path string
+---@return string[]
+local function read_lines(path)
+  -- Without the \r of a file checked out with CRLF: a comparison is about the text, not git's line endings.
+  return vim.tbl_map(function(l)
+    return (l:gsub("\r$", ""))
+  end, vim.fn.readfile(path))
+end
+
+---@class docs.Build
+---@field files table<string, string[]> generated files by path relative to the root, with /
+---@field errors string[] what stops the docs being right: unsupported Markdown, a link to no heading, two pages with one name
+
+--- Every generated file, built in memory.
+---@param root string
+---@return docs.Build
+function M.build(root)
+  local files, errors, tags = {}, {}, {}
+  local links = {} ---@type { tag: string, where: string }[]
+  local seen = {} ---@type table<string, string> page name -> its file
+
+  for _, rel in ipairs(M.pages(root)) do
+    local page = vimdoc.page_of(rel)
+    if seen[page] then
+      table.insert(errors, ("%s and %s both make the page %s"):format(seen[page], rel, vimdoc.tag(page)))
+    else
+      seen[page] = rel
+      local ok, result = pcall(vimdoc.convert, table.concat(read_lines(root .. "/" .. rel), "\n"), {
+        page = page,
+        file = rel,
+      })
+      if not ok then
+        table.insert(errors, tostring(result))
+      else
+        local help = "doc/" .. vimdoc.tag(page) .. ".txt"
+        files[help] = result.lines
+        for _, tag in ipairs(result.tags) do
+          tags[tag] = vim.fs.basename(help)
+        end
+        for _, link in ipairs(result.links) do
+          table.insert(links, { tag = link.tag, where = ("%s:%d"):format(rel, link.line) })
+        end
+      end
+    end
+  end
+
+  for _, link in ipairs(links) do
+    if not tags[link.tag] then
+      table.insert(errors, ("%s: links to %s, which no page defines"):format(link.where, link.tag))
+    end
+  end
+
+  -- doc/tags as :helptags writes it (tag, file, search pattern), built here so the bytes are the same everywhere.
+  if next(tags) then
+    local names = vim.tbl_keys(tags)
+    table.sort(names)
+    files["doc/tags"] = vim.tbl_map(function(tag)
+      return ("%s\t%s\t/*%s*"):format(tag, tags[tag], tag)
+    end, names)
+  end
+  return { files = files, errors = errors }
+end
+
+--- Generated files on disk that the build no longer makes (a page removed or renamed).
+---@param root string
+---@param files table<string, string[]>
+---@return string[]
+local function extras(root, files)
+  local out = {}
+  local doc = root .. "/doc"
+  if vim.uv.fs_stat(doc) then
+    for name, kind in vim.fs.dir(doc) do
+      local rel = "doc/" .. name
+      if kind == "file" and (name == "tags" or name:match("^config%-.*%.txt$")) and not files[rel] then
+        table.insert(out, rel)
+      end
+    end
+  end
+  table.sort(out)
+  return out
+end
+
+--- What is wrong with the committed docs: the build's errors, then each generated file that is stale, missing or no
+--- longer generated. Empty when all is current.
+---@param root string
+---@return string[]
+function M.check(root)
+  local build = M.build(root)
+  local problems = vim.list_slice(build.errors)
+  local paths = vim.tbl_keys(build.files)
+  table.sort(paths)
+  for _, rel in ipairs(paths) do
+    local path = root .. "/" .. rel
+    if not vim.uv.fs_stat(path) then
+      table.insert(problems, rel .. ": missing")
+    elseif not vim.deep_equal(read_lines(path), build.files[rel]) then
+      table.insert(problems, rel .. ": stale")
+    end
+  end
+  for _, rel in ipairs(extras(root, build.files)) do
+    table.insert(problems, rel .. ": no page makes it any more")
+  end
+  return problems
+end
+
+--- Writes every generated file and removes the ones no page makes any more. Writes nothing when the build has
+--- errors, so a broken page never half-replaces the docs.
+---@param root string
+---@return string[] errors, string[] written, string[] removed
+function M.write(root)
+  local build = M.build(root)
+  if #build.errors > 0 then
+    return build.errors, {}, {}
+  end
+  local written = {}
+  for rel, lines in pairs(build.files) do
+    local path = root .. "/" .. rel
+    vim.fn.mkdir(vim.fs.dirname(path), "p")
+    vim.fn.writefile(lines, path)
+    table.insert(written, rel)
+  end
+  local removed = extras(root, build.files)
+  for _, rel in ipairs(removed) do
+    os.remove(root .. "/" .. rel)
+  end
+  table.sort(written)
+  return {}, written, removed
+end
+
+return M

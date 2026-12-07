@@ -7,6 +7,7 @@ With no arguments, runs every check: what CLAUDE.md asks for before a change is 
 
   format  stylua --check . (stylua . with -Fix)
   start   a headless start in the terminal and as VSNeo (g:vsneo set); any output counts as a failure
+  docs    the generated documentation (doc/, from docs/) is current and its links resolve (written with -Fix)
   tests   the mini.test files in tests/
 
 Every check runs with the tests' data folders (.tests/xdg) and NVIM_CONFIG_TEST=1, so none installs plugins or parsers
@@ -15,7 +16,7 @@ into the Neovim you use. Runs from any folder. Exits 1 when a check fails.
 Lists (-Only, -File) take commas, as one argument or several: -File clangd,vcxproj works from pwsh and from Nushell.
 
 .PARAMETER Only
-The checks to run: format, start, tests. Default: all three, or only tests when -File or -Filter is given.
+The checks to run: format, start, docs, tests. Default: all four, or only tests when -File or -Filter is given.
 
 .PARAMETER File
 Test files to run instead of all of them: a name (clangd), a file name (test_clangd.lua) or a path.
@@ -25,7 +26,7 @@ Runs only the test cases whose name contains this text, ignoring case. A case's 
 joined by " | ", as in: command | nothing found: plain clangd and one notification.
 
 .PARAMETER Fix
-Formats with stylua instead of checking the formatting.
+Formats with stylua instead of checking the formatting, and writes the generated documentation instead of checking it.
 
 .EXAMPLE
 pwsh scripts/check.ps1
@@ -57,7 +58,7 @@ param(
 )
 
 $root = Split-Path $PSScriptRoot -Parent
-$checks = 'format', 'start', 'tests'
+$checks = 'format', 'start', 'docs', 'tests'
 
 # pwsh -File (how Nushell and cmd start a script) passes "a,b" as one string, not a list, so commas are split here.
 $Only = @($Only -split ',' | ForEach-Object Trim | Where-Object { $_ })
@@ -168,6 +169,14 @@ try {
   if ('start' -in $Only) {
     Invoke-Check 'terminal start' { nvim --headless '+qa' } -FailOnOutput
     Invoke-Check 'vsneo start' { nvim --headless --cmd 'let g:vsneo = 1' '+qa' } -FailOnOutput
+  }
+  if ('docs' -in $Only) {
+    # Needs no plugins: the generator reads docs/ and writes doc/ (scripts/docs.lua).
+    if ($Fix) {
+      Invoke-Check 'docs (write)' { nvim --headless --clean -l scripts/docs.lua write }
+    } else {
+      Invoke-Check 'docs' { nvim --headless --clean -l scripts/docs.lua check }
+    }
   }
   if ('tests' -in $Only) {
     $label = if ($testFiles -or $Filter) { 'tests (selected)' } else { 'tests' }
