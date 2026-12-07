@@ -81,6 +81,10 @@ Notepad++ lines             `config-npp`            Line numbers in logs:
                                                     statusline item
 JSON |config-json|          `config-json`           jsonls with SchemaStore
                                                     and the extra schemas
+Focus mode |config-focus|   `config-focus`          Fading the code outside
+                                                    the data flow of the value
+                                                    under the cursor,
+                                                    `<leader>uf`
 
 Installing the config, and the programs it needs, is in the repository's
 `README.md`.

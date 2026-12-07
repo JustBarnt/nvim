@@ -35,6 +35,7 @@ feature, the keymaps and a reference for the code.
 
 ## Features
 - The explorer shows a Visual Studio solution as Solution Explorer does: [docs/solution-view.md](docs/solution-view.md)
+- Focus mode fades the code outside the data flow of the value under the cursor: [docs/features/focus.md](docs/features/focus.md)
 - Compilation databases and toolchains for clangd, from CMake or from `.vcxproj` projects:
   [docs/features/clangd.md](docs/features/clangd.md), [docs/features/vcxproj.md](docs/features/vcxproj.md)
 - Overseer tasks for CMake presets, MSBuild and git: [docs/features/tasks.md](docs/features/tasks.md)

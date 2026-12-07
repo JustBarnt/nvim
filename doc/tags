@@ -677,6 +677,7 @@ config-api-xml-write_state	config-api-xml.txt	/*config-api-xml-write_state*
 config-architecture	config-architecture.txt	/*config-architecture*
 config-architecture-builds-without-curl	config-architecture.txt	/*config-architecture-builds-without-curl*
 config-architecture-clangds-database-and-toolchain	config-architecture.txt	/*config-architecture-clangds-database-and-toolchain*
+config-architecture-focus-mode-and-the-data-flow-analysis	config-architecture.txt	/*config-architecture-focus-mode-and-the-data-flow-analysis*
 config-architecture-function-commands-and-lspinfo	config-architecture.txt	/*config-architecture-function-commands-and-lspinfo*
 config-architecture-history	config-architecture.txt	/*config-architecture-history*
 config-architecture-lsp-start-up	config-architecture.txt	/*config-architecture-lsp-start-up*
@@ -688,6 +689,8 @@ config-architecture-qmlls	config-architecture.txt	/*config-architecture-qmlls*
 config-architecture-reading-solutions-and-projects	config-architecture.txt	/*config-architecture-reading-solutions-and-projects*
 config-architecture-start-up-and-the-two-hosts	config-architecture.txt	/*config-architecture-start-up-and-the-two-hosts*
 config-architecture-state-and-rows	config-architecture.txt	/*config-architecture-state-and-rows*
+config-architecture-the-analysis	config-architecture.txt	/*config-architecture-the-analysis*
+config-architecture-the-editor-side	config-architecture.txt	/*config-architecture-the-editor-side*
 config-architecture-the-mode-switch	config-architecture.txt	/*config-architecture-the-mode-switch*
 config-architecture-the-solution-view	config-architecture.txt	/*config-architecture-the-solution-view*
 config-architecture-the-test-harness	config-architecture.txt	/*config-architecture-the-test-harness*
@@ -702,6 +705,14 @@ config-clangd-settings	config-clangd.txt	/*config-clangd-settings*
 config-clangd-the-project-root	config-clangd.txt	/*config-clangd-the-project-root*
 config-clangd-the-toolchain	config-clangd.txt	/*config-clangd-the-toolchain*
 config-clangd-what-it-remembers	config-clangd.txt	/*config-clangd-what-it-remembers*
+config-focus	config-focus.txt	/*config-focus*
+config-focus-keys	config-focus.txt	/*config-focus-keys*
+config-focus-languages	config-focus.txt	/*config-focus-languages*
+config-focus-not-in-this-version	config-focus.txt	/*config-focus-not-in-this-version*
+config-focus-settings	config-focus.txt	/*config-focus-settings*
+config-focus-what-fades	config-focus.txt	/*config-focus-what-fades*
+config-focus-when-it-cant-tell	config-focus.txt	/*config-focus-when-it-cant-tell*
+config-focus-while-you-edit	config-focus.txt	/*config-focus-while-you-edit*
 config-index	config-index.txt	/*config-index*
 config-index-pages	config-index.txt	/*config-index-pages*
 config-index-the-two-hosts	config-index.txt	/*config-index-the-two-hosts*

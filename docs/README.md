@@ -35,5 +35,6 @@ Visual Studio has its own Solution Explorer.
 | [QML](features/qml.md) | `config-qml` | qmlls from the Qt installation, its modules and warnings |
 | [Notepad++ lines](features/npp.md) | `config-npp` | Line numbers in logs: `:NppLine`, `gL` and the statusline item |
 | [JSON](features/json.md) | `config-json` | jsonls with SchemaStore and the extra schemas |
+| [Focus mode](features/focus.md) | `config-focus` | Fading the code outside the data flow of the value under the cursor, `<leader>uf` |
 
 Installing the config, and the programs it needs, is in the repository's `README.md`.
