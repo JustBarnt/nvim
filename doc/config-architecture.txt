@@ -274,6 +274,18 @@ only                                    (`MSVC/1451~1.362/`), which hide the
 The notice at start-up and on `:cd`     Neovim is mostly started with no file,
                                         so a notice that waits for a C++
                                         buffer comes late
+`:ClangdCheck` runs `clangd --check`    clangd diagnoses only open files and
+per file, with `M.command`'s command    has no workspace diagnostics.
+and environment                         `--check` parses one file as the
+                                        server would; the same command, `base`
+                                        flags and vcvars environment keep its
+                                        errors the editor's.
+                                        `--check-locations=false` skips its
+                                        per-token hover and completion tests,
+                                        most of its run time
+`:ClangdCheck` runs one fewer job than  Each check parses one translation unit
+cores, at most 8                        on about one core; the free core keeps
+                                        the editor responsive
 
 ==============================================================================
 MSVC environments                      *config-architecture-msvc-environments*

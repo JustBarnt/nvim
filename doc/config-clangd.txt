@@ -34,6 +34,31 @@ The choice is for the project's root, kept across sessions. A folder without a
 <
 
 ==============================================================================
+Every file's errors                         *config-clangd-every-files-errors*
+
+clangd only reports diagnostics for the files you have open; its background
+index keeps symbols, not errors. `:ClangdCheck` lists the errors of every file
+in the project's `compile_commands.json` without opening them: it runs
+`clangd --check` on each file, several at once in the background, with the
+same clangd, flags and MSVC environment as the editor's clangd, then puts the
+errors in the quickfix list.
+
+Command         What it does
+--------------  --------------------------------------------------------------
+`:ClangdCheck`  Check every file in the current project's database; the errors
+                go to the quickfix list
+
+- Each entry ends with clangd's diagnostic code, such as `[pp_hash_error]`. A
+  `.clangd` file's `Diagnostics: Suppress` takes those codes.
+- An error inside a header shows on the file's `#include` line as
+  `in included file: ...`, as the editor shows it.
+- Errors only: `clangd --check` doesn't print warnings.
+- A notification says how many files had errors, and names any file clangd
+  couldn't run on.
+- It runs once at a time; a second `:ClangdCheck` while one runs says how far
+  it is.
+
+==============================================================================
 The project root                              *config-clangd-the-project-root*
 
 Each root gets its own clangd process, so projects with different toolchains

@@ -1,13 +1,6 @@
 -- The compile_commands.json folder and the toolchain come from lua/utils/clangd.lua, per project root: each root gets
--- its own clangd process, so projects with different toolchains work side by side.
-local base = {
-  "clangd",
-  "--background-index",
-  "--clang-tidy",
-  "--header-insertion=never",
-  "--completion-style=detailed",
-  "--function-arg-placeholders=1",
-}
+-- its own clangd process, so projects with different toolchains work side by side. The flags are Utils.clangd.base,
+-- shared with :ClangdCheck so it parses files as the editor does.
 
 ---@type vim.lsp.Config
 return {
@@ -15,7 +8,7 @@ return {
     -- root_dir below always sets a root: a buffer with none (a loose .cpp outside any project) starts no clangd, as
     -- Neovim activates a server only through on_dir. Each start is recorded for :LspInfo, which can't read a function
     -- cmd.
-    local cmd, env = Utils.clangd.command(config.root_dir, base)
+    local cmd, env = Utils.clangd.command(config.root_dir, Utils.clangd.base)
     Utils.lsp.record("clangd", config.root_dir, cmd, env)
     return vim.lsp.rpc.start(cmd, dispatchers, { cwd = config.root_dir, env = env })
   end,

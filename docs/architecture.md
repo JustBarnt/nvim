@@ -179,6 +179,8 @@ Decisions:
 | Only the toolchain variables reach clangd | Tried first: `vcvarsall.bat`'s whole environment. It replaced Neovim's, `PATH` included, and clangd failed to start ("Unknown system error -1") |
 | The compiler's long path, for MSVC only | CMake can write 8.3 short names (`MSVC/1451~1.362/`), which hide the toolset version. `--query-driver` must keep the database's own spelling, so gcc and clang paths stay as written |
 | The notice at start-up and on `:cd` | Neovim is mostly started with no file, so a notice that waits for a C++ buffer comes late |
+| `:ClangdCheck` runs `clangd --check` per file, with `M.command`'s command and environment | clangd diagnoses only open files and has no workspace diagnostics. `--check` parses one file as the server would; the same command, `base` flags and vcvars environment keep its errors the editor's. `--check-locations=false` skips its per-token hover and completion tests, most of its run time |
+| `:ClangdCheck` runs one fewer job than cores, at most 8 | Each check parses one translation unit on about one core; the free core keeps the editor responsive |
 
 ## MSVC environments
 

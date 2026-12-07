@@ -5,6 +5,17 @@
 ---@class utils.clangd
 local M = {}
 
+-- clangd and the flags it always gets, before M.command adds the database and toolchain. after/lsp/clangd.lua starts
+-- the editor's clangd with them, and :ClangdCheck runs clangd --check with them, so both parse a file the same way.
+M.base = {
+  "clangd",
+  "--background-index",
+  "--clang-tidy",
+  "--header-insertion=never",
+  "--completion-style=detailed",
+  "--function-arg-placeholders=1",
+}
+
 --- A JSON file decoded, nil when it is missing or doesn't parse: a compile_commands.json clangd is still writing, or a
 --- damaged store, reads as nothing found rather than an error at clangd's start.
 ---@param path string
@@ -510,6 +521,141 @@ function M.use(root, dir)
   restart(root)
 end
 
+-- ╭─────────────────────────────────────────────────────────╮
+-- │ :ClangdCheck                                            │
+-- ╰─────────────────────────────────────────────────────────╯
+
+--- The errors in `clangd --check` output, as quickfix items for `file`. clangd prints each as
+--- `E[time] [code] Line N: message`, and an error inside a header as `in included file: ...` on the #include's line,
+--- as the editor shows it. Warnings aren't printed. E[ lines with no [code] are clangd's own log, not diagnostics.
+---@param output string
+---@param file string
+---@return vim.quickfix.entry[]
+function M.parse_check(output, file)
+  local items = {}
+  for line in vim.gsplit(output, "\n", { plain = true }) do
+    local code, lnum, text = line:gsub("\r$", ""):match("^E%[[^%]]*%] %[([%w_]+)%] Line (%d+): (.*)$")
+    if code then
+      table.insert(items, { filename = file, lnum = tonumber(lnum), text = ("%s [%s]"):format(text, code), type = "E" })
+    end
+  end
+  return items
+end
+
+--- The source files of a compile_commands.json, each once, in the database's order.
+---@param dir string the database's folder
+---@return string[]
+function M.database_files(dir)
+  local entries = read_json(vim.fs.joinpath(dir, "compile_commands.json"))
+  local files, seen = {}, {}
+  for _, entry in ipairs(type(entries) == "table" and entries or {}) do
+    if type(entry) == "table" and type(entry.file) == "string" then
+      local file = entry.file
+      if not vim.fs.normalize(file):match("^%a:") and not file:match("^/") and type(entry.directory) == "string" then
+        file = vim.fs.joinpath(entry.directory, file)
+      end
+      file = vim.fs.normalize(file)
+      if not seen[store_key(file)] then
+        seen[store_key(file)] = true
+        table.insert(files, file)
+      end
+    end
+  end
+  return files
+end
+
+-- How many clangd --check processes run at once. Each parses one translation unit on about one core; leaving one
+-- core free keeps the editor responsive while it runs.
+M.check_jobs = math.max(1, math.min(8, #vim.uv.cpu_info() - 1))
+
+---@type { done: integer, total: integer }?
+local check_running
+
+--- Runs `clangd --check` on every file in a root's database, M.check_jobs at a time in the background, with the
+--- command, flags and environment the editor's clangd gets (M.command), and puts the errors in the quickfix list.
+--- clangd only diagnoses open files, so this is the way to see every file's errors without opening them all.
+---@param root string
+function M.check(root)
+  if check_running then
+    vim.notify(("ClangdCheck: already running (%d/%d)"):format(check_running.done, check_running.total))
+    return
+  end
+  local dir = M.find_database(root)
+  if not dir then
+    vim.notify("ClangdCheck: no compile_commands.json for " .. root, vim.log.levels.ERROR)
+    return
+  end
+  local files = M.database_files(dir)
+  if #files == 0 then
+    vim.notify("ClangdCheck: no files in " .. vim.fs.joinpath(dir, "compile_commands.json"), vim.log.levels.WARN)
+    return
+  end
+  local cmd, env = M.command(root, M.base)
+  local results, failed, next_file = {}, {}, 1
+  check_running = { done = 0, total = #files }
+  vim.notify(("ClangdCheck: %d files, %d at a time"):format(#files, M.check_jobs))
+
+  local function finish()
+    local items, with_errors = {}, 0
+    for i = 1, #files do
+      if results[i] and #results[i] > 0 then
+        with_errors = with_errors + 1
+        vim.list_extend(items, results[i])
+      end
+    end
+    check_running = nil
+    vim.fn.setqflist({}, " ", { title = "ClangdCheck " .. root, items = items })
+    local summary = ("ClangdCheck: %d errors in %d of %d files"):format(#items, with_errors, #files)
+    if #failed > 0 then
+      summary = summary .. ("\nclangd didn't run on %d: %s"):format(#failed, table.concat(failed, ", "))
+    end
+    vim.notify(summary, (#items > 0 or #failed > 0) and vim.log.levels.WARN or vim.log.levels.INFO)
+    if #items > 0 then
+      vim.cmd("botright copen")
+    end
+  end
+
+  local function start_next()
+    local i = next_file
+    if i > #files then
+      return
+    end
+    next_file = i + 1
+    local file = files[i]
+    local args = vim.list_extend(vim.deepcopy(cmd), { "--check=" .. file, "--check-locations=false" })
+    local ok = pcall(vim.system, args, { text = true, env = env, cwd = root }, function(result)
+      vim.schedule(function()
+        -- Exit 0 is clean and a non-zero exit means errors were found; output with neither means clangd itself failed.
+        local output = (result.stdout or "") .. (result.stderr or "")
+        results[i] = M.parse_check(output, file)
+        if result.code ~= 0 and #results[i] == 0 then
+          table.insert(failed, vim.fs.basename(file))
+        end
+        check_running.done = check_running.done + 1
+        if check_running.done == #files then
+          finish()
+        else
+          start_next()
+        end
+      end)
+    end)
+    if not ok then
+      results[i] = {}
+      table.insert(failed, vim.fs.basename(file))
+      check_running.done = check_running.done + 1
+      if check_running.done == #files then
+        vim.schedule(finish)
+      else
+        start_next()
+      end
+    end
+  end
+
+  for _ = 1, math.min(M.check_jobs, #files) do
+    start_next()
+  end
+end
+
 --- Saves `dir` as the database folder for the current project and restarts clangd for it.
 ---@param dir string
 local function choose(dir)
@@ -539,6 +685,10 @@ function M.setup()
     "<CMD>ClangdDatabase<CR>",
     { desc = "Choose clangd's compile_commands.json folder" }
   )
+
+  vim.api.nvim_create_user_command("ClangdCheck", function()
+    M.check(current_root())
+  end, { desc = "clangd's errors for every file in the database, in the quickfix list" })
 
   -- clangd starts only with a C/C++ buffer, so its notice would wait for one; Brent mostly starts Neovim with no file.
   vim.api.nvim_create_autocmd({ "VimEnter", "DirChanged" }, {

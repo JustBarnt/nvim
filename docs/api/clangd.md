@@ -18,7 +18,7 @@ The database folder saved for a root, if any.
 
 - Returns `string?`
 
-Defined at line 73.
+Defined at line 84.
 
 ### `save`
 
@@ -34,7 +34,7 @@ Saves the database folder for a root. Refuses a folder without compile_commands.
 - Returns `boolean`: ok
 - Returns `string?`: err
 
-Defined at line 81.
+Defined at line 92.
 
 ### `find_database`
 
@@ -55,7 +55,7 @@ Finds the folder with the project's compile_commands.json, in this order:
 
 - Returns `string?`: dir
 
-Defined at line 100.
+Defined at line 111.
 
 ### `detect_toolchain`
 
@@ -71,7 +71,7 @@ What compiler the build uses: the first entry of compile_commands.json, else CMA
 - Returns `string?`: unknown the compiler found
 - Returns `when`: it is not one this recognizes
 
-Defined at line 159.
+Defined at line 170.
 
 ### `vcvars_arch`
 
@@ -85,7 +85,7 @@ The vcvarsall.bat argument for an MSVC compiler path: ...\bin\Hostx64\x86\cl.exe
 
 - Returns `string`
 
-Defined at line 204.
+Defined at line 215.
 
 ### `msvc_toolchain`
 
@@ -99,7 +99,7 @@ The Visual Studio install and MSVC toolset a compiler comes from, read from its 
 
 - Returns `utils.msvc.Opts`
 
-Defined at line 218.
+Defined at line 229.
 
 ### `msvc_clangd`
 
@@ -113,7 +113,7 @@ The clangd that ships with the same Visual Studio install as an MSVC compiler, w
 
 - Returns `string?`
 
-Defined at line 229.
+Defined at line 240.
 
 ### `toolchain_env`
 
@@ -127,7 +127,7 @@ The toolchain variables out of a full `set` environment. Names compare without c
 
 - Returns `table<string, string>`
 
-Defined at line 273.
+Defined at line 284.
 
 ### `vcvars_env`
 
@@ -142,7 +142,7 @@ The toolchain variables of vcvarsall.bat's environment (lua/utils/msvc.lua), for
 
 - Returns `table<string, string>?`
 
-Defined at line 291.
+Defined at line 302.
 
 ### `has_clangd_database_setting`
 
@@ -156,7 +156,7 @@ Whether the project's .clangd already names a compilation database, which then w
 
 - Returns `boolean`
 
-Defined at line 327.
+Defined at line 338.
 
 ### `root`
 
@@ -170,7 +170,7 @@ clangd's project root for a buffer or file: the nearest root marker, else the fo
 
 - Returns `string?`
 
-Defined at line 358.
+Defined at line 369.
 
 ### `solution`
 
@@ -184,7 +184,7 @@ The Visual Studio solution (or .vcxproj) for a root: at or above it, else at or 
 
 - Returns `string?`
 
-Defined at line 370.
+Defined at line 381.
 
 ### `check_dir`
 
@@ -196,7 +196,7 @@ The same notice for the project in `dir` without opening a file, for Neovim star
 | --- | --- | --- |
 | `dir` | `string` |  |
 
-Defined at line 406.
+Defined at line 417.
 
 ### `command`
 
@@ -211,7 +211,7 @@ clangd's arguments and environment for a project root. When the database or the 
 
 - Returns `string[]`: cmd, table\<string, string>? env
 
-Defined at line 425.
+Defined at line 436.
 
 ### `use`
 
@@ -224,7 +224,48 @@ Saves `dir` as the database folder for a project root and restarts clangd for it
 | `root` | `string` |  |
 | `dir` | `string` |  |
 
-Defined at line 503.
+Defined at line 514.
+
+### `parse_check`
+
+`clangd.parse_check(output, file)`
+
+The errors in `clangd --check` output, as quickfix items for `file`. clangd prints each as `E[time] [code] Line N: message`, and an error inside a header as `in included file: ...` on the #include's line, as the editor shows it. Warnings aren't printed. E[ lines with no [code] are clangd's own log, not diagnostics.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `output` | `string` |  |
+| `file` | `string` |  |
+
+- Returns `vim.quickfix.entry[]`
+
+Defined at line 534.
+
+### `database_files`
+
+`clangd.database_files(dir)`
+
+The source files of a compile_commands.json, each once, in the database's order.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `dir` | `string` | the database's folder |
+
+- Returns `string[]`
+
+Defined at line 548.
+
+### `check`
+
+`clangd.check(root)`
+
+Runs `clangd --check` on every file in a root's database, M.check_jobs at a time in the background, with the command, flags and environment the editor's clangd gets (M.command), and puts the errors in the quickfix list. clangd only diagnoses open files, so this is the way to see every file's errors without opening them all.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `root` | `string` |  |
+
+Defined at line 578.
 
 ### `setup`
 
@@ -232,7 +273,7 @@ Defined at line 503.
 
 :ClangdDatabase [folder] and \<leader>cD: choose the compile_commands.json folder for the current project. Without a folder, prompts with folder completion, starting at the project root.
 
-Defined at line 521.
+Defined at line 667.
 
 ## Internal functions
 
@@ -248,7 +289,7 @@ A JSON file decoded, nil when it is missing or doesn't parse: a compile_commands
 
 - Returns `any?`
 
-Defined at line 12.
+Defined at line 23.
 
 ### `mtime`
 
@@ -262,7 +303,7 @@ A file's modification time in seconds, 0 when missing. Seconds are enough here: 
 
 - Returns `integer`
 
-Defined at line 27.
+Defined at line 38.
 
 ### `has_database`
 
@@ -276,7 +317,7 @@ Whether a folder holds a compile_commands.json. Only that it exists: reading it 
 
 - Returns `boolean`
 
-Defined at line 36.
+Defined at line 47.
 
 ### `newest`
 
@@ -290,7 +331,7 @@ The folder among `dirs` whose compile_commands.json was written last: the build 
 
 - Returns `string?`
 
-Defined at line 43.
+Defined at line 54.
 
 ### `store_key`
 
@@ -304,7 +345,7 @@ Store key for a root: Windows paths compare without case.
 
 - Returns `string`
 
-Defined at line 57.
+Defined at line 68.
 
 ### `read_store`
 
@@ -314,7 +355,7 @@ The database folders chosen with :ClangdDatabase, by project root (store_key). A
 
 - Returns `table<string, string>`
 
-Defined at line 65.
+Defined at line 76.
 
 ### `entry_compiler`
 
@@ -328,7 +369,7 @@ The compiler a compile_commands.json entry runs: arguments[1], or the first word
 
 - Returns `string?`
 
-Defined at line 141.
+Defined at line 152.
 
 ### `notify_once`
 
@@ -341,7 +382,7 @@ One notification per root and session, so opening ten files of a project does no
 | `root` | `string` |  |
 | `message` | `string` |  |
 
-Defined at line 343.
+Defined at line 354.
 
 ### `missing_database`
 
@@ -353,7 +394,7 @@ Says, once per root, that clangd has no database there and how to give it one. A
 | --- | --- | --- |
 | `root` | `string` |  |
 
-Defined at line 386.
+Defined at line 397.
 
 ### `current_root`
 
@@ -363,7 +404,7 @@ The project root for the current buffer: its clangd client's root, else the near
 
 - Returns `string`
 
-Defined at line 472.
+Defined at line 483.
 
 ### `restart`
 
@@ -375,7 +416,7 @@ Restarts clangd for a root, so a newly saved database folder applies now. vim.ls
 | --- | --- | --- |
 | `root` | `string` |  |
 
-Defined at line 483.
+Defined at line 494.
 
 ### `choose`
 
@@ -387,15 +428,21 @@ Saves `dir` as the database folder for the current project and restarts clangd f
 | --- | --- | --- |
 | `dir` | `string` |  |
 
-Defined at line 515.
+Defined at line 661.
 
 ## Settings and values
+
+### `base`
+
+clangd and the flags it always gets, before M.command adds the database and toolchain. after/lsp/clangd.lua starts the editor's clangd with them, and :ClangdCheck runs clangd --check with them, so both parse a file the same way.
+
+Defined at line 10.
 
 ### `store_file`
 
 Database folders chosen with :ClangdDatabase, per project root. Kept in the state folder, not the project, so it works in repos you don't own and never shows in git status. A field so tests can point it at a temporary file.
 
-Defined at line 52.
+Defined at line 63.
 
 ### `parse_set`
 
@@ -403,11 +450,19 @@ Parses `set` output (lua/utils/msvc.lua).
 
 Default: `require("utils.msvc").parse_set`
 
-Defined at line 248.
+Defined at line 259.
 
 ### `root_markers`
 
-Defined at line 352.
+Defined at line 363.
+
+### `check_jobs`
+
+How many clangd --check processes run at once. Each parses one translation unit on about one core; leaving one core free keeps the editor responsive while it runs.
+
+Default: `math.max(1, math.min(8, #vim.uv.cpu_info() - 1))`
+
+Defined at line 569.
 
 ## Types
 
@@ -422,4 +477,4 @@ Defined at line 6.
 | `kind` | `"msvc"\|"gnu"` | msvc: cl.exe or clang-cl, needs vcvarsall's environment. gnu: gcc, g++ or clang, use --query-driver |
 | `compiler` | `string` | full path when known, forward slashes |
 
-Defined at line 154.
+Defined at line 165.

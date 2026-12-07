@@ -348,4 +348,79 @@ T[":ClangdDatabase"] = function()
   child.stop()
 end
 
+T["check"] = MiniTest.new_set()
+
+-- Real clangd 23.1 --check output, shortened: log lines, an error with no [code] (clangd's own log), an error in a
+-- header reported on the #include's line, and one in the file. CRLF, as on Windows.
+local check_output = table.concat({
+  "I[11:14:50.307] Indexing headers...",
+  "E[11:14:50.307] [pp_hash_error] Line 1: in included file: clang-cl path taken",
+  "E[11:14:50.328] IncludeCleaner: Failed to get an entry for resolved path '' from include \"missing.h\"",
+  "E[11:14:50.331] [undeclared_var_use] Line 2: use of undeclared identifier 'undefined_fn'",
+  "I[11:14:50.331] All checks completed, 2 errors",
+}, "\r\n")
+
+T["check"]["parse: each diagnostic with its line and code, nothing from the log"] = function()
+  eq(clangd.parse_check(check_output, "C:/w/a.cpp"), {
+    { filename = "C:/w/a.cpp", lnum = 1, text = "in included file: clang-cl path taken [pp_hash_error]", type = "E" },
+    {
+      filename = "C:/w/a.cpp",
+      lnum = 2,
+      text = "use of undeclared identifier 'undefined_fn' [undeclared_var_use]",
+      type = "E",
+    },
+  })
+  eq(clangd.parse_check("I[11:14:50.331] All checks completed, 0 errors\n", "C:/w/a.cpp"), {})
+end
+
+T["check"]["database files: relative to their directory, each once"] = function()
+  project {
+    ["build/compile_commands.json"] = {
+      { directory = root .. "/src", file = "a.cpp", command = "cl /c a.cpp" },
+      { directory = root, file = root .. "/src/b.cpp", command = "cl /c b.cpp" },
+      { directory = root .. "/src", file = "a.cpp", command = "cl /c a.cpp /DOTHER" },
+    },
+  }
+  eq(clangd.database_files(at("build")), { at("src/a.cpp"), at("src/b.cpp") })
+end
+
+T["check"]["every file checked, errors in the quickfix list, a clangd that fails named"] = function()
+  -- A fake clangd: Neovim running a script that answers --check as clangd does. bad.cpp has an error, broken.cpp
+  -- makes "clangd" fail without output, good.cpp is clean.
+  project {
+    ["fake-clangd.lua"] = [[
+for _, a in ipairs(_G.arg) do
+  local file = a:match("^%-%-check=(.*)$")
+  if file and file:find("bad") then
+    io.stderr:write("E[00:00:00.000] [pp_hash_error] Line 3: in included file: boom\n")
+    os.exit(3)
+  elseif file and file:find("broken") then
+    os.exit(1)
+  end
+end]],
+    ["compile_commands.json"] = {
+      { directory = root, file = "good.cpp", command = "clang++ -c good.cpp" },
+      { directory = root, file = "bad.cpp", command = "clang++ -c bad.cpp" },
+      { directory = root, file = "broken.cpp", command = "clang++ -c broken.cpp" },
+    },
+  }
+  local saved_base, saved_jobs = clangd.base, clangd.check_jobs
+  clangd.base = { vim.v.progpath, "--clean", "--headless", "-l", at("fake-clangd.lua") }
+  -- Fewer jobs than files, so the queue has to start the rest as each one ends.
+  clangd.check_jobs = 2
+  vim.fn.setqflist({}, "r", { title = "before", items = {} })
+  clangd.check(root)
+  local done = vim.wait(20000, function()
+    return vim.fn.getqflist({ title = 0 }).title == "ClangdCheck " .. root
+  end, 50)
+  clangd.base, clangd.check_jobs = saved_base, saved_jobs
+  pcall(vim.cmd.cclose)
+  eq(done, true)
+  local items = vim.tbl_map(function(item)
+    return { vim.fs.normalize(vim.api.nvim_buf_get_name(item.bufnr)), item.lnum, item.text }
+  end, vim.fn.getqflist())
+  eq(items, { { at("bad.cpp"), 3, "in included file: boom [pp_hash_error]" } })
+  eq(notes[#notes], "ClangdCheck: 1 errors in 1 of 3 files\nclangd didn't run on 1: broken.cpp")
+end
+
 return T

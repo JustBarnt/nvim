@@ -47,10 +47,14 @@ config-api-cheatsheet-utilscheatsheet	config-api-cheatsheet.txt	/*config-api-che
 config-api-cheatsheet-which_key_notation	config-api-cheatsheet.txt	/*config-api-cheatsheet-which_key_notation*
 config-api-cheatsheet-win_config	config-api-cheatsheet.txt	/*config-api-cheatsheet-win_config*
 config-api-clangd	config-api-clangd.txt	/*config-api-clangd*
+config-api-clangd-base	config-api-clangd.txt	/*config-api-clangd-base*
+config-api-clangd-check	config-api-clangd.txt	/*config-api-clangd-check*
 config-api-clangd-check_dir	config-api-clangd.txt	/*config-api-clangd-check_dir*
+config-api-clangd-check_jobs	config-api-clangd.txt	/*config-api-clangd-check_jobs*
 config-api-clangd-choose	config-api-clangd.txt	/*config-api-clangd-choose*
 config-api-clangd-command	config-api-clangd.txt	/*config-api-clangd-command*
 config-api-clangd-current_root	config-api-clangd.txt	/*config-api-clangd-current_root*
+config-api-clangd-database_files	config-api-clangd.txt	/*config-api-clangd-database_files*
 config-api-clangd-detect_toolchain	config-api-clangd.txt	/*config-api-clangd-detect_toolchain*
 config-api-clangd-entry_compiler	config-api-clangd.txt	/*config-api-clangd-entry_compiler*
 config-api-clangd-find_database	config-api-clangd.txt	/*config-api-clangd-find_database*
@@ -63,6 +67,7 @@ config-api-clangd-msvc_toolchain	config-api-clangd.txt	/*config-api-clangd-msvc_
 config-api-clangd-mtime	config-api-clangd.txt	/*config-api-clangd-mtime*
 config-api-clangd-newest	config-api-clangd.txt	/*config-api-clangd-newest*
 config-api-clangd-notify_once	config-api-clangd.txt	/*config-api-clangd-notify_once*
+config-api-clangd-parse_check	config-api-clangd.txt	/*config-api-clangd-parse_check*
 config-api-clangd-parse_set	config-api-clangd.txt	/*config-api-clangd-parse_set*
 config-api-clangd-public-functions	config-api-clangd.txt	/*config-api-clangd-public-functions*
 config-api-clangd-read_json	config-api-clangd.txt	/*config-api-clangd-read_json*
@@ -745,6 +750,7 @@ config-cheatsheet-layout-and-colours	config-cheatsheet.txt	/*config-cheatsheet-l
 config-cheatsheet-the-cards	config-cheatsheet.txt	/*config-cheatsheet-the-cards*
 config-cheatsheet-the-group-names	config-cheatsheet.txt	/*config-cheatsheet-the-group-names*
 config-clangd	config-clangd.txt	/*config-clangd*
+config-clangd-every-files-errors	config-clangd.txt	/*config-clangd-every-files-errors*
 config-clangd-finding-the-database	config-clangd.txt	/*config-clangd-finding-the-database*
 config-clangd-keys-and-commands	config-clangd.txt	/*config-clangd-keys-and-commands*
 config-clangd-notices	config-clangd.txt	/*config-clangd-notices*

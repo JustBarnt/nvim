@@ -27,7 +27,7 @@ Parameter  Type      Description
 
 - Returns `string?`
 
-Defined at line 73.
+Defined at line 84.
 
 ------------------------------------------------------------------------------
 `save`                                                *config-api-clangd-save*
@@ -45,7 +45,7 @@ Parameter  Type      Description
 - Returns `boolean`: ok
 - Returns `string?`: err
 
-Defined at line 81.
+Defined at line 92.
 
 ------------------------------------------------------------------------------
 `find_database`                              *config-api-clangd-find_database*
@@ -67,7 +67,7 @@ Parameter  Type      Description
 
 - Returns `string?`: dir
 
-Defined at line 100.
+Defined at line 111.
 
 ------------------------------------------------------------------------------
 `detect_toolchain`                        *config-api-clangd-detect_toolchain*
@@ -85,7 +85,7 @@ Parameter  Type      Description
 - Returns `string?`: unknown the compiler found
 - Returns `when`: it is not one this recognizes
 
-Defined at line 159.
+Defined at line 170.
 
 ------------------------------------------------------------------------------
 `vcvars_arch`                                  *config-api-clangd-vcvars_arch*
@@ -101,7 +101,7 @@ Parameter   Type      Description
 
 - Returns `string`
 
-Defined at line 204.
+Defined at line 215.
 
 ------------------------------------------------------------------------------
 `msvc_toolchain`                            *config-api-clangd-msvc_toolchain*
@@ -121,7 +121,7 @@ Parameter   Type      Description
 
 - Returns `utils.msvc.Opts`
 
-Defined at line 218.
+Defined at line 229.
 
 ------------------------------------------------------------------------------
 `msvc_clangd`                                  *config-api-clangd-msvc_clangd*
@@ -140,7 +140,7 @@ Parameter   Type      Description
 
 - Returns `string?`
 
-Defined at line 229.
+Defined at line 240.
 
 ------------------------------------------------------------------------------
 `toolchain_env`                              *config-api-clangd-toolchain_env*
@@ -156,7 +156,7 @@ Parameter  Type                     Description
 
 - Returns `table<string, string>`
 
-Defined at line 273.
+Defined at line 284.
 
 ------------------------------------------------------------------------------
 `vcvars_env`                                    *config-api-clangd-vcvars_env*
@@ -176,7 +176,7 @@ Parameter     Type               Description
 
 - Returns `table<string, string>?`
 
-Defined at line 291.
+Defined at line 302.
 
 ------------------------------------------------------------------------------
 `has_clangd_database_setting`  *config-api-clangd-has_clangd_database_setting*
@@ -192,7 +192,7 @@ Parameter  Type      Description
 
 - Returns `boolean`
 
-Defined at line 327.
+Defined at line 338.
 
 ------------------------------------------------------------------------------
 `root`                                                *config-api-clangd-root*
@@ -209,7 +209,7 @@ Parameter  Type              Description
 
 - Returns `string?`
 
-Defined at line 358.
+Defined at line 369.
 
 ------------------------------------------------------------------------------
 `solution`                                        *config-api-clangd-solution*
@@ -227,7 +227,7 @@ Parameter  Type      Description
 
 - Returns `string?`
 
-Defined at line 370.
+Defined at line 381.
 
 ------------------------------------------------------------------------------
 `check_dir`                                      *config-api-clangd-check_dir*
@@ -243,7 +243,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `dir`      `string`
 
-Defined at line 406.
+Defined at line 417.
 
 ------------------------------------------------------------------------------
 `command`                                          *config-api-clangd-command*
@@ -261,7 +261,7 @@ Parameter  Type        Description
 
 - Returns `string[]`: cmd, table<string, string>? env
 
-Defined at line 425.
+Defined at line 436.
 
 ------------------------------------------------------------------------------
 `use`                                                  *config-api-clangd-use*
@@ -277,7 +277,60 @@ Parameter  Type      Description
 `root`     `string`
 `dir`      `string`
 
-Defined at line 503.
+Defined at line 514.
+
+------------------------------------------------------------------------------
+`parse_check`                                  *config-api-clangd-parse_check*
+
+`clangd.parse_check(output, file)`
+
+The errors in `clangd --check` output, as quickfix items for `file`. clangd
+prints each as `E[time] [code] Line N: message`, and an error inside a
+header as `in included file: ...` on the #include's line, as the editor
+shows it. Warnings aren't printed. E[ lines with no [code] are clangd's own
+log, not diagnostics.
+
+Parameter  Type      Description
+---------  --------  -----------
+`output`   `string`
+`file`     `string`
+
+- Returns `vim.quickfix.entry[]`
+
+Defined at line 534.
+
+------------------------------------------------------------------------------
+`database_files`                            *config-api-clangd-database_files*
+
+`clangd.database_files(dir)`
+
+The source files of a compile_commands.json, each once, in the database's
+order.
+
+Parameter  Type      Description
+---------  --------  ---------------------
+`dir`      `string`  the database's folder
+
+- Returns `string[]`
+
+Defined at line 548.
+
+------------------------------------------------------------------------------
+`check`                                              *config-api-clangd-check*
+
+`clangd.check(root)`
+
+Runs `clangd --check` on every file in a root's database, M.check_jobs at a
+time in the background, with the command, flags and environment the editor's
+clangd gets (M.command), and puts the errors in the quickfix list. clangd only
+diagnoses open files, so this is the way to see every file's errors without
+opening them all.
+
+Parameter  Type      Description
+---------  --------  -----------
+`root`     `string`
+
+Defined at line 578.
 
 ------------------------------------------------------------------------------
 `setup`                                              *config-api-clangd-setup*
@@ -288,7 +341,7 @@ Defined at line 503.
 folder for the current project. Without a folder, prompts with folder
 completion, starting at the project root.
 
-Defined at line 521.
+Defined at line 667.
 
 ==============================================================================
 Internal functions                      *config-api-clangd-internal-functions*
@@ -308,7 +361,7 @@ Parameter  Type      Description
 
 - Returns `any?`
 
-Defined at line 12.
+Defined at line 23.
 
 ------------------------------------------------------------------------------
 `mtime`                                              *config-api-clangd-mtime*
@@ -325,7 +378,7 @@ Parameter  Type      Description
 
 - Returns `integer`
 
-Defined at line 27.
+Defined at line 38.
 
 ------------------------------------------------------------------------------
 `has_database`                                *config-api-clangd-has_database*
@@ -342,7 +395,7 @@ Parameter  Type      Description
 
 - Returns `boolean`
 
-Defined at line 36.
+Defined at line 47.
 
 ------------------------------------------------------------------------------
 `newest`                                            *config-api-clangd-newest*
@@ -358,7 +411,7 @@ Parameter  Type        Description
 
 - Returns `string?`
 
-Defined at line 43.
+Defined at line 54.
 
 ------------------------------------------------------------------------------
 `store_key`                                      *config-api-clangd-store_key*
@@ -373,7 +426,7 @@ Parameter  Type      Description
 
 - Returns `string`
 
-Defined at line 57.
+Defined at line 68.
 
 ------------------------------------------------------------------------------
 `read_store`                                    *config-api-clangd-read_store*
@@ -386,7 +439,7 @@ as before any choice.
 
 - Returns `table<string, string>`
 
-Defined at line 65.
+Defined at line 76.
 
 ------------------------------------------------------------------------------
 `entry_compiler`                            *config-api-clangd-entry_compiler*
@@ -402,7 +455,7 @@ Parameter  Type     Description
 
 - Returns `string?`
 
-Defined at line 141.
+Defined at line 152.
 
 ------------------------------------------------------------------------------
 `notify_once`                                  *config-api-clangd-notify_once*
@@ -417,7 +470,7 @@ Parameter  Type      Description
 `root`     `string`
 `message`  `string`
 
-Defined at line 343.
+Defined at line 354.
 
 ------------------------------------------------------------------------------
 `missing_database`                        *config-api-clangd-missing_database*
@@ -432,7 +485,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `root`     `string`
 
-Defined at line 386.
+Defined at line 397.
 
 ------------------------------------------------------------------------------
 `current_root`                                *config-api-clangd-current_root*
@@ -444,7 +497,7 @@ nearest root marker, else the cwd.
 
 - Returns `string`
 
-Defined at line 472.
+Defined at line 483.
 
 ------------------------------------------------------------------------------
 `restart`                                          *config-api-clangd-restart*
@@ -459,7 +512,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `root`     `string`
 
-Defined at line 483.
+Defined at line 494.
 
 ------------------------------------------------------------------------------
 `choose`                                            *config-api-clangd-choose*
@@ -473,10 +526,19 @@ Parameter  Type      Description
 ---------  --------  -----------
 `dir`      `string`
 
-Defined at line 515.
+Defined at line 661.
 
 ==============================================================================
 Settings and values                    *config-api-clangd-settings-and-values*
+
+------------------------------------------------------------------------------
+`base`                                                *config-api-clangd-base*
+
+clangd and the flags it always gets, before M.command adds the database and
+toolchain. after/lsp/clangd.lua starts the editor's clangd with them, and
+:ClangdCheck runs clangd --check with them, so both parse a file the same way.
+
+Defined at line 10.
 
 ------------------------------------------------------------------------------
 `store_file`                                    *config-api-clangd-store_file*
@@ -485,7 +547,7 @@ Database folders chosen with :ClangdDatabase, per project root. Kept in the
 state folder, not the project, so it works in repos you don't own and never
 shows in git status. A field so tests can point it at a temporary file.
 
-Defined at line 52.
+Defined at line 63.
 
 ------------------------------------------------------------------------------
 `parse_set`                                      *config-api-clangd-parse_set*
@@ -494,12 +556,23 @@ Parses `set` output (lua/utils/msvc.lua).
 
 Default: `require("utils.msvc").parse_set`
 
-Defined at line 248.
+Defined at line 259.
 
 ------------------------------------------------------------------------------
 `root_markers`                                *config-api-clangd-root_markers*
 
-Defined at line 352.
+Defined at line 363.
+
+------------------------------------------------------------------------------
+`check_jobs`                                    *config-api-clangd-check_jobs*
+
+How many clangd --check processes run at once. Each parses one translation
+unit on about one core; leaving one core free keeps the editor responsive
+while it runs.
+
+Default: `math.max(1, math.min(8, #vim.uv.cpu_info() - 1))`
+
+Defined at line 569.
 
 ==============================================================================
 Types                                                *config-api-clangd-types*
@@ -519,6 +592,6 @@ Field       Type            Description
                             --query-driver
 `compiler`  `string`        full path when known, forward slashes
 
-Defined at line 154.
+Defined at line 165.
 
 vim:tw=78:ts=8:noet:ft=help:norl:
