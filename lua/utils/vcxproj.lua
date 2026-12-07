@@ -410,7 +410,8 @@ function M.root(solution)
   local dir = vim.fs.dirname(vim.fs.normalize(solution))
   -- A file path in `dir`: vim.fs.root starts at a path's folder, so the search includes `dir` itself, as it does for
   -- a buffer in it.
-  return vim.fs.root(dir .. "/x", { ".clangd", "compile_commands.json", "CMakePresets.json", ".git" }) or dir
+  -- clangd's own list, so the two roots can't drift apart. require, not Utils: the tests load this module bare.
+  return vim.fs.root(dir .. "/x", require("utils.clangd").root_markers) or dir
 end
 
 --- Projects changed since the database in `dir` was written, when it came from this command.

@@ -286,7 +286,7 @@ Parameter  Type      Description
 
 - Returns `string[]`
 
-Defined at line 419.
+Defined at line 420.
 
 ------------------------------------------------------------------------------
 `command`                                         *config-api-vcxproj-command*
@@ -301,7 +301,7 @@ Parameter  Type       Description
 `arg`      `string`
 `ask`      `boolean`
 
-Defined at line 439.
+Defined at line 440.
 
 ------------------------------------------------------------------------------
 `setup`                                             *config-api-vcxproj-setup*
@@ -311,7 +311,7 @@ Defined at line 439.
 :VcxprojDatabase and <leader>cV. Terminal only (init.lua calls it outside
 VSNeo): Visual Studio has its own IntelliSense, and VSNeo runs no clangd.
 
-Defined at line 477.
+Defined at line 478.
 
 ==============================================================================
 Internal functions                     *config-api-vcxproj-internal-functions*

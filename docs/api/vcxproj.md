@@ -227,7 +227,7 @@ Projects changed since the database in `dir` was written, when it came from this
 
 - Returns `string[]`
 
-Defined at line 419.
+Defined at line 420.
 
 ### `command`
 
@@ -240,7 +240,7 @@ Defined at line 419.
 | `arg` | `string` |  |
 | `ask` | `boolean` |  |
 
-Defined at line 439.
+Defined at line 440.
 
 ### `setup`
 
@@ -248,7 +248,7 @@ Defined at line 439.
 
 :VcxprojDatabase and \<leader>cV. Terminal only (init.lua calls it outside VSNeo): Visual Studio has its own IntelliSense, and VSNeo runs no clangd.
 
-Defined at line 477.
+Defined at line 478.
 
 ## Internal functions
 
