@@ -193,6 +193,7 @@ Key           What it does
 `<leader>|`   Split Window Right
 `<leader>l`   Lazy
 `<leader>uf`  Toggle: Focus Mode
+`<leader>sk`  Keymaps Cheat Sheet
 `<leader>bD`  Delete Buffer and Window
 `<leader>Rn`  Restart Neovim
 

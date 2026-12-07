@@ -13,6 +13,9 @@ Module                                  What it is
                                         them to setup), and its Rust matcher
                                         built in the background so the build
                                         never freezes Neovim.
+`utils.cheatsheet`                      The keymap cheat sheet on <leader>sk:
+|config-api-cheatsheet|                 a float of cards, one per which-key
+                                        group, read live from the mappings.
 `utils.clangd` |config-api-clangd|      Gives clangd the right
                                         compile_commands.json and toolchain
                                         for a project, with no symlink or

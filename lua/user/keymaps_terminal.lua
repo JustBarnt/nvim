@@ -12,6 +12,11 @@ map("n", "<leader>uf", function()
   Utils.focus.toggle()
 end, { desc = "Toggle: Focus Mode" })
 
+-- The cheat sheet (lua/utils/cheatsheet.lua): every key with a description, on a card per which-key group.
+map("n", "<leader>sk", function()
+  Utils.cheatsheet.toggle()
+end, { desc = "Keymaps Cheat Sheet" })
+
 -- Buffer navigation: <S-h>/<S-l> are bufferline's (lua/plugins/ui/bufferline.lua), to follow its tab order.
 map("n", "<leader>bD", "<CMD>bd<CR>", { desc = "Delete Buffer and Window" })
 

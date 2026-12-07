@@ -85,6 +85,9 @@ Focus mode |config-focus|   `config-focus`          Fading the code outside
                                                     the data flow of the value
                                                     under the cursor,
                                                     `<leader>uf`
+Cheat sheet                 `config-cheatsheet`     `<leader>sk`: a float of
+|config-cheatsheet|                                 keymap cards, one per
+                                                    which-key group
 
 Installing the config, and the programs it needs, is in the repository's
 `README.md`.

@@ -184,6 +184,7 @@ Set in `lua/user/keymaps_terminal.lua`:
 | `<leader>\|` | Split Window Right |
 | `<leader>l` | Lazy |
 | `<leader>uf` | Toggle: Focus Mode |
+| `<leader>sk` | Keymaps Cheat Sheet |
 | `<leader>bD` | Delete Buffer and Window |
 | `<leader>Rn` | Restart Neovim |
 

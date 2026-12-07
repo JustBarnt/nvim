@@ -17,9 +17,18 @@ Settings and values                        *config-api-ui-settings-and-values*
 Defined at line 6.
 
 ------------------------------------------------------------------------------
+`key_groups`                                        *config-api-ui-key_groups*
+
+The key groups, in which-key's spec form: the prefix and its name. which-key's
+spec names its groups from this list and the cheat sheet
+(utils/cheatsheet.lua) makes a card of each, so the two never drift apart.
+
+Defined at line 99.
+
+------------------------------------------------------------------------------
 `kind_filter`                                      *config-api-ui-kind_filter*
 
-Defined at line 97.
+Defined at line 121.
 
 ==============================================================================
 Types                                                    *config-api-ui-types*

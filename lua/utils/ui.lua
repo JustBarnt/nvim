@@ -93,6 +93,30 @@ M.icons = {
   },
 }
 
+--- The key groups, in which-key's spec form: the prefix and its name. which-key's spec names its groups from this
+--- list and the cheat sheet (utils/cheatsheet.lua) makes a card of each, so the two never drift apart.
+---@type { [1]: string, group: string }[]
+M.key_groups = {
+  { "<leader>b", group = "Buffers" },
+  { "<leader>c", group = "Code" },
+  { "<leader>d", group = "Debug" },
+  { "<leader>f", group = "Files / Find and Replace" },
+  { "<leader>g", group = "Git" },
+  { "<leader>h", group = "Git Hunks" },
+  { "<leader>o", group = "Overseer Tasks" },
+  { "<leader>r", group = "Replace" },
+  { "<leader>R", group = "Rust / Restart" },
+  { "<leader>s", group = "Search" },
+  { "<leader>t", group = "Terminal / Time-Machine" },
+  { "<leader>u", group = "Toggles" },
+  { "<leader>w", group = "Windows" },
+  { "<leader>x", group = "Diagnostics / Lists" },
+  { "[", group = "Previous" },
+  { "]", group = "Next" },
+  { "g", group = "LSP / Goto" },
+  { "z", group = "Folds" },
+}
+
 ---@type table<string, string[]|boolean>?
 M.kind_filter = {
   default = {

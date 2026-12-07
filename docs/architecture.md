@@ -570,6 +570,34 @@ Decisions:
 | The old fading stays until the new one is ready | The old version cleared on every cursor move and redrew on `CursorHold`: it flickered |
 | An error notifies once per session | A bug in the analysis would otherwise repeat on every cursor move |
 
+## The cheat sheet
+
+What the user sees is on [Cheat sheet](features/cheatsheet.md). The code is `lua/utils/cheatsheet.lua`, in two
+halves: pure functions that take tables and return tables, and the float that draws them.
+
+1. [`cards`](api/cheatsheet.md#cards) reads `nvim_get_keymap` and `nvim_buf_get_keymap` for each mode in `modes`.
+   Visual is read as `x`, since `v` also lists select-mode mappings.
+2. [`collect`](api/cheatsheet.md#collect) turns them into rows. The key comes from `keytrans(lhsraw)`: `lhs` holds
+   the leader as a literal space, and `keytrans(lhs)` would escape the `<` of an lhs that is already half notation
+   (`<C-W> ` becomes `<lt>C-W>...`). The leader is then written `<leader>` and `<C-H>` as `<C-h>`, as which-key
+   and the specs write keys.
+3. [`group`](api/cheatsheet.md#group) puts each row on a card by the longest prefix in `Utils.ui.key_groups`, and
+   [`filter`](api/cheatsheet.md#filter) narrows the cards for `/`.
+4. [`layout`](api/cheatsheet.md#layout) takes the cards and a width and returns each card's column and line, as the
+   statusline's `fit` takes widths and returns names. The editor side renders each card to lines of exactly the card
+   width, then joins the columns line by line, recording each segment's byte range for its extmark.
+
+Decisions:
+
+| Chosen | Why |
+| --- | --- |
+| A module of the config's own, not NvChad's `ui` | NvChad's cheat sheet is built on its theme system (base46) and can't be taken alone |
+| Read the mappings when it opens | Never stale; a plugin spec's `keys` show before the plugin loads, since lazy.nvim maps them at start |
+| Cards per which-key group | How the keys are already thought of; by file scatters related keys, by mode makes one huge card |
+| Group names in `Utils.ui.key_groups` | which-key's spec and the cheat sheet read one list, so they can't drift apart |
+| Neovim's defaults shown | `nvim_get_keymap` can't tell them from the config's; leaving them out would need a list of the defaults |
+| Header colours from the theme's groups, set again on `ColorScheme` | Follows whatever colour scheme is loaded, as the statusline does |
+
 ## The test harness
 
 How to run the checks is in the project's `CLAUDE.md` and `Get-Help scripts/check.ps1 -Full`. Inside:

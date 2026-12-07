@@ -1,6 +1,7 @@
 --- `Utils.<name>` loads lua/utils/<name>.lua on first use.
 ---@class utils
 ---@field blink utils.blink
+---@field cheatsheet utils.cheatsheet
 ---@field clangd utils.clangd
 ---@field cmake utils.cmake
 ---@field dap utils.dap
