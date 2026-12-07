@@ -53,8 +53,10 @@ config-api-clangd-check_dir	config-api-clangd.txt	/*config-api-clangd-check_dir*
 config-api-clangd-check_jobs	config-api-clangd.txt	/*config-api-clangd-check_jobs*
 config-api-clangd-choose	config-api-clangd.txt	/*config-api-clangd-choose*
 config-api-clangd-command	config-api-clangd.txt	/*config-api-clangd-command*
+config-api-clangd-covering_root	config-api-clangd.txt	/*config-api-clangd-covering_root*
 config-api-clangd-current_root	config-api-clangd.txt	/*config-api-clangd-current_root*
 config-api-clangd-database_files	config-api-clangd.txt	/*config-api-clangd-database_files*
+config-api-clangd-database_keys	config-api-clangd.txt	/*config-api-clangd-database_keys*
 config-api-clangd-detect_toolchain	config-api-clangd.txt	/*config-api-clangd-detect_toolchain*
 config-api-clangd-entry_compiler	config-api-clangd.txt	/*config-api-clangd-entry_compiler*
 config-api-clangd-find_database	config-api-clangd.txt	/*config-api-clangd-find_database*

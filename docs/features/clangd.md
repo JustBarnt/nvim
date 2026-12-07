@@ -56,6 +56,22 @@ wins over a `.clangd` further up:
 When none does, the folder of a Visual Studio solution above the file. A file outside every project starts no clangd:
 Neovim starts a server only for a buffer with a root.
 
+A root with no database of its own (see below) joins the nearest root above it whose saved database lists a source
+file inside it. A library with its own solution, inside a solution that builds it, then shares the outer solution's
+clangd and database, as in Visual Studio with the outer solution open:
+
+```text
+Root/                      ← root of every file below, once :VcxprojDatabase has run on ConTCP.sln
+├── ConTCP.sln
+├── ConTCP/
+└── LibUtils/
+    ├── LibUtils.sln       ← the root LibUtils' files would get alone
+    └── LibUtils/
+```
+
+Choosing a database for the library's own root (`:ClangdDatabase` there) keeps it separate. Saving a database
+restarts clangd for its root and for the roots inside it, so open files move without reopening them.
+
 ## Finding the database
 
 The first of these that has a `compile_commands.json` wins:

@@ -162,7 +162,7 @@ Defined at line 338.
 
 `clangd.root(source)`
 
-clangd's project root for a buffer or file: the nearest root marker, else the folder of a Visual Studio solution, so :VcxprojDatabase's database applies to it (utils/vcxproj.lua's root() finds the same one).
+clangd's project root for a buffer or file: the nearest root marker, else the folder of a Visual Studio solution, so :VcxprojDatabase's database applies to it (utils/vcxproj.lua's root() finds the same one). A root with no database of its own becomes the outer root whose saved database lists files in it (covering_root), so one clangd serves the whole solution, as Visual Studio does.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -170,7 +170,7 @@ clangd's project root for a buffer or file: the nearest root marker, else the fo
 
 - Returns `string?`
 
-Defined at line 369.
+Defined at line 417.
 
 ### `solution`
 
@@ -184,7 +184,7 @@ The Visual Studio solution (or .vcxproj) for a root: at or above it, else at or 
 
 - Returns `string?`
 
-Defined at line 381.
+Defined at line 433.
 
 ### `check_dir`
 
@@ -196,7 +196,7 @@ The same notice for the project in `dir` without opening a file, for Neovim star
 | --- | --- | --- |
 | `dir` | `string` |  |
 
-Defined at line 417.
+Defined at line 469.
 
 ### `command`
 
@@ -211,7 +211,7 @@ clangd's arguments and environment for a project root. When the database or the 
 
 - Returns `string[]`: cmd, table\<string, string>? env
 
-Defined at line 436.
+Defined at line 488.
 
 ### `use`
 
@@ -224,7 +224,7 @@ Saves `dir` as the database folder for a project root and restarts clangd for it
 | `root` | `string` |  |
 | `dir` | `string` |  |
 
-Defined at line 514.
+Defined at line 569.
 
 ### `parse_check`
 
@@ -239,7 +239,7 @@ The errors in `clangd --check` output, as quickfix items for `file`. clangd prin
 
 - Returns `vim.quickfix.entry[]`
 
-Defined at line 534.
+Defined at line 589.
 
 ### `database_files`
 
@@ -253,7 +253,7 @@ The source files of a compile_commands.json, each once, in the database's order.
 
 - Returns `string[]`
 
-Defined at line 548.
+Defined at line 603.
 
 ### `check`
 
@@ -265,7 +265,7 @@ Runs `clangd --check` on every file in a root's database, M.check_jobs at a time
 | --- | --- | --- |
 | `root` | `string` |  |
 
-Defined at line 578.
+Defined at line 633.
 
 ### `setup`
 
@@ -273,7 +273,7 @@ Defined at line 578.
 
 :ClangdDatabase [folder] and \<leader>cD: choose the compile_commands.json folder for the current project. Without a folder, prompts with folder completion, starting at the project root.
 
-Defined at line 667.
+Defined at line 722.
 
 ## Internal functions
 
@@ -384,6 +384,34 @@ One notification per root and session, so opening ten files of a project does no
 
 Defined at line 354.
 
+### `database_keys`
+
+`database_keys(dir)`
+
+The source files of the database in `dir`, as store keys (normalized, lower case on Windows).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `dir` | `string` |  |
+
+- Returns `string[]`
+
+Defined at line 373.
+
+### `covering_root`
+
+`covering_root(near)`
+
+The nearest root above `near` whose saved database lists a source file inside `near`, nil when none does. A library with its own solution (Root/LibUtils/LibUtils.sln) inside a solution that builds it (Root/ConTCP.sln) gets the library's folder as its root, but only the outer solution has a database: its files belong to the outer root.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `near` | `string` |  |
+
+- Returns `string?`
+
+Defined at line 392.
+
 ### `missing_database`
 
 `missing_database(root)`
@@ -394,7 +422,7 @@ Says, once per root, that clangd has no database there and how to give it one. A
 | --- | --- | --- |
 | `root` | `string` |  |
 
-Defined at line 397.
+Defined at line 449.
 
 ### `current_root`
 
@@ -404,19 +432,19 @@ The project root for the current buffer: its clangd client's root, else the near
 
 - Returns `string`
 
-Defined at line 483.
+Defined at line 535.
 
 ### `restart`
 
 `restart(root)`
 
-Restarts clangd for a root, so a newly saved database folder applies now. vim.lsp.enable starts clangd again on the FileType event, so this stops the client and fires FileType again in the buffers it served.
+Restarts clangd for a root and for the roots inside it, so a newly saved database folder applies now: an inner root without a database of its own may now belong to this one (M.root). vim.lsp.enable starts clangd again on the FileType event, so this stops the client and fires FileType again in the buffers it served.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `root` | `string` |  |
 
-Defined at line 494.
+Defined at line 547.
 
 ### `choose`
 
@@ -428,7 +456,7 @@ Saves `dir` as the database folder for the current project and restarts clangd f
 | --- | --- | --- |
 | `dir` | `string` |  |
 
-Defined at line 661.
+Defined at line 716.
 
 ## Settings and values
 
@@ -462,7 +490,7 @@ How many clangd --check processes run at once. Each parses one translation unit 
 
 Default: `math.max(1, math.min(8, #vim.uv.cpu_info() - 1))`
 
-Defined at line 569.
+Defined at line 624.
 
 ## Types
 

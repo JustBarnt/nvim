@@ -201,7 +201,10 @@ Defined at line 338.
 
 clangd's project root for a buffer or file: the nearest root marker, else the
 folder of a Visual Studio solution, so :VcxprojDatabase's database applies to
-it (utils/vcxproj.lua's root() finds the same one).
+it (utils/vcxproj.lua's root() finds the same one). A root with no database of
+its own becomes the outer root whose saved database lists files in it
+(covering_root), so one clangd serves the whole solution, as Visual Studio
+does.
 
 Parameter  Type              Description
 ---------  ----------------  -------------------
@@ -209,7 +212,7 @@ Parameter  Type              Description
 
 - Returns `string?`
 
-Defined at line 369.
+Defined at line 417.
 
 ------------------------------------------------------------------------------
 `solution`                                        *config-api-clangd-solution*
@@ -227,7 +230,7 @@ Parameter  Type      Description
 
 - Returns `string?`
 
-Defined at line 381.
+Defined at line 433.
 
 ------------------------------------------------------------------------------
 `check_dir`                                      *config-api-clangd-check_dir*
@@ -243,7 +246,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `dir`      `string`
 
-Defined at line 417.
+Defined at line 469.
 
 ------------------------------------------------------------------------------
 `command`                                          *config-api-clangd-command*
@@ -261,7 +264,7 @@ Parameter  Type        Description
 
 - Returns `string[]`: cmd, table<string, string>? env
 
-Defined at line 436.
+Defined at line 488.
 
 ------------------------------------------------------------------------------
 `use`                                                  *config-api-clangd-use*
@@ -277,7 +280,7 @@ Parameter  Type      Description
 `root`     `string`
 `dir`      `string`
 
-Defined at line 514.
+Defined at line 569.
 
 ------------------------------------------------------------------------------
 `parse_check`                                  *config-api-clangd-parse_check*
@@ -297,7 +300,7 @@ Parameter  Type      Description
 
 - Returns `vim.quickfix.entry[]`
 
-Defined at line 534.
+Defined at line 589.
 
 ------------------------------------------------------------------------------
 `database_files`                            *config-api-clangd-database_files*
@@ -313,7 +316,7 @@ Parameter  Type      Description
 
 - Returns `string[]`
 
-Defined at line 548.
+Defined at line 603.
 
 ------------------------------------------------------------------------------
 `check`                                              *config-api-clangd-check*
@@ -330,7 +333,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `root`     `string`
 
-Defined at line 578.
+Defined at line 633.
 
 ------------------------------------------------------------------------------
 `setup`                                              *config-api-clangd-setup*
@@ -341,7 +344,7 @@ Defined at line 578.
 folder for the current project. Without a folder, prompts with folder
 completion, starting at the project root.
 
-Defined at line 667.
+Defined at line 722.
 
 ==============================================================================
 Internal functions                      *config-api-clangd-internal-functions*
@@ -473,6 +476,41 @@ Parameter  Type      Description
 Defined at line 354.
 
 ------------------------------------------------------------------------------
+`database_keys`                              *config-api-clangd-database_keys*
+
+`database_keys(dir)`
+
+The source files of the database in `dir`, as store keys (normalized, lower
+case on Windows).
+
+Parameter  Type      Description
+---------  --------  -----------
+`dir`      `string`
+
+- Returns `string[]`
+
+Defined at line 373.
+
+------------------------------------------------------------------------------
+`covering_root`                              *config-api-clangd-covering_root*
+
+`covering_root(near)`
+
+The nearest root above `near` whose saved database lists a source file inside
+`near`, nil when none does. A library with its own solution
+(Root/LibUtils/LibUtils.sln) inside a solution that builds it
+(Root/ConTCP.sln) gets the library's folder as its root, but only the outer
+solution has a database: its files belong to the outer root.
+
+Parameter  Type      Description
+---------  --------  -----------
+`near`     `string`
+
+- Returns `string?`
+
+Defined at line 392.
+
+------------------------------------------------------------------------------
 `missing_database`                        *config-api-clangd-missing_database*
 
 `missing_database(root)`
@@ -485,7 +523,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `root`     `string`
 
-Defined at line 397.
+Defined at line 449.
 
 ------------------------------------------------------------------------------
 `current_root`                                *config-api-clangd-current_root*
@@ -497,22 +535,24 @@ nearest root marker, else the cwd.
 
 - Returns `string`
 
-Defined at line 483.
+Defined at line 535.
 
 ------------------------------------------------------------------------------
 `restart`                                          *config-api-clangd-restart*
 
 `restart(root)`
 
-Restarts clangd for a root, so a newly saved database folder applies now.
-vim.lsp.enable starts clangd again on the FileType event, so this stops the
-client and fires FileType again in the buffers it served.
+Restarts clangd for a root and for the roots inside it, so a newly saved
+database folder applies now: an inner root without a database of its own may
+now belong to this one (M.root). vim.lsp.enable starts clangd again on the
+FileType event, so this stops the client and fires FileType again in the
+buffers it served.
 
 Parameter  Type      Description
 ---------  --------  -----------
 `root`     `string`
 
-Defined at line 494.
+Defined at line 547.
 
 ------------------------------------------------------------------------------
 `choose`                                            *config-api-clangd-choose*
@@ -526,7 +566,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `dir`      `string`
 
-Defined at line 661.
+Defined at line 716.
 
 ==============================================================================
 Settings and values                    *config-api-clangd-settings-and-values*
@@ -572,7 +612,7 @@ while it runs.
 
 Default: `math.max(1, math.min(8, #vim.uv.cpu_info() - 1))`
 
-Defined at line 569.
+Defined at line 624.
 
 ==============================================================================
 Types                                                *config-api-clangd-types*

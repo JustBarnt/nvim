@@ -333,6 +333,59 @@ T["saved choice"]["refuses a folder without compile_commands.json"] = function()
   eq(clangd.saved(root), nil)
 end
 
+T["root"] = MiniTest.new_set()
+
+-- Root/ConTCP.sln builds Root/LibUtils, which has its own LibUtils.sln: the layout at work.
+local nested = {
+  ["app.sln"] = "",
+  ["app/main.cpp"] = "",
+  ["lib/lib.sln"] = "",
+  ["lib/src/util.cpp"] = "",
+  ["lib/src/util.h"] = "",
+}
+
+T["root"]["an inner solution without a database belongs to the outer root whose database lists its files"] = function()
+  project(nested)
+  project {
+    ["db/compile_commands.json"] = {
+      { directory = at("app"), file = "main.cpp", command = "cl.exe /c main.cpp" },
+      { directory = at("lib/src"), file = "util.cpp", command = "cl.exe /c util.cpp" },
+    },
+  }
+  eq(clangd.root(at("lib/src/util.cpp")), at("lib"))
+  clangd.save(root, at("db"))
+  eq(clangd.root(at("lib/src/util.cpp")), root)
+  -- A header isn't in the database; its folder is, through util.cpp.
+  eq(clangd.root(at("lib/src/util.h")), root)
+  eq(clangd.root(at("app/main.cpp")), root)
+end
+
+T["root"]["an outer database that lists none of the inner files leaves the inner root"] = function()
+  project(nested)
+  project {
+    ["db/compile_commands.json"] = {
+      { directory = at("app"), file = "main.cpp", command = "cl.exe /c main.cpp" },
+    },
+  }
+  clangd.save(root, at("db"))
+  eq(clangd.root(at("lib/src/util.cpp")), at("lib"))
+end
+
+T["root"]["an inner root with its own database keeps it"] = function()
+  project(nested)
+  project {
+    ["db/compile_commands.json"] = {
+      { directory = at("lib/src"), file = "util.cpp", command = "cl.exe /c util.cpp" },
+    },
+    ["libdb/compile_commands.json"] = {
+      { directory = at("lib/src"), file = "util.cpp", command = "cl.exe /c util.cpp" },
+    },
+  }
+  clangd.save(root, at("db"))
+  clangd.save(at("lib"), at("libdb"))
+  eq(clangd.root(at("lib/src/util.cpp")), at("lib"))
+end
+
 -- In a child, through the real command and key, as you would use them.
 T[":ClangdDatabase"] = function()
   local H = dofile("tests/helpers.lua")

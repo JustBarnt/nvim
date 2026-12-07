@@ -362,15 +362,67 @@ end
 
 M.root_markers = { ".clangd", "compile_commands.json", "CMakePresets.json", ".git" }
 
+-- The source files of each database folder, as store keys, kept while compile_commands.json is unchanged: M.root reads
+-- them for every buffer clangd starts on, and a solution's database can be megabytes.
+---@type table<string, { mtime: integer, size: integer, files: string[] }>
+local database_keys_cache = {}
+
+--- The source files of the database in `dir`, as store keys (normalized, lower case on Windows).
+---@param dir string
+---@return string[]
+local function database_keys(dir)
+  local stat = vim.uv.fs_stat(vim.fs.joinpath(dir, "compile_commands.json"))
+  if not stat then
+    return {}
+  end
+  local cached = database_keys_cache[dir]
+  if cached and cached.mtime == stat.mtime.sec and cached.size == stat.size then
+    return cached.files
+  end
+  local files = vim.tbl_map(store_key, M.database_files(dir))
+  database_keys_cache[dir] = { mtime = stat.mtime.sec, size = stat.size, files = files }
+  return files
+end
+
+--- The nearest root above `near` whose saved database lists a source file inside `near`, nil when none does. A library
+--- with its own solution (Root/LibUtils/LibUtils.sln) inside a solution that builds it (Root/ConTCP.sln) gets the
+--- library's folder as its root, but only the outer solution has a database: its files belong to the outer root.
+---@param near string
+---@return string?
+local function covering_root(near)
+  near = vim.fs.normalize(near)
+  local near_key = store_key(near)
+  local best ---@type string?
+  for root_key, dir in pairs(read_store()) do
+    local above = #root_key < #near_key and near_key:sub(1, #root_key + 1) == root_key .. "/"
+    if above and (not best or #root_key > #best) and has_database(dir) then
+      for _, file in ipairs(database_keys(dir)) do
+        if file:sub(1, #near_key + 1) == near_key .. "/" then
+          best = root_key
+          break
+        end
+      end
+    end
+  end
+  -- The store's key is lower case on Windows; the same length of `near` keeps the path as it is spelled.
+  return best and near:sub(1, #best)
+end
+
 --- clangd's project root for a buffer or file: the nearest root marker, else the folder of a Visual Studio solution, so
---- :VcxprojDatabase's database applies to it (utils/vcxproj.lua's root() finds the same one).
+--- :VcxprojDatabase's database applies to it (utils/vcxproj.lua's root() finds the same one). A root with no database
+--- of its own becomes the outer root whose saved database lists files in it (covering_root), so one clangd serves the
+--- whole solution, as Visual Studio does.
 ---@param source integer|string buffer or file path
 ---@return string?
 function M.root(source)
-  return vim.fs.root(source, M.root_markers)
+  local near = vim.fs.root(source, M.root_markers)
     or vim.fs.root(source, function(name)
       return name:lower():match("%.slnx?$") ~= nil
     end)
+  if not near or M.find_database(near) then
+    return near
+  end
+  return covering_root(near) or near
 end
 
 --- The Visual Studio solution (or .vcxproj) for a root: at or above it, else at or above the cwd while the cwd is
@@ -488,12 +540,15 @@ local function current_root()
   return M.root(0) or vim.fn.getcwd()
 end
 
---- Restarts clangd for a root, so a newly saved database folder applies now. vim.lsp.enable starts clangd again on
---- the FileType event, so this stops the client and fires FileType again in the buffers it served.
+--- Restarts clangd for a root and for the roots inside it, so a newly saved database folder applies now: an inner
+--- root without a database of its own may now belong to this one (M.root). vim.lsp.enable starts clangd again on the
+--- FileType event, so this stops the client and fires FileType again in the buffers it served.
 ---@param root string
 local function restart(root)
+  local key = store_key(root)
   for _, client in ipairs(vim.lsp.get_clients { name = "clangd" }) do
-    if client.root_dir and store_key(client.root_dir) == store_key(root) then
+    local client_key = client.root_dir and store_key(client.root_dir)
+    if client_key and (client_key == key or client_key:sub(1, #key + 1) == key .. "/") then
       local buffers = vim.tbl_keys(client.attached_buffers)
       client:stop()
       vim.defer_fn(function()
