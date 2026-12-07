@@ -252,6 +252,8 @@ Decisions:
 | `cl.exe`'s path built from `VCToolsInstallDir` | The items' `ToolPath` isn't usable as a path to `cl.exe`. The built path names the install and toolset, which clangd's MSVC setup reads |
 | The configuration remembered by path and by file name | A second checkout of the same solution (a worktree, another machine) starts from the same choice |
 | `CustomBuild` counted only when its outputs include code | CMake's projects each have a custom build step that reruns CMake and writes a `.stamp` file |
+| The statusline's configuration cached: the store until `remember` writes it, each buffer's solution until `remember` or a rename | The statusline draws on every cursor move; `find` walks up the disk and `remembered` decodes JSON |
+| The click calls `v:lua.require'utils.vcxproj'.click` through `%@...@` | No global function: the statusline's click syntax accepts a `v:lua` expression, and the test clicks it |
 | The `Solution*` properties passed with `-p:` | Visual Studio sets them when it builds through a solution. MSBuild run on a lone `.vcxproj` doesn't, `SolutionDir` falls back to the project's folder, and an import of `$(SolutionDir)...` stops the project's evaluation |
 
 Not handled: a solution configuration that maps to a differently named project configuration. Headers a project

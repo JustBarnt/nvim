@@ -577,6 +577,7 @@ config-api-solution_view-write_store	config-api-solution_view.txt	/*config-api-s
 config-api-statusline	config-api-statusline.txt	/*config-api-statusline*
 config-api-statusline-components	config-api-statusline.txt	/*config-api-statusline-components*
 config-api-statusline-componentsbranch	config-api-statusline.txt	/*config-api-statusline-componentsbranch*
+config-api-statusline-componentsbuild	config-api-statusline.txt	/*config-api-statusline-componentsbuild*
 config-api-statusline-componentsclock	config-api-statusline.txt	/*config-api-statusline-componentsclock*
 config-api-statusline-componentsdap	config-api-statusline.txt	/*config-api-statusline-componentsdap*
 config-api-statusline-componentsdiagnostics	config-api-statusline.txt	/*config-api-statusline-componentsdiagnostics*
@@ -638,6 +639,8 @@ config-api-utils	config-api-utils.txt	/*config-api-utils*
 config-api-utils-is_win	config-api-utils.txt	/*config-api-utils-is_win*
 config-api-utils-public-functions	config-api-utils.txt	/*config-api-utils-public-functions*
 config-api-vcxproj	config-api-vcxproj.txt	/*config-api-vcxproj*
+config-api-vcxproj-cached_store	config-api-vcxproj.txt	/*config-api-vcxproj-cached_store*
+config-api-vcxproj-click	config-api-vcxproj.txt	/*config-api-vcxproj-click*
 config-api-vcxproj-command	config-api-vcxproj.txt	/*config-api-vcxproj-command*
 config-api-vcxproj-compiler	config-api-vcxproj.txt	/*config-api-vcxproj-compiler*
 config-api-vcxproj-configurations	config-api-vcxproj.txt	/*config-api-vcxproj-configurations*
@@ -664,7 +667,9 @@ config-api-vcxproj-root	config-api-vcxproj.txt	/*config-api-vcxproj-root*
 config-api-vcxproj-settings-and-values	config-api-vcxproj.txt	/*config-api-vcxproj-settings-and-values*
 config-api-vcxproj-setup	config-api-vcxproj.txt	/*config-api-vcxproj-setup*
 config-api-vcxproj-solution_configurations	config-api-vcxproj.txt	/*config-api-vcxproj-solution_configurations*
+config-api-vcxproj-solution_for	config-api-vcxproj.txt	/*config-api-vcxproj-solution_for*
 config-api-vcxproj-stale	config-api-vcxproj.txt	/*config-api-vcxproj-stale*
+config-api-vcxproj-status	config-api-vcxproj.txt	/*config-api-vcxproj-status*
 config-api-vcxproj-store_file	config-api-vcxproj.txt	/*config-api-vcxproj-store_file*
 config-api-vcxproj-types	config-api-vcxproj.txt	/*config-api-vcxproj-types*
 config-api-vcxproj-utilsvcxproj	config-api-vcxproj.txt	/*config-api-vcxproj-utilsvcxproj*
@@ -823,6 +828,7 @@ config-vcxproj-running-it	config-vcxproj.txt	/*config-vcxproj-running-it*
 config-vcxproj-settings	config-vcxproj.txt	/*config-vcxproj-settings*
 config-vcxproj-stale-databases	config-vcxproj.txt	/*config-vcxproj-stale-databases*
 config-vcxproj-the-configuration	config-vcxproj.txt	/*config-vcxproj-the-configuration*
+config-vcxproj-the-statusline	config-vcxproj.txt	/*config-vcxproj-the-statusline*
 config-vcxproj-what-it-remembers	config-vcxproj.txt	/*config-vcxproj-what-it-remembers*
 config-vcxproj-what-it-writes	config-vcxproj.txt	/*config-vcxproj-what-it-writes*
 config-xml	config-xml.txt	/*config-xml*

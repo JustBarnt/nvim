@@ -102,7 +102,7 @@ Parameter   Type      Description
 
 - Returns `string?`
 
-Defined at line 135.
+Defined at line 155.
 
 ------------------------------------------------------------------------------
 `remember`                                       *config-api-vcxproj-remember*
@@ -119,7 +119,52 @@ Parameter   Type      Description
 `solution`  `string`
 `config`    `string`
 
-Defined at line 145.
+Defined at line 165.
+
+------------------------------------------------------------------------------
+`solution_for`                               *config-api-vcxproj-solution_for*
+
+`vcxproj.solution_for(buf)`
+
+The solution or project a buffer belongs to, for the statusline: the first of
+M.find's candidates that has a remembered configuration, else the only
+candidate. The upward search runs once per buffer, not per redraw.
+
+Parameter  Type       Description
+---------  ---------  -----------
+`buf`      `integer`
+
+- Returns `string?`
+
+Defined at line 180.
+
+------------------------------------------------------------------------------
+`status`                                           *config-api-vcxproj-status*
+
+`vcxproj.status(buf)`
+
+The statusline's text for a C or C++ buffer: the Configuration|Platform its
+solution's database was built with, or nil when there is no solution or no
+configuration picked yet.
+
+Parameter  Type       Description
+---------  ---------  -----------
+`buf`      `integer`
+
+- Returns `string?`
+
+Defined at line 203.
+
+------------------------------------------------------------------------------
+`click`                                             *config-api-vcxproj-click*
+
+`vcxproj.click()`
+
+The statusline's click on the configuration: picks another one for the current
+buffer's solution and rebuilds the database, as :VcxprojDatabase! does. Called
+by the statusline with (minwid, clicks, button, mods).
+
+Defined at line 210.
 
 ------------------------------------------------------------------------------
 `database_dir`                               *config-api-vcxproj-database_dir*
@@ -135,7 +180,7 @@ Parameter   Type      Description
 
 - Returns `string`
 
-Defined at line 156.
+Defined at line 218.
 
 ------------------------------------------------------------------------------
 `compiler`                                       *config-api-vcxproj-compiler*
@@ -154,7 +199,7 @@ Parameter  Type                     Description
 
 - Returns `string`
 
-Defined at line 165.
+Defined at line 227.
 
 ------------------------------------------------------------------------------
 `convert`                                         *config-api-vcxproj-convert*
@@ -174,7 +219,7 @@ Parameter  Type     Description
 
 - Returns `utils.vcxproj.Result`
 
-Defined at line 203.
+Defined at line 265.
 
 ------------------------------------------------------------------------------
 `msbuild`                                         *config-api-vcxproj-msbuild*
@@ -185,7 +230,7 @@ MSBuild.exe from the newest Visual Studio (vswhere; cached).
 
 - Returns `string?`
 
-Defined at line 251.
+Defined at line 313.
 
 ------------------------------------------------------------------------------
 `msbuild_command`                         *config-api-vcxproj-msbuild_command*
@@ -207,7 +252,7 @@ Parameter   Type      Description
 
 - Returns `string[]`
 
-Defined at line 280.
+Defined at line 342.
 
 ------------------------------------------------------------------------------
 `query`                                             *config-api-vcxproj-query*
@@ -225,7 +270,7 @@ Parameter   Type                              Description
 `config`    `string`                          Configuration|Platform
 `on_done`   `fun(result?: utils.vcxproj.Result, err?: string)`
 
-Defined at line 314.
+Defined at line 376.
 
 ------------------------------------------------------------------------------
 `find`                                               *config-api-vcxproj-find*
@@ -241,7 +286,7 @@ Parameter  Type      Description
 
 - Returns `string[]`: candidates in the nearest folder that has any
 
-Defined at line 330.
+Defined at line 392.
 
 ------------------------------------------------------------------------------
 `generate`                                       *config-api-vcxproj-generate*
@@ -257,7 +302,7 @@ Parameter   Type      Description
 `solution`  `string`
 `config`    `string`
 
-Defined at line 349.
+Defined at line 411.
 
 ------------------------------------------------------------------------------
 `finish`                                           *config-api-vcxproj-finish*
@@ -277,7 +322,7 @@ Parameter   Type                      Description
 `results`   `utils.vcxproj.Result[]`
 `notes`     `string[]`
 
-Defined at line 398.
+Defined at line 460.
 
 ------------------------------------------------------------------------------
 `root`                                               *config-api-vcxproj-root*
@@ -294,7 +339,7 @@ Parameter   Type      Description
 
 - Returns `string`
 
-Defined at line 430.
+Defined at line 492.
 
 ------------------------------------------------------------------------------
 `stale`                                             *config-api-vcxproj-stale*
@@ -310,7 +355,7 @@ Parameter  Type      Description
 
 - Returns `string[]`
 
-Defined at line 441.
+Defined at line 503.
 
 ------------------------------------------------------------------------------
 `command`                                         *config-api-vcxproj-command*
@@ -325,7 +370,7 @@ Parameter  Type       Description
 `arg`      `string`
 `ask`      `boolean`
 
-Defined at line 461.
+Defined at line 523.
 
 ------------------------------------------------------------------------------
 `setup`                                             *config-api-vcxproj-setup*
@@ -335,7 +380,7 @@ Defined at line 461.
 :VcxprojDatabase and <leader>cV. Terminal only (init.lua calls it outside
 VSNeo): Visual Studio has its own IntelliSense, and VSNeo runs no clangd.
 
-Defined at line 499.
+Defined at line 563.
 
 ==============================================================================
 Internal functions                     *config-api-vcxproj-internal-functions*
@@ -387,6 +432,17 @@ the command.
 Defined at line 124.
 
 ------------------------------------------------------------------------------
+`cached_store`                               *config-api-vcxproj-cached_store*
+
+`cached_store()`
+
+The store, read once and kept until M.remember changes it.
+
+- Returns `table`
+
+Defined at line 145.
+
+------------------------------------------------------------------------------
 `generates_code`                           *config-api-vcxproj-generates_code*
 
 `generates_code(outputs)`
@@ -400,7 +456,7 @@ Parameter  Type       Description
 
 - Returns `boolean`
 
-Defined at line 184.
+Defined at line 246.
 
 ==============================================================================
 Settings and values                   *config-api-vcxproj-settings-and-values*
@@ -439,6 +495,6 @@ Field         Type                      Description
 `entries`     `table[]`                 compile_commands.json entries
 `generators`  `table<string, integer>`  generator item type to its count
 
-Defined at line 197.
+Defined at line 259.
 
 vim:tw=78:ts=8:noet:ft=help:norl:

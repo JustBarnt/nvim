@@ -104,6 +104,56 @@ T["components"]["format only when unusual"] = function()
   eq(component("format"), "CRLF")
 end
 
+--- A C++ file in a solution whose configuration is remembered, in a temporary folder, opened in the child. The
+--- store is a file of its own, so the real remembered choices are never read or changed.
+---@return string root
+local function cpp_in_solution()
+  local root = child.lua_get([[(function()
+    local root = vim.fs.normalize(vim.fn.tempname())
+    vim.fn.mkdir(root .. "/src", "p")
+    vim.fn.writefile({}, root .. "/app.sln")
+    vim.fn.writefile({ "int main() {}" }, root .. "/src/main.cpp")
+    local vcx = require("utils.vcxproj")
+    vcx.store_file = root .. "/configs.json"
+    vcx.remember(root .. "/app.sln", "Debug|Win32")
+    return root
+  end)()]])
+  child.cmd("edit " .. root .. "/src/main.cpp")
+  return root
+end
+
+T["components"]["build: the C++ configuration; nothing elsewhere"] = function()
+  eq(component("build"), vim.NIL)
+  local root = cpp_in_solution()
+  eq(component("build"), "Debug|Win32")
+  child.cmd("edit " .. root .. "/configs.json")
+  eq(component("build"), vim.NIL)
+end
+
+T["components"]["build: a click on it calls utils.vcxproj's click"] = function()
+  cpp_in_solution()
+  child.lua([[
+    _G.clicked = 0
+    require("utils.vcxproj").click = function() _G.clicked = _G.clicked + 1 end
+    vim.o.laststatus = 3
+    vim.cmd.redrawstatus()
+  ]])
+  -- The label's screen row and column, read off the drawn statusline (the row above the command line).
+  local pos = child.lua_get([[(function()
+    local row = vim.o.lines - vim.o.cmdheight
+    local line = {}
+    for c = 1, vim.o.columns do
+      line[c] = vim.fn.screenstring(row, c)
+    end
+    return { row, table.concat(line):find("Debug|Win32", 1, true) }
+  end)()]])
+  local row, col = pos[1], pos[2]
+  eq(type(col), "number")
+  child.api.nvim_input_mouse("left", "press", "", 0, row - 1, col - 1)
+  child.api.nvim_input_mouse("left", "release", "", 0, row - 1, col - 1)
+  eq(child.lua_get("_G.clicked"), 1)
+end
+
 T["components"]["the whole line fits the screen"] = function()
   child.lua([[vim.api.nvim_buf_set_lines(0, 0, -1, false, { "x" })]])
   local width = child.lua_get([[vim.api.nvim_eval_statusline(require("utils.statusline").render(), {}).width]])

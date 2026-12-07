@@ -18,6 +18,7 @@ M.layout = {
     { "selection", 60 },
     { "wordcount", 25 },
     { "format", 40 },
+    { "build", 35 },
     { "indent", 10 },
     { "lsp_clients", 15 },
     { "npp", 75 },
@@ -29,6 +30,7 @@ M.layout = {
 ---@class StatuslineSegment
 ---@field text string plain text; % is escaped when the line is built
 ---@field hl? string highlight group, default StatusLine
+---@field click? string function a mouse click on the text calls (%@...@): a Vim function or v:lua.<expr>
 
 -- ╭─────────────────────────────────────────────────────────╮
 -- │ Fitting                                                 │
@@ -327,6 +329,21 @@ function components.lsp_clients()
   return { icon(icons.misc.lsp), { text = table.concat(names, ", "), hl = "StatusLineDim" } }
 end
 
+--- What a build of the buffer uses. C and C++: the Configuration|Platform :VcxprojDatabase built clangd's database
+--- with (lua/utils/vcxproj.lua); a click picks another. C#: easy-dotnet's active project and launch profile, only
+--- once easy-dotnet has loaded. easy-dotnet keeps no build configuration (Debug or Release is an argument to each
+--- command) and has no call to switch the project, so that one has no click.
+function components.build()
+  local ft = vim.bo.filetype
+  if ft == "c" or ft == "cpp" then
+    local config = require("utils.vcxproj").status(0)
+    return config and { { text = config, hl = "StatusLineDim", click = "v:lua.require'utils.vcxproj'.click" } } or nil
+  elseif ft == "cs" and package.loaded["easy-dotnet"] then
+    local text = require("easy-dotnet").lualine.active_project()
+    return text ~= "" and { { text = text, hl = "StatusLineDim" } } or nil
+  end
+end
+
 --- The cursor's Notepad++ line in a log whose line numbers differ from Notepad++'s (lua/utils/npp.lua).
 function components.npp()
   local text = require("utils.npp").status()
@@ -354,13 +371,18 @@ M.components = components
 -- ╰─────────────────────────────────────────────────────────╯
 
 --- Segments as a statusline string: each in its highlight group (%#Group#), with % doubled so text such as `100%`
---- isn't read as a statusline item, and the default group restored at the end.
+--- isn't read as a statusline item, and the default group restored at the end. A segment with `click` is wrapped in
+--- %@...@ and %X, so a click on it calls that function.
 ---@param segments StatuslineSegment[]
 ---@return string
 local function serialize(segments)
   local out = {}
   for _, seg in ipairs(segments) do
-    table.insert(out, "%#" .. (seg.hl or "StatusLine") .. "#" .. seg.text:gsub("%%", "%%%%"))
+    local text = seg.text:gsub("%%", "%%%%")
+    if seg.click then
+      text = "%@" .. seg.click .. "@" .. text .. "%X"
+    end
+    table.insert(out, "%#" .. (seg.hl or "StatusLine") .. "#" .. text)
   end
   return table.concat(out) .. "%#StatusLine#"
 end

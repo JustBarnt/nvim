@@ -38,6 +38,17 @@ its file name, so a second checkout of the same solution (a worktree, the other 
 A project that doesn't declare the chosen configuration is left out. When none does, the command says so and writes
 nothing.
 
+## The statusline
+
+In a C or C++ file, the statusline shows the configuration its solution's database was built with, such as
+`Debug|Win32`. Click it to pick another: it asks as `:VcxprojDatabase!` does and builds the database again. It shows
+nothing until a configuration has been picked for the solution. When a folder holds several solutions, the first with
+a picked configuration is shown.
+
+In a C# file, the same place shows easy-dotnet's startup project and launch profile, such as `Api [https]`, once
+easy-dotnet has loaded. easy-dotnet keeps no build configuration (Debug or Release is given to each command) and has
+no way to switch the project from outside, so that one has no click.
+
 ## What it writes
 
 1. MSBuild comes from the newest Visual Studio that vswhere finds. It needs MSBuild 17.8 or newer, which can print a

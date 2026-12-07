@@ -129,11 +129,31 @@ local function read_store()
   return data
 end
 
+-- The store as last read, and the file it came from. The statusline asks for the remembered configuration on every
+-- redraw, so the file is read once and again only after M.remember writes it (or M.store_file points elsewhere, as
+-- in the tests). A choice made in another Neovim shows here after a restart.
+---@type { file: string, data: table }?
+local store_cache
+
+-- Per buffer: the solution found for it, under the buffer's name when it was looked up (false: none). A renamed
+-- buffer is looked up again; M.remember clears it all.
+---@type table<integer, { name: string, solution: string|false }>
+local solution_cache = {}
+
+--- The store, read once and kept until M.remember changes it.
+---@return table
+local function cached_store()
+  if not store_cache or store_cache.file ~= M.store_file then
+    store_cache = { file = M.store_file, data = read_store() }
+  end
+  return store_cache.data
+end
+
 --- The configuration remembered for a solution: by its path, else by its file name.
 ---@param solution string
 ---@return string?
 function M.remembered(solution)
-  local store = read_store()
+  local store = cached_store()
   return store.by_path[key(solution)] or store.by_name[vim.fs.basename(solution):lower()]
 end
 
@@ -148,6 +168,48 @@ function M.remember(solution, config)
   store.by_name[vim.fs.basename(solution):lower()] = config
   vim.fn.mkdir(vim.fs.dirname(M.store_file), "p")
   vim.fn.writefile({ vim.json.encode(store) }, M.store_file)
+  store_cache = { file = M.store_file, data = store }
+  -- A buffer looked up before this choice may now have a solution to show.
+  solution_cache = {}
+end
+
+--- The solution or project a buffer belongs to, for the statusline: the first of M.find's candidates that has a
+--- remembered configuration, else the only candidate. The upward search runs once per buffer, not per redraw.
+---@param buf integer
+---@return string?
+function M.solution_for(buf)
+  buf = buf == 0 and vim.api.nvim_get_current_buf() or buf
+  local name = vim.api.nvim_buf_get_name(buf)
+  local cached = solution_cache[buf]
+  if not cached or cached.name ~= name then
+    local candidates = name ~= "" and M.find(vim.fs.dirname(vim.fs.normalize(name))) or {}
+    local found = #candidates == 1 and candidates[1] or false
+    for _, candidate in ipairs(candidates) do
+      if M.remembered(candidate) then
+        found = candidate
+        break
+      end
+    end
+    cached = { name = name, solution = found }
+    solution_cache[buf] = cached
+  end
+  return cached.solution or nil
+end
+
+--- The statusline's text for a C or C++ buffer: the Configuration|Platform its solution's database was built with,
+--- or nil when there is no solution or no configuration picked yet.
+---@param buf integer
+---@return string?
+function M.status(buf)
+  local solution = M.solution_for(buf)
+  return solution and M.remembered(solution) or nil
+end
+
+--- The statusline's click on the configuration: picks another one for the current buffer's solution and rebuilds
+--- the database, as :VcxprojDatabase! does. Called by the statusline with (minwid, clicks, button, mods).
+function M.click()
+  local solution = M.solution_for(0)
+  M.command(solution or "", true)
 end
 
 --- Where a solution's compile_commands.json goes: Neovim's cache folder, one folder per solution path.
@@ -472,6 +534,8 @@ function M.command(arg, ask)
     vim.ui.select(configs, { prompt = "Configuration for " .. vim.fs.basename(solution) }, function(config)
       if config then
         M.remember(solution, config)
+        -- The statusline shows the configuration; nothing else redraws it until the next cursor move.
+        vim.cmd.redrawstatus()
         M.generate(solution, config)
       end
     end)

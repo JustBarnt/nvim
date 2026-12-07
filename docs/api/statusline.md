@@ -21,7 +21,7 @@ Which components to show when they must fit in `available` columns. Pure: takes 
 
 - Returns `table<string, boolean>`: shown
 
-Defined at line 47.
+Defined at line 49.
 
 ### `render`
 
@@ -29,7 +29,7 @@ Defined at line 47.
 
 The whole line, as 'statusline' evaluates it: every component built and measured, M.fit choosing what fits the window's width by score, then the sections joined with %= between them. A component that errors shows nothing (pcall), so one broken component never takes the statusline down.
 
-Defined at line 378.
+Defined at line 400.
 
 ### `setup`
 
@@ -37,7 +37,7 @@ Defined at line 378.
 
 Highlights, and the redraws Neovim doesn't do on its own: after git signs update, when a macro starts or stops, and on LSP progress. Terminal only; lua/user/options.lua points 'statusline' at M.render.
 
-Defined at line 407.
+Defined at line 429.
 
 ## Internal functions
 
@@ -53,7 +53,7 @@ A highlight group's resolved colours, links followed. The statusline's colours a
 
 - Returns `vim.api.keyset.get_hl_info`
 
-Defined at line 86.
+Defined at line 88.
 
 ### `set_highlights`
 
@@ -61,7 +61,7 @@ Defined at line 86.
 
 Defines the StatusLine\* groups from the current theme. The mode block inverts StatusLine (its background as the text colour) over the mode family's colour, so it reads as a solid tab. Run at setup and again on ColorScheme, since every colour comes from the scheme loaded at the time.
 
-Defined at line 103.
+Defined at line 105.
 
 ### `current_mode`
 
@@ -72,7 +72,7 @@ The current mode's label and family (Normal, Insert, Visual...), from the `modes
 - Returns `string`: name
 - Returns `string`: family
 
-Defined at line 149.
+Defined at line 151.
 
 ### `icon`
 
@@ -86,7 +86,7 @@ A segment for an icon from utils.statusline-icons, in the icon's own highlight g
 
 - Returns `StatuslineSegment`
 
-Defined at line 160.
+Defined at line 162.
 
 ### `components.mode`
 
@@ -94,7 +94,7 @@ Defined at line 160.
 
 The mode block on the left, coloured by its family (StatusLineMode\<family>).
 
-Defined at line 175.
+Defined at line 177.
 
 ### `components.branch`
 
@@ -102,7 +102,7 @@ Defined at line 175.
 
 The git branch and the buffer's added, changed and removed counts, from gitsigns' buffer variables: no git call of its own, and nothing outside a repository. A count of 0 is left out.
 
-Defined at line 182.
+Defined at line 184.
 
 ### `components.file`
 
@@ -110,7 +110,7 @@ Defined at line 182.
 
 The file's path relative to the cwd (~ for home), [+] when modified and [RO] when it can't be changed.
 
-Defined at line 199.
+Defined at line 201.
 
 ### `components.macro`
 
@@ -118,7 +118,7 @@ Defined at line 199.
 
 The register while a macro records, in the error colour: easy to forget otherwise. RecordingEnter and RecordingLeave redraw the line (see setup), so it shows and goes the moment recording starts and stops.
 
-Defined at line 213.
+Defined at line 215.
 
 ### `components.dap`
 
@@ -126,7 +126,7 @@ Defined at line 213.
 
 The debug session's status while one runs. Only when nvim-dap is already loaded: requiring it here would load the debugger on the first redraw of every session.
 
-Defined at line 223.
+Defined at line 225.
 
 ### `components.lsp_progress`
 
@@ -134,7 +134,7 @@ Defined at line 223.
 
 A language server's current progress title (indexing, loading the workspace), from the LspProgress autocmd in setup. Hidden in insert mode.
 
-Defined at line 236.
+Defined at line 238.
 
 ### `components.diagnostics`
 
@@ -142,7 +142,7 @@ Defined at line 236.
 
 The buffer's error and warning counts. Hints and information are left out, to keep the line to what needs attention.
 
-Defined at line 249.
+Defined at line 251.
 
 ### `components.selection`
 
@@ -150,7 +150,7 @@ Defined at line 249.
 
 In visual mode, the lines and characters selected; nothing otherwise.
 
-Defined at line 266.
+Defined at line 268.
 
 ### `components.wordcount`
 
@@ -158,7 +158,7 @@ Defined at line 266.
 
 The word count, in Markdown only, cached per buffer by changedtick: wordcount() walks the whole buffer, and the statusline redraws on every cursor move.
 
-Defined at line 278.
+Defined at line 280.
 
 ### `components.format`
 
@@ -166,7 +166,7 @@ Defined at line 278.
 
 Shown only when unusual: anything but unix line endings in utf-8 without a BOM.
 
-Defined at line 293.
+Defined at line 295.
 
 ### `components.indent`
 
@@ -174,7 +174,7 @@ Defined at line 293.
 
 Spaces or tabs and their width, so a file indented differently from the usual shows it at a glance.
 
-Defined at line 313.
+Defined at line 315.
 
 ### `components.lsp_clients`
 
@@ -182,7 +182,15 @@ Defined at line 313.
 
 The language servers attached to the buffer, by name.
 
-Defined at line 320.
+Defined at line 322.
+
+### `components.build`
+
+`components.build()`
+
+What a build of the buffer uses. C and C++: the Configuration|Platform :VcxprojDatabase built clangd's database with (lua/utils/vcxproj.lua); a click picks another. C#: easy-dotnet's active project and launch profile, only once easy-dotnet has loaded. easy-dotnet keeps no build configuration (Debug or Release is an argument to each command) and has no call to switch the project, so that one has no click.
+
+Defined at line 336.
 
 ### `components.npp`
 
@@ -190,7 +198,7 @@ Defined at line 320.
 
 The cursor's Notepad++ line in a log whose line numbers differ from Notepad++'s (lua/utils/npp.lua).
 
-Defined at line 331.
+Defined at line 348.
 
 ### `components.position`
 
@@ -198,7 +206,7 @@ Defined at line 331.
 
 Where the cursor is: TOP, BOT or a percentage, then line:column. The column is the screen column (virtcol), so a tab or a wide character counts as wide as it looks.
 
-Defined at line 338.
+Defined at line 355.
 
 ### `components.clock`
 
@@ -206,13 +214,13 @@ Defined at line 338.
 
 The time, in the mode's colour so the right end matches the mode block on the left.
 
-Defined at line 345.
+Defined at line 362.
 
 ### `serialize`
 
 `serialize(segments)`
 
-Segments as a statusline string: each in its highlight group (%#Group#), with % doubled so text such as `100%` isn't read as a statusline item, and the default group restored at the end.
+Segments as a statusline string: each in its highlight group (%#Group#), with % doubled so text such as `100%` isn't read as a statusline item, and the default group restored at the end. A segment with `click` is wrapped in %@...@ and %X, so a click on it calls that function.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -220,7 +228,7 @@ Segments as a statusline string: each in its highlight group (%#Group#), with % 
 
 - Returns `string`
 
-Defined at line 360.
+Defined at line 378.
 
 ### `width`
 
@@ -234,7 +242,7 @@ Display width of a statusline string: highlight codes count 0, icons and wide ch
 
 - Returns `integer`
 
-Defined at line 371.
+Defined at line 393.
 
 ## Settings and values
 
@@ -248,7 +256,7 @@ Defined at line 13.
 
 Default: `components`
 
-Defined at line 350.
+Defined at line 367.
 
 ## Types
 
@@ -262,8 +270,9 @@ Defined at line 9.
 | --- | --- | --- |
 | `text` | `string` | plain text; % is escaped when the line is built |
 | `hl?` | `string` | highlight group, default StatusLine |
+| `click?` | `string` | function a mouse click on the text calls (%@...@): a Vim function or v:lua.\<expr> |
 
-Defined at line 32.
+Defined at line 34.
 
 ### `StatuslineItem`
 
@@ -273,4 +282,4 @@ Defined at line 32.
 | `score` | `integer` |  |
 | `width` | `integer` | display width, 0 when the component shows nothing |
 
-Defined at line 41.
+Defined at line 43.

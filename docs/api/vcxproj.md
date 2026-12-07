@@ -77,7 +77,7 @@ The configuration remembered for a solution: by its path, else by its file name.
 
 - Returns `string?`
 
-Defined at line 135.
+Defined at line 155.
 
 ### `remember`
 
@@ -90,7 +90,43 @@ Remembers the Configuration|Platform picked for a solution, twice: by its path, 
 | `solution` | `string` |  |
 | `config` | `string` |  |
 
-Defined at line 145.
+Defined at line 165.
+
+### `solution_for`
+
+`vcxproj.solution_for(buf)`
+
+The solution or project a buffer belongs to, for the statusline: the first of M.find's candidates that has a remembered configuration, else the only candidate. The upward search runs once per buffer, not per redraw.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `buf` | `integer` |  |
+
+- Returns `string?`
+
+Defined at line 180.
+
+### `status`
+
+`vcxproj.status(buf)`
+
+The statusline's text for a C or C++ buffer: the Configuration|Platform its solution's database was built with, or nil when there is no solution or no configuration picked yet.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `buf` | `integer` |  |
+
+- Returns `string?`
+
+Defined at line 203.
+
+### `click`
+
+`vcxproj.click()`
+
+The statusline's click on the configuration: picks another one for the current buffer's solution and rebuilds the database, as :VcxprojDatabase! does. Called by the statusline with (minwid, clicks, button, mods).
+
+Defined at line 210.
 
 ### `database_dir`
 
@@ -104,7 +140,7 @@ Where a solution's compile_commands.json goes: Neovim's cache folder, one folder
 
 - Returns `string`
 
-Defined at line 156.
+Defined at line 218.
 
 ### `compiler`
 
@@ -118,7 +154,7 @@ cl.exe for a project, as Visual Studio runs it: \<VCToolsInstallDir>bin/Hostx64/
 
 - Returns `string`
 
-Defined at line 165.
+Defined at line 227.
 
 ### `convert`
 
@@ -132,7 +168,7 @@ Converts MSBuild's -getItem/-getProperty JSON for one project into compile_comma
 
 - Returns `utils.vcxproj.Result`
 
-Defined at line 203.
+Defined at line 265.
 
 ### `msbuild`
 
@@ -142,7 +178,7 @@ MSBuild.exe from the newest Visual Studio (vswhere; cached).
 
 - Returns `string?`
 
-Defined at line 251.
+Defined at line 313.
 
 ### `msbuild_command`
 
@@ -159,7 +195,7 @@ The MSBuild command that asks one project of `solution` for its command lines. I
 
 - Returns `string[]`
 
-Defined at line 280.
+Defined at line 342.
 
 ### `query`
 
@@ -175,7 +211,7 @@ Asks MSBuild for one project's command lines, in the background.
 | `config` | `string` | Configuration\|Platform |
 | `on_done` | `fun(result?: utils.vcxproj.Result, err?: string)` |  |
 
-Defined at line 314.
+Defined at line 376.
 
 ### `find`
 
@@ -189,7 +225,7 @@ The solutions (.slnx, .sln) in the nearest folder above `dir` that has one, else
 
 - Returns `string[]`: candidates in the nearest folder that has any
 
-Defined at line 330.
+Defined at line 392.
 
 ### `generate`
 
@@ -202,7 +238,7 @@ Writes the database for a solution and Configuration|Platform: every project que
 | `solution` | `string` |  |
 | `config` | `string` |  |
 
-Defined at line 349.
+Defined at line 411.
 
 ### `finish`
 
@@ -217,7 +253,7 @@ Once every project's query is back: merges their entries (a file in two projects
 | `results` | `utils.vcxproj.Result[]` |  |
 | `notes` | `string[]` |  |
 
-Defined at line 398.
+Defined at line 460.
 
 ### `root`
 
@@ -231,7 +267,7 @@ The clangd root a solution's files get: their root marker, as after/lsp/clangd.l
 
 - Returns `string`
 
-Defined at line 430.
+Defined at line 492.
 
 ### `stale`
 
@@ -245,7 +281,7 @@ Projects changed since the database in `dir` was written, when it came from this
 
 - Returns `string[]`
 
-Defined at line 441.
+Defined at line 503.
 
 ### `command`
 
@@ -258,7 +294,7 @@ Defined at line 441.
 | `arg` | `string` |  |
 | `ask` | `boolean` |  |
 
-Defined at line 461.
+Defined at line 523.
 
 ### `setup`
 
@@ -266,7 +302,7 @@ Defined at line 461.
 
 :VcxprojDatabase and \<leader>cV. Terminal only (init.lua calls it outside VSNeo): Visual Studio has its own IntelliSense, and VSNeo runs no clangd.
 
-Defined at line 499.
+Defined at line 563.
 
 ## Internal functions
 
@@ -308,6 +344,16 @@ The remembered configurations, always with both tables: a missing or damaged fil
 
 Defined at line 124.
 
+### `cached_store`
+
+`cached_store()`
+
+The store, read once and kept until M.remember changes it.
+
+- Returns `table`
+
+Defined at line 145.
+
 ### `generates_code`
 
 `generates_code(outputs)`
@@ -320,7 +366,7 @@ Whether a build step's Outputs (;-separated) include a header or a source file.
 
 - Returns `boolean`
 
-Defined at line 184.
+Defined at line 246.
 
 ## Settings and values
 
@@ -351,4 +397,4 @@ Defined at line 11.
 | `entries` | `table[]` | compile_commands.json entries |
 | `generators` | `table<string, integer>` | generator item type to its count |
 
-Defined at line 197.
+Defined at line 259.

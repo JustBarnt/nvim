@@ -387,6 +387,13 @@ and by file name                        (a worktree, another machine) starts
 `CustomBuild` counted only when its     CMake's projects each have a custom
 outputs include code                    build step that reruns CMake and
                                         writes a `.stamp` file
+The statusline's configuration cached:  The statusline draws on every cursor
+the store until `remember` writes it,   move; `find` walks up the disk and
+each buffer's solution until            `remembered` decodes JSON
+`remember` or a rename
+The click calls                         No global function: the statusline's
+`v:lua.require'utils.vcxproj'.click`    click syntax accepts a `v:lua`
+through `%@...@`                        expression, and the test clicks it
 The `Solution*` properties passed with  Visual Studio sets them when it builds
 `-p:`                                   through a solution. MSBuild run on a
                                         lone `.vcxproj` doesn't, `SolutionDir`

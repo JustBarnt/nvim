@@ -174,6 +174,34 @@ T["the configuration is remembered by path, and by name for the same solution el
   eq(vcx.remembered("C:/home/checkout/other.sln"), nil)
 end
 
+T["status: the buffer's solution's configuration, once one is picked"] = function()
+  write(dir .. "/app/app.sln", {})
+  write(dir .. "/app/src/main.cpp", { "int main() {}" })
+  write(dir .. "/loose/main.cpp", { "int main() {}" })
+  local loose = vim.fn.bufadd(dir .. "/loose/main.cpp")
+  eq(vcx.status(loose), nil)
+  local buf = vim.fn.bufadd(dir .. "/app/src/main.cpp")
+  -- Looked up before the pick: remember clears what was cached, so the pick shows at once.
+  eq(vcx.status(buf), nil)
+  vcx.remember(dir .. "/app/app.sln", "Debug|Win32")
+  eq(vcx.status(buf), "Debug|Win32")
+  eq(vcx.solution_for(buf), dir .. "/app/app.sln")
+  vim.api.nvim_buf_delete(buf, { force = true })
+  vim.api.nvim_buf_delete(loose, { force = true })
+end
+
+T["status: of two solutions in a folder, the one with a configuration"] = function()
+  write(dir .. "/app/a.sln", {})
+  write(dir .. "/app/b.sln", {})
+  write(dir .. "/app/main.cpp", { "int main() {}" })
+  local buf = vim.fn.bufadd(dir .. "/app/main.cpp")
+  eq(vcx.solution_for(buf), nil)
+  vcx.remember(dir .. "/app/b.sln", "Release|x64")
+  eq(vcx.solution_for(buf), dir .. "/app/b.sln")
+  eq(vcx.status(buf), "Release|x64")
+  vim.api.nvim_buf_delete(buf, { force = true })
+end
+
 T["one database folder per solution path"] = function()
   local a, b = vcx.database_dir("D:/work/app/app.sln"), vcx.database_dir("C:/home/app/app.sln")
   eq(a ~= b, true)
