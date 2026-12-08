@@ -26,6 +26,21 @@ return {
       Utils.lsp.info(opts.bang)
     end, { bang = true, desc = "LSP clients: server, executable, environment, root (! for every client)" })
 
+    -- lspconfig defines :LspRestart only on Neovim versions without the built-in :lsp; this one starts the servers
+    -- fresh (Utils.lsp.restart).
+    vim.api.nvim_create_user_command("LspRestart", function(opts)
+      Utils.lsp.restart(opts.args)
+    end, {
+      nargs = "?",
+      complete = function()
+        return vim.tbl_map(function(client)
+          return client.name
+        end, vim.lsp.get_clients { bufnr = 0 })
+      end,
+      desc = "Restart the buffer's LSP clients (or the one named), started fresh",
+    })
+    vim.keymap.set("n", "<leader>cR", "<CMD>LspRestart<CR>", { desc = "Restart LSP" })
+
     vim.api.nvim_create_autocmd("LspAttach", {
       group = vim.api.nvim_create_augroup("barnt/lsp_attach", { clear = true }),
       desc = "LSP keys and features for the attached buffer",

@@ -90,6 +90,27 @@ Parameter  Type       Description
 Defined at line 159.
 
 ------------------------------------------------------------------------------
+`restart`                                             *config-api-lsp-restart*
+
+`lsp.restart(name)`
+
+:LspRestart [name]: stops the current buffer's LSP clients (only `name` when
+given), waits until they have exited, then starts them again in every buffer
+they served, through vim.lsp.enable's FileType autocmd (group nvim.lsp.enable,
+which vim.lsp.enable fires itself with :doautoall). A fresh start with the
+config read again: `:lsp restart clangd` kept a missing header's error after
+the header was built (2026-12-07), and `:lsp stop clangd | edit` can't be
+typed, since :lsp takes `|` as a client name.
+
+Parameter  Type      Description
+---------  --------  -----------------------------------------------------
+`name?`    `string`  client name; nil or "" for every client of the buffer
+
+- Returns `integer`: restarted the number of clients stopped
+
+Defined at line 198.
+
+------------------------------------------------------------------------------
 `wants_install`                                 *config-api-lsp-wants_install*
 
 `lsp.wants_install(tool, installed, on_path)`
@@ -106,7 +127,7 @@ Parameter    Type         Description
 
 - Returns `boolean`
 
-Defined at line 197.
+Defined at line 252.
 
 ------------------------------------------------------------------------------
 `capabilities`                                   *config-api-lsp-capabilities*
@@ -118,7 +139,7 @@ blink.cmp's completion support.
 
 - Returns `lsp.ClientCapabilities`
 
-Defined at line 206.
+Defined at line 261.
 
 ------------------------------------------------------------------------------
 `enable_features`                             *config-api-lsp-enable_features*
@@ -132,7 +153,7 @@ Parameter  Type              Description
 `client`   `vim.lsp.Client`
 `buf`      `integer`
 
-Defined at line 225.
+Defined at line 280.
 
 ------------------------------------------------------------------------------
 `set_keymaps`                                     *config-api-lsp-set_keymaps*
@@ -147,7 +168,7 @@ Parameter      Type       Description
 `buf`          `integer`
 `client_name`  `string`
 
-Defined at line 262.
+Defined at line 317.
 
 ==============================================================================
 Internal functions                         *config-api-lsp-internal-functions*

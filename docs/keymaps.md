@@ -56,6 +56,12 @@ Set in `lua/plugins/git/git.lua`:
 | --- | --- |
 | `<leader>gg` | Show Neogit |
 
+Set in `lua/plugins/lsp/lspconfig.lua`:
+
+| Key | What it does |
+| --- | --- |
+| `<leader>cR` | Restart LSP |
+
 Set in `lua/plugins/ui/bufferline.lua`:
 
 | Key | What it does |

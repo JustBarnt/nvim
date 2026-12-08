@@ -140,6 +140,10 @@ only, which gets no notice.
 
 `:LspInfo` shows the command and environment each clangd was started with.
 
+`:LspRestart` (`<leader>cR`) stops the buffer's LSP clients, `:LspRestart clangd` only clangd, and starts them again
+fresh once they have exited, in every buffer they served. Use it after a build writes a header clangd couldn't find
+(a `#import`'s `.tlh`): Neovim's own `:lsp restart clangd` kept that error.
+
 ## What it remembers
 
 The database chosen for each root, in Neovim's state folder, `clangd-databases.json`. It lives there, not in the

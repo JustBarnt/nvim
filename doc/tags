@@ -411,6 +411,7 @@ config-api-lsp-info_lines	config-api-lsp.txt	/*config-api-lsp-info_lines*
 config-api-lsp-internal-functions	config-api-lsp.txt	/*config-api-lsp-internal-functions*
 config-api-lsp-public-functions	config-api-lsp.txt	/*config-api-lsp-public-functions*
 config-api-lsp-record	config-api-lsp.txt	/*config-api-lsp-record*
+config-api-lsp-restart	config-api-lsp.txt	/*config-api-lsp-restart*
 config-api-lsp-server_text	config-api-lsp.txt	/*config-api-lsp-server_text*
 config-api-lsp-set_keymaps	config-api-lsp.txt	/*config-api-lsp-set_keymaps*
 config-api-lsp-settings-and-values	config-api-lsp.txt	/*config-api-lsp-settings-and-values*

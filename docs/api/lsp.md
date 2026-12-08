@@ -75,6 +75,20 @@ Shows the :LspInfo report in a float. `q` or \<Esc> closes it.
 
 Defined at line 159.
 
+### `restart`
+
+`lsp.restart(name)`
+
+:LspRestart [name]: stops the current buffer's LSP clients (only `name` when given), waits until they have exited, then starts them again in every buffer they served, through vim.lsp.enable's FileType autocmd (group nvim.lsp.enable, which vim.lsp.enable fires itself with :doautoall). A fresh start with the config read again: `:lsp restart clangd` kept a missing header's error after the header was built (2026-12-07), and `:lsp stop clangd | edit` can't be typed, since :lsp takes `|` as a client name.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `name?` | `string` | client name; nil or "" for every client of the buffer |
+
+- Returns `integer`: restarted the number of clients stopped
+
+Defined at line 198.
+
 ### `wants_install`
 
 `lsp.wants_install(tool, installed, on_path)`
@@ -89,7 +103,7 @@ Whether mason should install a tool. A tool with `only_if_missing` is installed 
 
 - Returns `boolean`
 
-Defined at line 197.
+Defined at line 252.
 
 ### `capabilities`
 
@@ -99,7 +113,7 @@ Client capabilities for every server: Neovim's, folding ranges, and blink.cmp's 
 
 - Returns `lsp.ClientCapabilities`
 
-Defined at line 206.
+Defined at line 261.
 
 ### `enable_features`
 
@@ -112,7 +126,7 @@ Turns on what each server supports, for one buffer.
 | `client` | `vim.lsp.Client` |  |
 | `buf` | `integer` |  |
 
-Defined at line 225.
+Defined at line 280.
 
 ### `set_keymaps`
 
@@ -125,7 +139,7 @@ LSP keys for one buffer. Goto and symbol keys open snacks pickers; gra opens tin
 | `buf` | `integer` |  |
 | `client_name` | `string` |  |
 
-Defined at line 262.
+Defined at line 317.
 
 ## Internal functions
 

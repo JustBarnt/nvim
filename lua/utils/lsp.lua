@@ -188,6 +188,61 @@ function M.info(all)
   end
 end
 
+--- :LspRestart [name]: stops the current buffer's LSP clients (only `name` when given), waits until they have exited,
+--- then starts them again in every buffer they served, through vim.lsp.enable's FileType autocmd (group
+--- nvim.lsp.enable, which vim.lsp.enable fires itself with :doautoall). A fresh start with the config read again:
+--- `:lsp restart clangd` kept a missing header's error after the header was built (2026-12-07), and
+--- `:lsp stop clangd | edit` can't be typed, since :lsp takes `|` as a client name.
+---@param name? string client name; nil or "" for every client of the buffer
+---@return integer restarted the number of clients stopped
+function M.restart(name)
+  name = name ~= "" and name or nil
+  local clients = vim.lsp.get_clients { bufnr = 0, name = name }
+  if #clients == 0 then
+    vim.notify(
+      ("LspRestart: no %sclient attached to this buffer"):format(name and (name .. " ") or ""),
+      vim.log.levels.WARN
+    )
+    return 0
+  end
+  local buffers, names = {}, {}
+  for _, client in ipairs(clients) do
+    for buf in pairs(client.attached_buffers) do
+      buffers[buf] = true
+    end
+    table.insert(names, client.name)
+    client:stop()
+  end
+  vim.notify("LspRestart: " .. table.concat(names, ", "))
+
+  -- vim.lsp.start reuses a client of the same name and root that it can find, so wait until every old client is gone
+  -- from vim.lsp.get_client_by_id before starting. One that isn't gone within 5 seconds is left: the start may then
+  -- reuse it, as :lsp restart would.
+  local timer = assert(vim.uv.new_timer())
+  local waited = 0
+  timer:start(
+    50,
+    50,
+    vim.schedule_wrap(function()
+      waited = waited + 50
+      local running = vim.tbl_filter(function(client)
+        return vim.lsp.get_client_by_id(client.id) ~= nil
+      end, clients)
+      if #running > 0 and waited < 5000 then
+        return
+      end
+      timer:stop()
+      timer:close()
+      for buf in pairs(buffers) do
+        if vim.api.nvim_buf_is_valid(buf) then
+          vim.api.nvim_exec_autocmds("FileType", { group = "nvim.lsp.enable", buffer = buf })
+        end
+      end
+    end)
+  )
+  return #clients
+end
+
 --- Whether mason should install a tool. A tool with `only_if_missing` is installed only when no such executable is
 --- on PATH, so a system install (LLVM's or Visual Studio's clangd) wins when present.
 ---@param tool user.Tool

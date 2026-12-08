@@ -197,6 +197,90 @@ T[":LspInfo"]["no clients, and the command opens a float that q closes"] = funct
   eq(#child.api.nvim_list_wins(), wins)
 end
 
+T[":LspRestart"] = MiniTest.new_set {
+  hooks = {
+    pre_case = function()
+      H.start(child)
+    end,
+  },
+}
+
+-- An enabled config for a made-up filetype whose in-process server exits on `exit`, as a real one does, and counts its
+-- starts: a fresh start runs the cmd again.
+local restartable = [[
+  _G.starts = 0
+  vim.lsp.config("fakerestart", {
+    filetypes = { "fakeft" },
+    root_dir = function(_, on_dir) on_dir(vim.fn.getcwd()) end,
+    cmd = function(dispatchers)
+      _G.starts = _G.starts + 1
+      local closing = false
+      return {
+        request = function(method, _, callback)
+          vim.schedule(function() callback(nil, method == "initialize" and { capabilities = {} } or nil) end)
+          return true, 1
+        end,
+        notify = function(method)
+          if method == "exit" then
+            closing = true
+            vim.schedule(function() dispatchers.on_exit(0, 0) end)
+          end
+          return true
+        end,
+        is_closing = function() return closing end,
+        terminate = function() closing = true end,
+      }
+    end,
+  })
+  vim.lsp.enable("fakerestart")
+  local function client() return vim.lsp.get_clients({ name = "fakerestart" })[1] end
+  vim.cmd.enew()
+  vim.bo.filetype = "fakeft"
+  _G.first_buf = vim.api.nvim_get_current_buf()
+  vim.cmd.new()
+  vim.bo.filetype = "fakeft"
+  vim.wait(2000, function() return client() and client().initialized end)
+  return client().id
+]]
+
+T[":LspRestart"]["a new client, started fresh, in every buffer the old one served"] = function()
+  local old = child.lua(restartable)
+  child.cmd("LspRestart")
+  local result = child.lua(
+    [[
+    local old = ...
+    local function client() return vim.lsp.get_clients({ name = "fakerestart" })[1] end
+    vim.wait(5000, function() return client() and client().id ~= old and client().initialized end)
+    local new, gone = client(), vim.lsp.get_client_by_id(old)
+    return {
+      starts = _G.starts,
+      new_id = new.id ~= old,
+      old_stopped = gone == nil or gone:is_stopped(),
+      -- attached_buffers holds each buffer's language id.
+      buffers = { new.attached_buffers[_G.first_buf] ~= nil, new.attached_buffers[vim.api.nvim_get_current_buf()] ~= nil },
+      clients = #vim.lsp.get_clients({ name = "fakerestart" }),
+    }
+  ]],
+    { old }
+  )
+  eq(result, { starts = 2, new_id = true, old_stopped = true, buffers = { true, true }, clients = 1 })
+end
+
+T[":LspRestart"]["a name the buffer has no client for: says so, stops nothing"] = function()
+  local old = child.lua(restartable)
+  child.lua([[_G.notes = {}; vim.notify = function(msg) table.insert(_G.notes, msg) end]])
+  child.cmd("LspRestart clangd")
+  eq(child.lua_get("_G.notes"), { "LspRestart: no clangd client attached to this buffer" })
+  eq(child.lua_get("vim.lsp.get_clients({ name = 'fakerestart' })[1].id"), old)
+  eq(child.lua_get("_G.starts"), 1)
+end
+
+T[":LspRestart"]["on <leader>cR, with the buffer's client names to complete"] = function()
+  child.lua(restartable)
+  eq(child.lua_get([[vim.fn.maparg(" cR", "n", false, true).desc]]), "Restart LSP")
+  eq(child.lua_get([[vim.fn.getcompletion("LspRestart ", "cmdline")]]), { "fakerestart" })
+end
+
 T["jsonls: every schema's fileMatch is a list; the DSC schema only for *.dsc.json"] = function()
   -- A bare string bound the DSC schema to every JSON file, so a plain file's own keys were never offered.
   local schemas = child.lua_get([[(function()
