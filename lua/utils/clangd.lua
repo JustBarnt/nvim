@@ -425,20 +425,33 @@ function M.root(source)
   return covering_root(near) or near
 end
 
---- The Visual Studio solution (or .vcxproj) for a root: at or above it, else at or above the cwd while the cwd is
---- inside the root. A repository often keeps its solutions in a subfolder (wxWidgets' build\msw), where Brent starts
---- Neovim, and the root is the repository's.
+--- The first of `candidates` (solutions or .vcxproj files) with a C++ project. A C# solution has none, and clangd has
+--- nothing to say about it.
+---@param candidates string[]
+---@return string?
+local function first_cpp(candidates)
+  local vcxproj = require("utils.vcxproj")
+  for _, path in ipairs(candidates) do
+    if #vcxproj.projects(path) > 0 then
+      return path
+    end
+  end
+end
+
+--- The Visual Studio solution (or .vcxproj) with C++ projects for a root: at or above it, else at or above the cwd
+--- while the cwd is inside the root. A repository often keeps its solutions in a subfolder (wxWidgets' build\msw),
+--- where Brent starts Neovim, and the root is the repository's.
 ---@param root string
 ---@return string?
 function M.solution(root)
   local vcxproj = require("utils.vcxproj")
-  local found = vcxproj.find(root)[1]
+  local found = first_cpp(vcxproj.find(root))
   if found then
     return found
   end
   local cwd = vim.fs.normalize(vim.fn.getcwd())
   if vim.fs.relpath(root, cwd) then
-    found = vcxproj.find(cwd)[1]
+    found = first_cpp(vcxproj.find(cwd))
     return found and vim.fs.relpath(root, found) and found or nil
   end
 end

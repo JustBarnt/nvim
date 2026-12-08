@@ -115,8 +115,9 @@ once per session for each message.
 | `vcvarsall.bat` failed | No Visual Studio environment could be set up; clangd runs without it |
 
 clangd starts only with a C or C++ buffer, so the first notice also comes when Neovim starts, or the working
-directory changes, in a C++ project: a Visual Studio solution, or a `CMakeLists.txt` at its root. A root marker alone
-(`.git`) says nothing about the language.
+directory changes, in a C++ project: a Visual Studio solution with a C++ project (`.vcxproj`), or a `CMakeLists.txt`
+at its root. A root marker alone (`.git`) says nothing about the language, and neither does a solution of C# projects
+only, which gets no notice.
 
 `:LspInfo` shows the command and environment each clangd was started with.
 

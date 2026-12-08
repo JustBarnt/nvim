@@ -53,6 +53,24 @@ local msvc_entry =
 local gxx_entry =
   { { directory = "C:/w", file = "a.cpp", arguments = { "C:/msys64/ucrt64/bin/g++.exe", "-c", "a.cpp" } } }
 
+--- A .sln with one project, as Visual Studio writes it. A .vcxproj makes it a C++ solution, a .csproj a C# one.
+---@param project string the project's path relative to the solution
+---@return string
+local function sln(project)
+  local name = vim.fn.fnamemodify(project, ":t:r")
+  return table.concat({
+    "Microsoft Visual Studio Solution File, Format Version 12.00",
+    ('Project("{8BC9CEB8-8B4A-11D0-8D11-00A0C91BC942}") = "%s", "%s", "{6B1E2F0A-3C4D-4E5F-8A9B-0C1D2E3F4A5B}"'):format(
+      name,
+      project
+    ),
+    "EndProject",
+    "Global",
+    "EndGlobal",
+  }, "\n")
+end
+local cpp_sln, cs_sln = sln("app\\app.vcxproj"), sln("Api\\Api.csproj")
+
 T["find_database"] = MiniTest.new_set()
 
 T["find_database"]["at the root"] = function()
@@ -253,7 +271,7 @@ T["command"]["nothing found: plain clangd and one notification"] = function()
 end
 
 T["command"]["nothing found by a Visual Studio solution: the notification offers :VcxprojDatabase"] = function()
-  project { ["app.sln"] = "", ["src/main.cpp"] = "int main() {}" }
+  project { ["app.sln"] = cpp_sln, ["src/main.cpp"] = "int main() {}" }
   clangd.command(at("src"), { "no-such-clangd" })
   eq(#notes, 1)
   eq(notes[1]:find(":ClangdDatabase", 1, true) ~= nil, true)
@@ -273,7 +291,7 @@ T["check_dir"] = MiniTest.new_set {
 }
 
 T["check_dir"]["a solution's folder without a database: the notice, without opening a file"] = function()
-  project { ["app.sln"] = "" }
+  project { ["app.sln"] = cpp_sln }
   clangd.check_dir(root)
   eq(#notes, 1)
   eq(notes[1]:find("write one from app.sln", 1, true) ~= nil, true)
@@ -283,7 +301,7 @@ T["check_dir"]["a solution's folder without a database: the notice, without open
 end
 
 T["check_dir"]["a solution in a repository's subfolder, Neovim started there: the repository's root, the solution named"] = function()
-  project { [".git/HEAD"] = "ref: refs/heads/main", ["build/msw/wx.sln"] = "", ["src/a.cpp"] = "" }
+  project { [".git/HEAD"] = "ref: refs/heads/main", ["build/msw/wx.sln"] = cpp_sln, ["src/a.cpp"] = "" }
   vim.fn.chdir(at("build/msw"))
   clangd.check_dir(vim.fn.getcwd())
   eq(#notes, 1)
@@ -301,9 +319,23 @@ end
 T["check_dir"]["silent for a repository that isn't C/C++, or one with a database"] = function()
   project { [".git/HEAD"] = "ref: refs/heads/main", ["init.lua"] = "" }
   clangd.check_dir(root)
-  project { ["app.sln"] = "", ["compile_commands.json"] = gxx_entry }
+  project { ["app.sln"] = cpp_sln, ["compile_commands.json"] = gxx_entry }
   clangd.check_dir(root)
   eq(notes, {})
+end
+
+T["check_dir"]["silent for a C# solution: no C++ project, nothing for clangd"] = function()
+  project { [".git/HEAD"] = "ref: refs/heads/main", ["Api.sln"] = cs_sln }
+  clangd.check_dir(root)
+  eq(notes, {})
+  eq(clangd.solution(root), nil)
+end
+
+T["check_dir"]["a C# and a C++ solution side by side: the notice names the C++ one"] = function()
+  project { ["Api.sln"] = cs_sln, ["App.sln"] = cpp_sln }
+  clangd.check_dir(root)
+  eq(#notes, 1)
+  eq(notes[1]:find("write one from App.sln", 1, true) ~= nil, true)
 end
 
 T["command"]["unknown compiler: named in the notification"] = function()

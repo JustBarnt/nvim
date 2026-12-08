@@ -176,7 +176,7 @@ Defined at line 417.
 
 `clangd.solution(root)`
 
-The Visual Studio solution (or .vcxproj) for a root: at or above it, else at or above the cwd while the cwd is inside the root. A repository often keeps its solutions in a subfolder (wxWidgets' build\msw), where Brent starts Neovim, and the root is the repository's.
+The Visual Studio solution (or .vcxproj) with C++ projects for a root: at or above it, else at or above the cwd while the cwd is inside the root. A repository often keeps its solutions in a subfolder (wxWidgets' build\msw), where Brent starts Neovim, and the root is the repository's.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -184,7 +184,7 @@ The Visual Studio solution (or .vcxproj) for a root: at or above it, else at or 
 
 - Returns `string?`
 
-Defined at line 433.
+Defined at line 446.
 
 ### `check_dir`
 
@@ -196,7 +196,7 @@ The same notice for the project in `dir` without opening a file, for Neovim star
 | --- | --- | --- |
 | `dir` | `string` |  |
 
-Defined at line 469.
+Defined at line 482.
 
 ### `command`
 
@@ -211,7 +211,7 @@ clangd's arguments and environment for a project root. When the database or the 
 
 - Returns `string[]`: cmd, table\<string, string>? env
 
-Defined at line 488.
+Defined at line 501.
 
 ### `use`
 
@@ -224,7 +224,7 @@ Saves `dir` as the database folder for a project root and restarts clangd for it
 | `root` | `string` |  |
 | `dir` | `string` |  |
 
-Defined at line 569.
+Defined at line 582.
 
 ### `parse_check`
 
@@ -239,7 +239,7 @@ The errors in `clangd --check` output, as quickfix items for `file`. clangd prin
 
 - Returns `vim.quickfix.entry[]`
 
-Defined at line 589.
+Defined at line 602.
 
 ### `database_files`
 
@@ -253,7 +253,7 @@ The source files of a compile_commands.json, each once, in the database's order.
 
 - Returns `string[]`
 
-Defined at line 603.
+Defined at line 616.
 
 ### `check`
 
@@ -265,7 +265,7 @@ Runs `clangd --check` on every file in a root's database, M.check_jobs at a time
 | --- | --- | --- |
 | `root` | `string` |  |
 
-Defined at line 633.
+Defined at line 646.
 
 ### `setup`
 
@@ -273,7 +273,7 @@ Defined at line 633.
 
 :ClangdDatabase [folder] and \<leader>cD: choose the compile_commands.json folder for the current project. Without a folder, prompts with folder completion, starting at the project root.
 
-Defined at line 722.
+Defined at line 735.
 
 ## Internal functions
 
@@ -412,6 +412,20 @@ The nearest root above `near` whose saved database lists a source file inside `n
 
 Defined at line 392.
 
+### `first_cpp`
+
+`first_cpp(candidates)`
+
+The first of `candidates` (solutions or .vcxproj files) with a C++ project. A C# solution has none, and clangd has nothing to say about it.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `candidates` | `string[]` |  |
+
+- Returns `string?`
+
+Defined at line 432.
+
 ### `missing_database`
 
 `missing_database(root)`
@@ -422,7 +436,7 @@ Says, once per root, that clangd has no database there and how to give it one. A
 | --- | --- | --- |
 | `root` | `string` |  |
 
-Defined at line 449.
+Defined at line 462.
 
 ### `current_root`
 
@@ -432,7 +446,7 @@ The project root for the current buffer: its clangd client's root, else the near
 
 - Returns `string`
 
-Defined at line 535.
+Defined at line 548.
 
 ### `restart`
 
@@ -444,7 +458,7 @@ Restarts clangd for a root and for the roots inside it, so a newly saved databas
 | --- | --- | --- |
 | `root` | `string` |  |
 
-Defined at line 547.
+Defined at line 560.
 
 ### `choose`
 
@@ -456,7 +470,7 @@ Saves `dir` as the database folder for the current project and restarts clangd f
 | --- | --- | --- |
 | `dir` | `string` |  |
 
-Defined at line 716.
+Defined at line 729.
 
 ## Settings and values
 
@@ -490,7 +504,7 @@ How many clangd --check processes run at once. Each parses one translation unit 
 
 Default: `math.max(1, math.min(8, #vim.uv.cpu_info() - 1))`
 
-Defined at line 624.
+Defined at line 637.
 
 ## Types
 
