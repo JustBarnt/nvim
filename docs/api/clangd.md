@@ -226,11 +226,39 @@ Saves `dir` as the database folder for a project root and restarts clangd for it
 
 Defined at line 582.
 
+### `fold_templates`
+
+`clangd.fold_templates(text)`
+
+A C++ message with its long template argument lists folded to `<…>`: `fmt::basic_format_string<char, const char *, int>::basic_format_string<char[72], 0>` reads `fmt::basic_format_string<…>::basic_format_string<char[72], 0>`. Only a `<` right after a name starts a list; `operator<`, `operator<<`, `a << b`, `a <= b` and a `<` with no matching `>` stay as they are.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `text` | `string` |  |
+
+- Returns `string`
+
+Defined at line 607.
+
+### `inline_diagnostic`
+
+`clangd.inline_diagnostic(diagnostic)`
+
+tiny-inline-diagnostic's `format` (lua/plugins/ui/tiny-inline-diagnostic.lua): for a C or C++ buffer, the message with long template argument lists folded, then the code and source the plugin adds itself when there is no format (`format` replaces its whole text). nil elsewhere, which leaves the plugin's own text. The float (gl, ]d) keeps the full message.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `diagnostic` | `vim.Diagnostic` |  |
+
+- Returns `string?`
+
+Defined at line 655.
+
 ### `parse_check`
 
 `clangd.parse_check(output, file)`
 
-The errors in `clangd --check` output, as quickfix items for `file`. clangd prints each as `E[time] [code] Line N: message`, and an error inside a header as `in included file: ...` on the #include's line, as the editor shows it. Warnings aren't printed. E[ lines with no [code] are clangd's own log, not diagnostics.
+The errors in `clangd --check` output, as quickfix items for `file`. clangd prints each as `E[time] [code] Line N: message`, and an error inside a header as `in included file: ...` on the #include's line, as the editor shows it. Warnings aren't printed. E[ lines with no [code] are clangd's own log, not diagnostics. Long template argument lists are folded (M.fold_templates), so a line of the list fits the window; the file's diagnostic float has the full message.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -239,7 +267,7 @@ The errors in `clangd --check` output, as quickfix items for `file`. clangd prin
 
 - Returns `vim.quickfix.entry[]`
 
-Defined at line 602.
+Defined at line 678.
 
 ### `database_files`
 
@@ -253,7 +281,7 @@ The source files of a compile_commands.json, each once, in the database's order.
 
 - Returns `string[]`
 
-Defined at line 616.
+Defined at line 697.
 
 ### `duration`
 
@@ -267,7 +295,7 @@ A duration as the notices say it: seconds under two minutes, else whole minutes.
 
 - Returns `string`
 
-Defined at line 650.
+Defined at line 731.
 
 ### `check_estimate`
 
@@ -283,7 +311,7 @@ How long checking `count` files of `root` should take, in seconds: its last run'
 - Returns `number`: seconds
 - Returns `boolean`: measured false for the first run's guess
 
-Defined at line 673.
+Defined at line 754.
 
 ### `check`
 
@@ -295,7 +323,7 @@ Runs `clangd --check` on every file in a root's database, M.check_jobs at a time
 | --- | --- | --- |
 | `root` | `string` |  |
 
-Defined at line 695.
+Defined at line 776.
 
 ### `setup`
 
@@ -303,7 +331,7 @@ Defined at line 695.
 
 :ClangdDatabase [folder] and \<leader>cD: choose the compile_commands.json folder for the current project. Without a folder, prompts with folder completion, starting at the project root.
 
-Defined at line 803.
+Defined at line 884.
 
 ## Internal functions
 
@@ -498,7 +526,7 @@ The saved seconds per file, by root (store_key). A missing or damaged file reads
 
 - Returns `table<string, number>`
 
-Defined at line 659.
+Defined at line 740.
 
 ### `save_check_time`
 
@@ -511,7 +539,7 @@ Saves a run's seconds per file for its root, for the next run's estimate (M.chec
 | `root` | `string` |  |
 | `per_file` | `number` | seconds |
 
-Defined at line 684.
+Defined at line 765.
 
 ### `choose`
 
@@ -523,7 +551,7 @@ Saves `dir` as the database folder for the current project and restarts clangd f
 | --- | --- | --- |
 | `dir` | `string` |  |
 
-Defined at line 797.
+Defined at line 878.
 
 ## Settings and values
 
@@ -551,19 +579,27 @@ Defined at line 259.
 
 Defined at line 363.
 
+### `template_fold_length`
+
+Template argument lists longer than this many characters fold to <…> in the short views of a diagnostic. Shorter ones say something at a glance (std::vector\<int>, std::basic_string\<char>); fmt's format strings spell out every argument's type and run to hundreds.
+
+Default: `24`
+
+Defined at line 599.
+
 ### `check_jobs`
 
 How many clangd --check processes run at once. Each parses one translation unit on about one core; leaving one core free keeps the editor responsive while it runs.
 
 Default: `math.max(1, math.min(8, #vim.uv.cpu_info() - 1))`
 
-Defined at line 637.
+Defined at line 718.
 
 ### `check_times_file`
 
 The last :ClangdCheck's seconds per file, per project root, for the next run's estimate. In the state folder, so per machine: the same project checks at a different speed on another one. Wall time with M.check_jobs at once, so it holds while the machine and the job count stay the same. A field so tests can point it elsewhere.
 
-Defined at line 645.
+Defined at line 726.
 
 ### `check_seconds_per_file`
 
@@ -571,7 +607,7 @@ Seconds one `clangd --check` of a file takes, for the first run's guess: about 4
 
 Default: `4`
 
-Defined at line 666.
+Defined at line 747.
 
 ## Types
 

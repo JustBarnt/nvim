@@ -459,6 +459,81 @@ T["check"]["parse: each diagnostic with its line and code, nothing from the log"
   eq(clangd.parse_check("I[11:14:50.331] All checks completed, 0 errors\n", "C:/w/a.cpp"), {})
 end
 
+T["fold_templates"] = MiniTest.new_set()
+
+-- One of the errors :ClangdCheck listed at work (fmt 8 under clangd).
+local fmt_error = "call to consteval function 'fmt::basic_format_string<char, fmt::detail::named_arg<char, tm &>, "
+  .. "fmt::detail::named_arg<char, long long &>, fmt::detail::named_arg<char, const ContentType &>>"
+  .. "::basic_format_string<std::basic_string_view<char>, 0>' is not a constant expression"
+
+T["fold_templates"]["long argument lists fold to <…>, short ones stay"] = function()
+  eq(
+    clangd.fold_templates(fmt_error),
+    "call to consteval function 'fmt::basic_format_string<…>::basic_format_string<…>' is not a constant expression"
+  )
+  eq(
+    clangd.fold_templates("no viable conversion from 'std::vector<int>' to 'std::basic_string<char>'"),
+    "no viable conversion from 'std::vector<int>' to 'std::basic_string<char>'"
+  )
+  -- Short at the top, long inside: the outer list is measured whole.
+  eq(
+    clangd.fold_templates("'std::map<std::basic_string<char>, std::vector<std::basic_string<char>>>' here"),
+    "'std::map<…>' here"
+  )
+end
+
+T["fold_templates"]["operators, comparisons and an unmatched < stay"] = function()
+  for _, text in ipairs {
+    "invalid operands to binary expression ('std::ostream' and 'Foo') in operator<<",
+    "no match for operator< (operand types are 'Foo' and 'Foo')",
+    "comparison of integers of different signs: 'a < b' and 'c <= d'",
+    "shift count is negative: x << -1",
+    "expected '>' after template<typename T",
+  } do
+    eq(clangd.fold_templates(text), text)
+  end
+end
+
+T["fold_templates"]["inline: C/C++ buffers get the folded text with code and source; others the plugin's own"] = function()
+  local cpp = vim.api.nvim_create_buf(false, true)
+  vim.bo[cpp].filetype = "cpp"
+  local lua = vim.api.nvim_create_buf(false, true)
+  vim.bo[lua].filetype = "lua"
+  local diagnostic = { bufnr = cpp, message = fmt_error, code = "invalid_consteval_call", source = "clang" }
+  eq(
+    clangd.inline_diagnostic(diagnostic),
+    "call to consteval function 'fmt::basic_format_string<…>::basic_format_string<…>' is not a constant expression"
+      .. " [invalid_consteval_call] (clang)"
+  )
+  diagnostic.bufnr = lua
+  eq(clangd.inline_diagnostic(diagnostic), nil)
+  vim.api.nvim_buf_delete(cpp, { force = true })
+  vim.api.nvim_buf_delete(lua, { force = true })
+end
+
+T["fold_templates"]["the quickfix list from :ClangdCheck is folded too"] = function()
+  local output = "E[11:14:50.331] [invalid_consteval_call] Line 9: " .. fmt_error .. "\r\n"
+  eq(clangd.parse_check(output, "C:/w/a.cpp")[1].text, clangd.fold_templates(fmt_error) .. " [invalid_consteval_call]")
+end
+
+-- In a child, through the real plugin spec: tiny-inline-diagnostic's format is the one above.
+T["fold_templates"]["tiny-inline-diagnostic formats with it"] = function()
+  local H = dofile("tests/helpers.lua")
+  local child = MiniTest.new_child_neovim()
+  H.start(child)
+  local text = child.lua(
+    [[
+    local format = require("lazy.core.config").plugins["tiny-inline-diagnostic.nvim"].opts.options.format
+    local buf = vim.api.nvim_create_buf(false, true)
+    vim.bo[buf].filetype = "cpp"
+    return format { bufnr = buf, message = ..., source = "clang" }
+  ]],
+    { fmt_error }
+  )
+  child.stop()
+  eq(text, clangd.fold_templates(fmt_error) .. " (clang)")
+end
+
 T["check"]["database files: relative to their directory, each once"] = function()
   project {
     ["build/compile_commands.json"] = {

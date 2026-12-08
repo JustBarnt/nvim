@@ -10,6 +10,10 @@ return {
         enabled = true,
       },
       use_icons_from_diagnostics = true,
+      -- C++ messages with long template argument lists folded to <…>; the float keeps the full text.
+      format = function(diagnostic)
+        return Utils.clangd.inline_diagnostic(diagnostic)
+      end,
     },
   },
   config = function(_, opts)

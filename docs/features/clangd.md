@@ -48,6 +48,19 @@ the editor's clangd, then puts the errors in the quickfix list.
 - It runs once at a time; a second `:ClangdCheck` while one runs says how far it is.
 - The last run's seconds per file are kept per project root in Neovim's state folder, `clangd-check-times.json`.
 
+## Long template names
+
+clang spells out every template argument in a message, so one fmt error can run to hundreds of characters. In a C or
+C++ buffer the message drawn at the line, and each `:ClangdCheck` entry in the quickfix list, fold an argument list
+longer than 24 characters to `<…>`:
+
+```text
+call to consteval function 'fmt::basic_format_string<…>::basic_format_string<…>' is not a constant expression
+```
+
+Shorter lists stay (`std::vector<int>`), and so do `operator<<`, comparisons and a `<` without a matching `>`. The
+float (`gl`, or jumping with `]d`) keeps the full message.
+
 ## The project root
 
 Each root gets its own clangd process, so projects with different toolchains work side by side. The root of a buffer
@@ -147,6 +160,7 @@ Values on the module, set from Lua before clangd starts, or with `:lua` for one 
 | `utils.clangd.root_markers` | `.clangd`, `compile_commands.json`, `CMakePresets.json`, `.git` | What marks a project root |
 | `utils.clangd.check_times_file` | `clangd-check-times.json` in `stdpath("state")` | Where `:ClangdCheck` keeps each root's seconds per file |
 | `utils.clangd.check_seconds_per_file` | `4` | Seconds one file's check takes, for the first run's guess |
+| `utils.clangd.template_fold_length` | `24` | Template argument lists longer than this fold to `<…>` |
 
 ```lua
 local clangd = require("utils.clangd")

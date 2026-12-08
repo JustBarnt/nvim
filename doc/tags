@@ -65,8 +65,10 @@ config-api-clangd-duration	config-api-clangd.txt	/*config-api-clangd-duration*
 config-api-clangd-entry_compiler	config-api-clangd.txt	/*config-api-clangd-entry_compiler*
 config-api-clangd-find_database	config-api-clangd.txt	/*config-api-clangd-find_database*
 config-api-clangd-first_cpp	config-api-clangd.txt	/*config-api-clangd-first_cpp*
+config-api-clangd-fold_templates	config-api-clangd.txt	/*config-api-clangd-fold_templates*
 config-api-clangd-has_clangd_database_setting	config-api-clangd.txt	/*config-api-clangd-has_clangd_database_setting*
 config-api-clangd-has_database	config-api-clangd.txt	/*config-api-clangd-has_database*
+config-api-clangd-inline_diagnostic	config-api-clangd.txt	/*config-api-clangd-inline_diagnostic*
 config-api-clangd-internal-functions	config-api-clangd.txt	/*config-api-clangd-internal-functions*
 config-api-clangd-missing_database	config-api-clangd.txt	/*config-api-clangd-missing_database*
 config-api-clangd-msvc_clangd	config-api-clangd.txt	/*config-api-clangd-msvc_clangd*
@@ -91,6 +93,7 @@ config-api-clangd-setup	config-api-clangd.txt	/*config-api-clangd-setup*
 config-api-clangd-solution	config-api-clangd.txt	/*config-api-clangd-solution*
 config-api-clangd-store_file	config-api-clangd.txt	/*config-api-clangd-store_file*
 config-api-clangd-store_key	config-api-clangd.txt	/*config-api-clangd-store_key*
+config-api-clangd-template_fold_length	config-api-clangd.txt	/*config-api-clangd-template_fold_length*
 config-api-clangd-toolchain_env	config-api-clangd.txt	/*config-api-clangd-toolchain_env*
 config-api-clangd-types	config-api-clangd.txt	/*config-api-clangd-types*
 config-api-clangd-use	config-api-clangd.txt	/*config-api-clangd-use*
@@ -766,6 +769,7 @@ config-clangd	config-clangd.txt	/*config-clangd*
 config-clangd-every-files-errors	config-clangd.txt	/*config-clangd-every-files-errors*
 config-clangd-finding-the-database	config-clangd.txt	/*config-clangd-finding-the-database*
 config-clangd-keys-and-commands	config-clangd.txt	/*config-clangd-keys-and-commands*
+config-clangd-long-template-names	config-clangd.txt	/*config-clangd-long-template-names*
 config-clangd-notices	config-clangd.txt	/*config-clangd-notices*
 config-clangd-settings	config-clangd.txt	/*config-clangd-settings*
 config-clangd-the-project-root	config-clangd.txt	/*config-clangd-the-project-root*

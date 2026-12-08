@@ -593,9 +593,85 @@ end
 -- │ :ClangdCheck                                            │
 -- ╰─────────────────────────────────────────────────────────╯
 
+-- Template argument lists longer than this many characters fold to <…> in the short views of a diagnostic. Shorter
+-- ones say something at a glance (std::vector<int>, std::basic_string<char>); fmt's format strings spell out every
+-- argument's type and run to hundreds.
+M.template_fold_length = 24
+
+--- A C++ message with its long template argument lists folded to `<…>`:
+--- `fmt::basic_format_string<char, const char *, int>::basic_format_string<char[72], 0>` reads
+--- `fmt::basic_format_string<…>::basic_format_string<char[72], 0>`. Only a `<` right after a name starts a list;
+--- `operator<`, `operator<<`, `a << b`, `a <= b` and a `<` with no matching `>` stay as they are.
+---@param text string
+---@return string
+function M.fold_templates(text)
+  local out, i = {}, 1
+  while i <= #text do
+    local open = text:find("<", i, true)
+    if not open then
+      table.insert(out, text:sub(i))
+      break
+    end
+    local before, after = text:sub(1, open - 1), text:sub(open + 1, open + 1)
+    local close
+    if before:match("[%w_]$") and not before:match("operator$") and after ~= "<" and after ~= "=" then
+      local depth = 0
+      for j = open, #text do
+        local c = text:sub(j, j)
+        if c == "<" then
+          depth = depth + 1
+        elseif c == ">" then
+          depth = depth - 1
+          if depth == 0 then
+            close = j
+            break
+          end
+        end
+      end
+    end
+    if close and close - open - 1 > M.template_fold_length then
+      table.insert(out, text:sub(i, open) .. "…>")
+      i = close + 1
+    elseif close then
+      table.insert(out, text:sub(i, close))
+      i = close + 1
+    else
+      table.insert(out, text:sub(i, open))
+      i = open + 1
+    end
+  end
+  return table.concat(out)
+end
+
+-- Filetypes clangd serves (after/lsp/clangd.lua), whose diagnostics fold_templates shortens.
+local C_FILETYPES = { c = true, cpp = true, objc = true, objcpp = true, cuda = true }
+
+--- tiny-inline-diagnostic's `format` (lua/plugins/ui/tiny-inline-diagnostic.lua): for a C or C++ buffer, the message
+--- with long template argument lists folded, then the code and source the plugin adds itself when there is no format
+--- (`format` replaces its whole text). nil elsewhere, which leaves the plugin's own text. The float (gl, ]d) keeps
+--- the full message.
+---@param diagnostic vim.Diagnostic
+---@return string?
+function M.inline_diagnostic(diagnostic)
+  local buf = diagnostic.bufnr
+  if not (buf and vim.api.nvim_buf_is_valid(buf) and C_FILETYPES[vim.bo[buf].filetype]) then
+    return nil
+  end
+  local text = M.fold_templates(diagnostic.message)
+  if diagnostic.code and diagnostic.code ~= vim.NIL then
+    text = ("%s [%s]"):format(text, diagnostic.code)
+  end
+  if diagnostic.source then
+    text = ("%s (%s)"):format(text, diagnostic.source)
+  end
+  return text
+end
+
 --- The errors in `clangd --check` output, as quickfix items for `file`. clangd prints each as
 --- `E[time] [code] Line N: message`, and an error inside a header as `in included file: ...` on the #include's line,
 --- as the editor shows it. Warnings aren't printed. E[ lines with no [code] are clangd's own log, not diagnostics.
+--- Long template argument lists are folded (M.fold_templates), so a line of the list fits the window; the file's
+--- diagnostic float has the full message.
 ---@param output string
 ---@param file string
 ---@return vim.quickfix.entry[]
@@ -604,7 +680,12 @@ function M.parse_check(output, file)
   for line in vim.gsplit(output, "\n", { plain = true }) do
     local code, lnum, text = line:gsub("\r$", ""):match("^E%[[^%]]*%] %[([%w_]+)%] Line (%d+): (.*)$")
     if code then
-      table.insert(items, { filename = file, lnum = tonumber(lnum), text = ("%s [%s]"):format(text, code), type = "E" })
+      table.insert(items, {
+        filename = file,
+        lnum = tonumber(lnum),
+        text = ("%s [%s]"):format(M.fold_templates(text), code),
+        type = "E",
+      })
     end
   end
   return items
