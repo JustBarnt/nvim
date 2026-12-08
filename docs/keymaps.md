@@ -117,7 +117,7 @@ Set in `lua/plugins/ui/snacks.lua`:
 | `<leader>sh` | Help Pages |
 | `<leader>sl` | Buffer Lines |
 | `<leader>sn` | Notifications |
-| `<leader>sw` | Grep Word |
+| `<leader>sw` | Grep Word (solution or folder) |
 | `<leader>tT` | Terminal (current folder) |
 | `<leader>tf` | Terminal (floating) |
 | `<leader>tp` | PowerShell Terminal |
@@ -125,7 +125,7 @@ Set in `lua/plugins/ui/snacks.lua`:
 | `<leader>tv` | Terminal (right split) |
 | `[[` | Previous Reference |
 | `]]` | Next Reference |
-| `g/` | Grep |
+| `g/` | Grep (solution or folder) |
 
 Set in `lua/plugins/ui/time-machine.lua`:
 

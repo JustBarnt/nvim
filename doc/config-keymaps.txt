@@ -105,7 +105,7 @@ Key            What it does
 Set in `lua/plugins/ui/snacks.lua`:
 
 Key            What it does
--------------  --------------------------
+-------------  ------------------------------
 `<C-/>`        Toggle Terminal
 `<C-_>`        Toggle Terminal
 `<leader>.`    Scratch Buffer
@@ -126,7 +126,7 @@ Key            What it does
 `<leader>sh`   Help Pages
 `<leader>sl`   Buffer Lines
 `<leader>sn`   Notifications
-`<leader>sw`   Grep Word
+`<leader>sw`   Grep Word (solution or folder)
 `<leader>tT`   Terminal (current folder)
 `<leader>tf`   Terminal (floating)
 `<leader>tp`   PowerShell Terminal
@@ -134,7 +134,7 @@ Key            What it does
 `<leader>tv`   Terminal (right split)
 `[[`           Previous Reference
 `]]`           Next Reference
-`g/`           Grep
+`g/`           Grep (solution or folder)
 
 Set in `lua/plugins/ui/time-machine.lua`:
 

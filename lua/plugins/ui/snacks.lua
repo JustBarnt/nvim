@@ -136,7 +136,7 @@ local keys = {
   { "<leader>.",  function() Snacks.scratch.open() end,              desc = "Scratch Buffer" },
   { "<leader>e",  function() Snacks.explorer() end,                  desc = "File Explorer" },
   { "<leader>:",  function() Snacks.picker.command_history() end,    desc = "Command History" },
-  { "g/",         function() Snacks.picker.grep() end,               desc = "Grep" },
+  { "g/",         function() Utils.solution_files.grep() end,        desc = "Grep (solution or folder)" },
   { "[[",         function() Snacks.words.jump(-vim.v.count1) end,   desc = "Previous Reference" },
   { "]]",         function() Snacks.words.jump(vim.v.count1) end,    desc = "Next Reference" },
 
@@ -156,7 +156,7 @@ local keys = {
   { "<leader>s/", function() Snacks.picker.search_history() end,     desc = "Search History" },
   { "<leader>sl", function() Snacks.picker.lines() end,              desc = "Buffer Lines" },
   { "<leader>sb", function() Snacks.picker.grep_buffers() end,       desc = "Grep Buffers" },
-  { "<leader>sw", function() Snacks.picker.grep_word() end,          desc = "Grep Word" },
+  { "<leader>sw", function() Utils.solution_files.grep_word() end,   desc = "Grep Word (solution or folder)" },
   { "<leader>sd", function() Snacks.picker.diagnostics_buffer() end, desc = "Buffer Diagnostics" },
   { "<leader>sh", function() Snacks.picker.help() end,               desc = "Help Pages" },
   { "<leader>sH", function() Snacks.picker.highlights() end,         desc = "Highlights" },
@@ -243,6 +243,27 @@ return {
             return Utils.solution_files.format(item, picker)
           end,
           preview = preview_with_line_count,
+          win = Utils.solution_files.win,
+          actions = Utils.solution_files.actions,
+        },
+        -- g/ and <leader>sw when a solution is loaded: grep in the solution's files only, waiting until every project
+        -- is read. Rows as Snacks' grep draws them, no project names. ignored and hidden: the solution lists a file
+        -- deliberately, git-ignored (a generated header) or not; transform drops whatever it doesn't list.
+        solution_grep = {
+          finder = function(opts, ctx)
+            return Utils.solution_files.grep_finder(opts, ctx)
+          end,
+          transform = function(item, ctx)
+            return Utils.solution_files.keep(item, ctx)
+          end,
+          format = "file",
+          preview = preview_with_line_count,
+          regex = true,
+          live = true,
+          supports_live = true,
+          show_empty = true,
+          ignored = true,
+          hidden = true,
           win = Utils.solution_files.win,
           actions = Utils.solution_files.actions,
         },

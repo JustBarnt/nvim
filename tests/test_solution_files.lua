@@ -379,6 +379,217 @@ T["explorer"]["an open explorer switches mode with the picker"] = function()
   child.stop()
 end
 
+T["grep"] = MiniTest.new_set()
+
+T["grep"]["search_dirs: one folder each, any case; over the limit the folder holding them all, with a note"] = function()
+  local state = loaded(make_solution(dir))
+  local search = files.search_dirs(state)
+  eq(search.recursive, false)
+  eq(search.note, nil)
+  eq(
+    vim.tbl_map(function(d)
+      return d:lower()
+    end, search.dirs),
+    -- In the rows' order: ../outside.h, A/, B/, README.md, shared/.
+    vim.tbl_map(string.lower, { dir, dir .. "/S/A", dir .. "/S/B", dir .. "/S", dir .. "/S/shared" })
+  )
+  eq(search.listed[(dir .. "/S/shared/common.h"):lower()], true)
+  eq(search.listed[(dir .. "/S/not-in-any-project.txt"):lower()], nil)
+
+  local saved = files.max_args
+  files.max_args = 10
+  local whole = files.search_dirs(state)
+  files.max_args = saved
+  eq(whole.dirs, { dir })
+  eq(whole.recursive, true)
+  eq(
+    whole.note,
+    ("Whole tree: …\\%s\\%s, too many folders to list"):format(
+      vim.fs.basename(vim.fs.dirname(dir)),
+      vim.fs.basename(dir)
+    )
+  )
+end
+
+T["grep"]["search_dirs: folders on several drives have no common folder; the ones that fit, with a note"] = function()
+  local saved_items, saved_max = files.items, files.max_args
+  files.items = function()
+    return { { file = "C:/a/one.cpp" }, { file = "D:/b/two.cpp" }, { file = "E:/c/three.cpp" } }
+  end
+  files.max_args = 14
+  local ok, search = pcall(files.search_dirs, {})
+  files.items, files.max_args = saved_items, saved_max
+  assert(ok, search)
+  eq(search.dirs, { "C:/a", "D:/b" })
+  eq(search.recursive, false)
+  eq(search.note, "Searching 2 of 3 folders")
+end
+
+--- The solution of make_solution with "needle" in every file, the one no project lists included, and a git
+--- repository that ignores shared/ (so common.h, which the projects list, is git-ignored).
+---@param root string
+---@return string sln
+local function make_grep_solution(root)
+  local sln = make_solution(root)
+  for _, f in ipairs { "/S/README.md", "/S/A/main.cpp", "/S/B/b.cpp", "/S/shared/common.h", "/outside.h" } do
+    vim.fn.writefile({ "int needle = 1;" }, root .. f)
+  end
+  vim.fn.writefile({ "needle, but in no project" }, root .. "/S/not-in-any-project.txt")
+  vim.fn.writefile({ "needles, not the word" }, root .. "/S/B/b.cpp")
+  vim.fn.writefile({ "shared/" }, root .. "/.gitignore")
+  local r = vim.system({ "git", "init", "-q" }, { cwd = root }):wait()
+  assert(r.code == 0, r.stderr)
+  return sln
+end
+
+--- In the child: gp() is the open grep picker of either view (tab = false: Snacks lists a live picker only once its
+--- window shows), grep_files() the file names of its matches once the search is done.
+---@param child MiniTest.child
+local function grep_helpers(child)
+  child.lua([[
+    _G.gp = function()
+      for _, source in ipairs({ "solution_grep", "grep", "grep_word" }) do
+        local p = Snacks.picker.get({ source = source, tab = false })[1]
+        if p then return p end
+      end
+    end
+    _G.grep_settle = function()
+      vim.wait(5000, function() return gp() ~= nil end, 20)
+      vim.wait(5000, function()
+        local p = gp()
+        return p and not p.title:find("Loading") and not p:is_active()
+      end, 20)
+      vim.wait(200)
+    end
+    _G.grep_files = function()
+      grep_settle()
+      local out = {}
+      for item in gp():iter() do table.insert(out, vim.fs.basename(item.file)) end
+      table.sort(out)
+      return out
+    end
+  ]])
+end
+
+T["grep"]["g/ with a solution: listed files only, outside its folder and git-ignored ones included"] = function()
+  local sln = make_grep_solution(dir)
+  local child = MiniTest.new_child_neovim()
+  start(child, vim.fs.dirname(sln))
+  grep_helpers(child)
+  child.lua('require("utils.solution_files").open("grep", { search = "needle" })')
+  -- b.cpp holds "needles": grep is not whole-word. not-in-any-project.txt is beside the sources but in no project.
+  eq(child.lua_get("grep_files()"), { "README.md", "b.cpp", "common.h", "main.cpp", "outside.h" })
+  eq(child.lua_get("gp().title"), "Grep (solution: S.sln)")
+  child.stop()
+end
+
+T["grep"]["g/ with no solution: Snacks' grep, its own title"] = function()
+  vim.fn.writefile({ "needle" }, dir .. "/plain.txt")
+  local child = MiniTest.new_child_neovim()
+  start(child, dir)
+  grep_helpers(child)
+  child.lua('vim.fn.maparg("g/", "n", false, true).callback()')
+  child.lua('vim.wait(3000, function() return gp() ~= nil end, 20); gp().input:set("", "needle"); gp():find()')
+  eq(child.lua_get("grep_files()"), { "plain.txt" })
+  eq(child.lua_get("gp().opts.source"), "grep")
+  eq(child.lua_get("gp().title"), "Grep")
+  child.stop()
+end
+
+T["grep"]["waits for the projects: rg runs once, after every project is read"] = function()
+  local sln = make_grep_solution(dir)
+  local child = MiniTest.new_child_neovim()
+  start(child, vim.fs.dirname(sln))
+  grep_helpers(child)
+  child.lua([[
+    _G.runs = {}
+    local grep = require("snacks.picker.source.grep")
+    local real = grep.grep
+    grep.grep = function(opts, ctx)
+      local state = require("utils.solution_view").state(opts.solution)
+      local unread = 0
+      for node in require("utils.solution").walk(state.root) do
+        if node.kind == "project" and not state.loaded[node.id] then unread = unread + 1 end
+      end
+      table.insert(runs, unread)
+      return real(opts, ctx)
+    end
+    require("utils.solution_files").open("grep", { search = "needle" })
+  ]])
+  child.lua_get("grep_files()")
+  eq(child.lua_get("runs"), { 0 })
+  child.stop()
+end
+
+T["grep"]["the switch keeps the search both ways; the mode is stored and <leader>ff follows"] = function()
+  local sln = make_grep_solution(dir)
+  local child = MiniTest.new_child_neovim()
+  start(child, vim.fs.dirname(sln))
+  grep_helpers(child)
+  child.lua('require("utils.solution_files").open("grep", { search = "needle" })')
+  child.lua_get("grep_files()")
+  child.lua('gp():action("solution_files_toggle")')
+  child.lua('vim.wait(3000, function() local p = gp(); return p and p.opts.source == "grep" end, 20)')
+  -- The folder view searches S\ alone: the files directly there and below, listed or not.
+  eq(child.lua_get("grep_files()"), { "README.md", "b.cpp", "main.cpp", "not-in-any-project.txt" })
+  eq(child.lua_get("gp():filter().search"), "needle")
+  eq(child.lua_get('require("utils.solution_view").remembered_mode(...)', { sln }), "file")
+  child.lua('gp():action("solution_files_toggle")')
+  child.lua('vim.wait(3000, function() local p = gp(); return p and p.opts.source == "solution_grep" end, 20)')
+  eq(child.lua_get("gp():filter().search"), "needle")
+  eq(child.lua_get('require("utils.solution_view").remembered_mode(...)', { sln }), "solution")
+  child.lua("gp():close()")
+  leader_ff(child)
+  child.lua('wait_picker("solution_files")')
+  eq(child.lua_get("fp().opts.source"), "solution_files")
+  child.stop()
+end
+
+T["grep"]["<leader>sw: the word under the cursor, whole word and fixed; the switch keeps it"] = function()
+  local sln = make_grep_solution(dir)
+  vim.fn.writefile({ "ne.dle here", "nexdle not" }, dir .. "/S/A/main.cpp")
+  local child = MiniTest.new_child_neovim()
+  start(child, vim.fs.dirname(sln))
+  grep_helpers(child)
+  -- The cursor on "needle" in common.h.
+  child.lua("vim.cmd.edit(...); vim.api.nvim_win_set_cursor(0, { 1, 6 })", { dir .. "/S/shared/common.h" })
+  child.lua('vim.fn.maparg("<leader>sw", "n", false, true).callback()')
+  -- b.cpp's "needles" is another word.
+  eq(child.lua_get("grep_files()"), { "README.md", "common.h", "outside.h" })
+  eq(child.lua_get("gp().title"), "Grep word (solution: S.sln)")
+  child.lua('gp():action("solution_files_toggle")')
+  child.lua('vim.wait(3000, function() local p = gp(); return p and p.opts.source == "grep_word" end, 20)')
+  eq(child.lua_get("gp():filter().search"), "needle")
+  -- The folder (S\): git ignores shared\, and the file in no project counts here.
+  eq(child.lua_get("grep_files()"), { "README.md", "not-in-any-project.txt" })
+  child.lua("gp():close()")
+
+  -- Fixed text: "ne.dle" matches main.cpp's dot, not "nexdle".
+  child.lua('require("utils.solution_files").open("grep_word", { search = "ne.dle" })')
+  child.lua('vim.wait(3000, function() local p = gp(); return p and p.opts.source == "solution_grep" end, 20)')
+  eq(child.lua_get("grep_files()"), { "main.cpp" })
+  eq(child.lua_get("gp():count()"), 1)
+  child.stop()
+end
+
+T["grep"]["too many folders: the whole tree, still listed files only, and the title says so"] = function()
+  local sln = make_grep_solution(dir)
+  local child = MiniTest.new_child_neovim()
+  start(child, vim.fs.dirname(sln))
+  grep_helpers(child)
+  child.lua('require("utils.solution_files").max_args = 10')
+  child.lua('require("utils.solution_files").open("grep", { search = "needle" })')
+  eq(child.lua_get("grep_files()"), { "README.md", "b.cpp", "common.h", "main.cpp", "outside.h" })
+  eq(
+    child.lua_get("gp().title"),
+    ("Grep (solution: S.sln)  Whole tree: …\\%s\\%s, too many folders to list"):format(
+      vim.fs.basename(vim.fs.dirname(dir)),
+      vim.fs.basename(dir)
+    )
+  )
+  child.stop()
+end
+
 T["Snacks internals the files picker uses"] = function()
   local child = MiniTest.new_child_neovim()
   start(child, dir)
@@ -394,6 +605,7 @@ T["Snacks internals the files picker uses"] = function()
       ["picker.list:set_target"] = type(p.list.set_target),
       ["picker:filter().pattern"] = type(p:filter().pattern),
       ["picker.format.file"] = type(Snacks.picker.format.file),
+      ["source.grep.grep"] = type(require("snacks.picker.source.grep").grep),
     }
   ]])
   child.stop()
@@ -403,6 +615,7 @@ T["Snacks internals the files picker uses"] = function()
     ["picker.list:set_target"] = "function",
     ["picker:filter().pattern"] = "string",
     ["picker.format.file"] = "function",
+    ["source.grep.grep"] = "function",
   })
 end
 

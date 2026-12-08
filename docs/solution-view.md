@@ -118,14 +118,15 @@ Git's status is read in the background, per repository, with the same `git statu
 is read again after a save inside the repository, when Neovim gets the focus back, on `u`, and on any redraw once it is
 30 seconds old. Files outside the working directory get their marks too, which the file view can't give them.
 
-## Finding files
+## Finding files and text
 
-`<leader>ff` finds files in the same two views. In the **solution view** it lists every file in the solution, as
-Visual Studio's Go to File does, wherever the files are on disk; in the **folder view** it is Snacks' files picker in
-Neovim's working directory. Use the solution view when the working directory holds only the solution (as
-`wxWidgets\build\msw` does) or when the solution reaches outside it.
+`<leader>ff` (files), `g/` (grep) and `<leader>sw` (grep for the word under the cursor) work in the same two views. In
+the **solution view** they cover every file in the solution, as Visual Studio's Go to File and Find in Files do,
+wherever the files are on disk; in the **folder view** they are Snacks' files, grep and grep_word pickers in Neovim's
+working directory. Use the solution view when the working directory holds only the solution (as `wxWidgets\build\msw`
+does) or when the solution reaches outside it.
 
-The picker opens in the view the explorer last showed for the solution, found as the explorer finds it:
+Each picker opens in the view last used for the solution, found as the explorer finds it:
 
 1. No solution: the folder view.
 2. Several solutions and none chosen: the folder view. The switch key asks which solution, as `gs` does.
@@ -133,24 +134,42 @@ The picker opens in the view the explorer last showed for the solution, found as
 
 | Key | What it does |
 | --- | --- |
-| `<A-s>` (input), `S` (normal mode) | Switch to the other view, keeping the text typed so far |
-| `<CR>`, `<C-v>`, `<C-s>` | Open the file, in a vertical or a horizontal split, as in Snacks' files picker |
+| `<A-s>` (input), `S` (normal mode) | Switch to the other view, keeping the text typed so far (grep word keeps its word) |
+| `<CR>`, `<C-v>`, `<C-s>` | Open the file, in a vertical or a horizontal split, as in Snacks' pickers |
 
-A switch here is a switch in the explorer too: the next `<leader>e` opens in that view, and an explorer that is open
-changes view with the picker. `S` in the explorer likewise sets the view the next `<leader>ff` opens in.
+The three pickers and the explorer share one view per solution: a switch in any of them is the view the others open
+in next, and an explorer that is open changes view with the picker.
 
-In the solution view:
+Projects are read in the background when a picker opens, and the title counts them until all are read:
+`Files (solution: wx_vc17.sln)  Loading 42/130 projects`. Projects the explorer has read already count as read.
 
-- Each file shows once, drawn as in the folder view (file name first, then its folder relative to the solution's
-  folder), followed by the projects that hold it, dimmed: `string.cpp src/common  wxbase`. Typing matches the path
-  relative to the solution's folder and the projects, so `wxbase string` finds it.
+### Files
+
+- Each file shows once, drawn as in the folder view, followed by the projects that hold it, dimmed. The list fills in
+  as projects load.
+- Typing matches the file's path relative to the solution's folder, `../` included for files above it (from
+  `build\msw`, wxWidgets' `src/common/string.cpp` is `../../src/common/string.cpp`), and the projects, so
+  `base string` finds it in the `base` project.
 - Solution items show without a project. Files whose path couldn't be worked out (a property the project doesn't
   define, a wildcard) are left out, and so are files on disk that the solution doesn't list.
-- Projects are read in the background when the picker opens; the list fills in as they load, and the title counts
-  them: `Files (solution: wx_vc17.sln)  Loading 42/130 projects`. Projects the explorer has read already count as
-  read.
 
-The project names are a setting of the picker's Snacks source, in `lua/plugins/ui/snacks.lua`:
+### Grep
+
+- Grep searches the files the solution lists, and only those: a match in a file beside them that no project lists
+  doesn't show. A listed file is searched even when git ignores it, as a generated header can be.
+- The search starts once every project is read, so it runs once; until then the list is empty.
+- `<leader>sw` searches the word as a whole word and as fixed text, as Snacks' grep_word does.
+- Rows are Snacks' grep rows: file, line and the matching text, without project names.
+
+Grep gives `rg` the folders that hold the solution's files rather than the files themselves: the files of a large
+solution don't fit on a Windows command line (wx_vc17's would take 157,840 characters, its 50 folders 3,576). When even
+the folders don't fit, grep searches the folder that holds them all, which is slower, and the title says so:
+`Grep (solution: big.sln)  Whole tree: …\src, too many folders to list`. Folders on several drives have no such
+folder; grep then searches the folders that fit, and the title says `Searching 120 of 400 folders`.
+
+### Project names
+
+The project names in the files picker are a setting of its Snacks source, in `lua/plugins/ui/snacks.lua`:
 
 ```lua
 picker = { sources = { solution_files = { show_project = false } } }
@@ -162,7 +181,8 @@ Code: [`utils.solution_files`](api/solution_files.md), in `lua/utils/solution_fi
 
 Across sessions, in `solution-view.json` in Neovim's state folder:
 
-- The view each solution was last shown in, written on every `S` and `gs`, in the explorer and in `<leader>ff`.
+- The view each solution was last shown in, written on every switch: `S` and `gs` in the explorer, `<A-s>` and `S` in
+  the pickers.
 - The solution chosen for each folder that holds several, kept until the next `gs`. It is kept by the solution's
   folder, not the working directory, so starting Neovim in a subfolder finds the same choice.
 
@@ -185,6 +205,7 @@ Values on the two modules, set from Lua before the explorer opens, or with `:lua
 | `utils.solution_view.git_ttl` | `30` | Seconds before git's status is read again on a redraw |
 | `utils.solution_view.load_slice_ms` | `10` | Milliseconds of project reading at a time during a search |
 | `utils.solution_files.refresh_ms` | `300` | Milliseconds between `<leader>ff` list refreshes while projects load |
+| `utils.solution_files.max_args` | `30000` | Characters of folders grep passes to `rg` before it searches the whole tree |
 | `utils.solution_view.store_file` | `solution-view.json` in `stdpath("state")` | Where the view's choices are kept |
 | `utils.solution.default_filters` | Visual Studio's three | Filters for a `.vcxproj` without a `.vcxproj.filters` |
 | `utils.solution.max_scan` | `10000` | Files an SDK project's folder scan lists before it stops |

@@ -28,7 +28,7 @@ One page per module in `lua/utils/`, generated from the code's comments: what ea
 | [`utils.overseer`](api/overseer.md) | Overseer templates for what overseer cannot discover itself. |
 | [`utils.qml`](api/qml.md) | qmlls for QML: Waku shells (Brent's Waku, a Windows shell with a Quickshell-compatible QML API), later Qt apps. |
 | [`utils.solution`](api/solution.md) | Visual Studio solutions as a tree: the solution, its solution folders, its projects and its solution items, read from the .sln or .slnx as text (no MSBuild). |
-| [`utils.solution_files`](api/solution_files.md) | \<leader>ff with a solution loaded: every file in the solution, as Visual Studio's Go to File lists them, instead of only the files under Neovim's current folder. |
+| [`utils.solution_files`](api/solution_files.md) | \<leader>ff, g/ and \<leader>sw with a solution loaded: every file in the solution, as Visual Studio's Go to File lists them, and grep over those files, instead of only what is under Neovim's current folder. |
 | [`utils.solution_view`](api/solution_view.md) | The solution view: Snacks' explorer in a second mode, showing a Visual Studio solution as Solution Explorer does. |
 | [`utils.statusline-icons`](api/statusline-icons.md) | Icons for the statusline, each with its own highlight group coloured from the theme. |
 | [`utils.statusline`](api/statusline.md) | The statusline (terminal only: VSNeo would draw it inside Visual Studio). |
