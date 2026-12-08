@@ -1,0 +1,37 @@
+<Project>
+  <!--
+    Imported into every project Roslyn loads for Neovim, through CustomAfterMicrosoftCommonTargets, which
+    lua/utils/dotnet.lua sets in Roslyn's environment only. Builds, Visual Studio and shells never see it.
+
+    Why: a C# project that references a C++/CLI project (<ProjectReference Include="...\Lib.vcxproj" />) gets no
+    reference to its assembly in Roslyn. Roslyn loads only C# and VB projects, and design-time builds leave project
+    references to Visual Studio's project system, so its types are unknown: K and gd find nothing on them.
+    This adds each referenced .vcxproj's built assembly to ReferencePath during design-time builds, as a plain
+    assembly reference. It must have been built: Roslyn sees its types as of the last build.
+
+    Docs: docs/features/csharp.md.
+  -->
+  <Target Name="NvimCppCliReferences" AfterTargets="ResolveAssemblyReferences"
+          Condition="'$(DesignTimeBuild)' == 'true' and '$(SolutionDir)' != '' and '$(SolutionDir)' != '*Undefined*'">
+    <PropertyGroup>
+      <!-- A C# platform a .vcxproj understands: x86 is Win32 there; AnyCPU has no C++ match, x64 is the likely build. -->
+      <_NvimCppPlatform>$(Platform)</_NvimCppPlatform>
+      <_NvimCppPlatform Condition="'$(Platform)' == 'x86'">Win32</_NvimCppPlatform>
+      <_NvimCppPlatform Condition="'$(Platform)' == 'AnyCPU' or '$(Platform)' == 'Any CPU' or '$(Platform)' == ''">x64</_NvimCppPlatform>
+    </PropertyGroup>
+    <ItemGroup>
+      <_NvimCppProject Include="@(ProjectReference)"
+                       Condition="'%(Extension)' == '.vcxproj' and '%(ProjectReference.ReferenceOutputAssembly)' != 'false'" />
+    </ItemGroup>
+    <!-- GetTargetPath only evaluates the project: nothing is built. SolutionDir is passed on because a C++ project's
+         output folder ($(SolutionDir)$(Platform)\$(Configuration)\) and imports usually hang off it. -->
+    <MSBuild Projects="@(_NvimCppProject)" Targets="GetTargetPath" ContinueOnError="true"
+             Properties="Configuration=$(Configuration);Platform=$(_NvimCppPlatform);SolutionDir=$(SolutionDir)"
+             Condition="'@(_NvimCppProject)' != ''">
+      <Output TaskParameter="TargetOutputs" ItemName="_NvimCppOutput" />
+    </MSBuild>
+    <ItemGroup>
+      <ReferencePath Include="@(_NvimCppOutput)" Condition="Exists('%(FullPath)')" />
+    </ItemGroup>
+  </Target>
+</Project>

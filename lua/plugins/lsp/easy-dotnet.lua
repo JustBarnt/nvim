@@ -154,6 +154,14 @@ return {
   config = function(_, opts)
     -- Here rather than in opts, so the project scan runs only where easy-dotnet loads (never in VSNeo).
     opts.server.use_visual_studio = Utils.dotnet.use_visual_studio(vim.fn.getcwd())
+    -- Roslyn gets SolutionDir and the C++/CLI references file (lua/utils/dotnet.lua), set by wrapping its command
+    -- after setup. Setup also preloads Roslyn, before the wrap, so that preload is moved after it.
+    local preload = opts.lsp.preload_roslyn
+    opts.lsp.preload_roslyn = false
     require("easy-dotnet").setup(opts)
+    Utils.dotnet.wrap_roslyn()
+    if preload then
+      Utils.dotnet.preload_roslyn(opts.lsp)
+    end
   end,
 }

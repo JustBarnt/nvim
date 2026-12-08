@@ -2,6 +2,8 @@
 
 Which MSBuild easy-dotnet's server loads, chosen once at startup from the projects in the folder Neovim opens in. Visual Studio's MSBuild (easy-dotnet's server.use_visual_studio = true) is what builds .NET Framework projects (old-style .csproj), but with it debugging any SDK-style project fails with "The type initializer for 'Microsoft.Build.Shared.XMakeElements' threw an exception" (found 2026-12-03 with SDK 10 and SDK 11). easy-dotnet can't debug .NET Framework projects either way; those are debugged in Visual Studio. NVIM_DOTNET_MSBUILD=vs|sdk skips the detection, e.g. to debug an SDK-style project in a mixed solution. There is no switch command: it would need easy-dotnet's internal options module (see the 5e-3 spec).
 
+Also Roslyn's environment (M.roslyn_env, M.wrap_roslyn): Roslyn loads each project on its own, without the solution, so $(SolutionDir) is what MSBuild guesses (a C++ project's own folder, \*Undefined\* for C#) instead of what Visual Studio passes. Docs: docs/features/csharp.md.
+
 Source: `lua/utils/dotnet.lua`. Generated from its comments by `scripts/docs/api.lua`.
 
 ## Public functions
@@ -18,7 +20,7 @@ True for an old-style (.NET Framework) project file: no Sdk on \<Project> or any
 
 - Returns `boolean`
 
-Defined at line 33.
+Defined at line 37.
 
 ### `projects`
 
@@ -32,7 +34,7 @@ The .csproj files of the projects in `dir`: those its .sln and .slnx files list,
 
 - Returns `string[]`
 
-Defined at line 49.
+Defined at line 53.
 
 ### `use_visual_studio`
 
@@ -46,7 +48,57 @@ easy-dotnet's server.use_visual_studio for a project folder: the NVIM_DOTNET_MSB
 
 - Returns `boolean`
 
-Defined at line 86.
+Defined at line 90.
+
+### `roslyn_env`
+
+`dotnet.roslyn_env(root, base)`
+
+The environment Roslyn starts with for a root: `base` (the client's cmd_env) plus - SolutionDir, the root with a trailing backslash, when the root holds a .sln or .slnx (easy-dotnet starts Roslyn
+
+```text
+  in the solution's folder), as Visual Studio passes it to every project of a solution. MSBuild reads environment
+  variables as properties, and the C# and C++ defaults only set SolutionDir when it is empty. Without it, a C++
+  project importing $(SolutionDir)something fails to load, and since easy-dotnet's server 3.4 the C# projects that
+  reference it lose all their files to "Miscellaneous Files" (no errors, no K or gd).
+```
+
+- CustomAfterMicrosoftCommonTargets, M.cppcli_targets, which every project imports at the end of its targets.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `root?` | `string` |  |
+| `base?` | `table<string, string>` |  |
+
+- Returns `table<string, string>`
+
+Defined at line 120.
+
+### `wrap_roslyn`
+
+`dotnet.wrap_roslyn(name)`
+
+Wraps the Roslyn client's command (vim.lsp.config[name].cmd, a list set by easy-dotnet) in a function that starts it as Neovim would (cwd the root, the client's cmd_env, detached as configured) with M.roslyn_env added and recorded for :LspInfo. Call it after easy-dotnet's setup, which sets the config, and before Roslyn starts. Returns false, changing nothing, when the command isn't a list (already wrapped, or easy-dotnet changed its config).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `name?` | `string` | the client's name, "easy_dotnet" by default |
+
+- Returns `boolean`
+
+Defined at line 140.
+
+### `preload_roslyn`
+
+`dotnet.preload_roslyn(lsp_opts)`
+
+Starts Roslyn for the solution chosen for Neovim's folder, as easy-dotnet's own preload does. easy-dotnet preloads inside its setup, before M.wrap_roslyn can run, so its preload is turned off there and run here afterwards. easy-dotnet.roslyn.lsp's preload_roslyn is internal: when it is gone, nothing preloads and Roslyn starts with the first C# file instead.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `lsp_opts` | `table` | easy-dotnet's `lsp` options |
+
+Defined at line 165.
 
 ## Internal functions
 
@@ -62,10 +114,18 @@ A file's text, or nil when it can't be opened. Binary mode, so the text is exact
 
 - Returns `string?`
 
-Defined at line 18.
+Defined at line 22.
+
+## Settings and values
+
+### `cppcli_targets`
+
+The MSBuild file that gives C# projects their C++/CLI references in Roslyn (its comment says how).
+
+Defined at line 108.
 
 ## Types
 
 ### `utils.dotnet`
 
-Defined at line 10.
+Defined at line 14.

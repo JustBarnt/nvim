@@ -5,6 +5,10 @@
 -- can't debug .NET Framework projects either way; those are debugged in Visual Studio.
 -- NVIM_DOTNET_MSBUILD=vs|sdk skips the detection, e.g. to debug an SDK-style project in a mixed solution. There is no
 -- switch command: it would need easy-dotnet's internal options module (see the 5e-3 spec).
+--
+-- Also Roslyn's environment (M.roslyn_env, M.wrap_roslyn): Roslyn loads each project on its own, without the
+-- solution, so $(SolutionDir) is what MSBuild guesses (a C++ project's own folder, *Undefined* for C#) instead of what
+-- Visual Studio passes. Docs: docs/features/csharp.md.
 
 ---@class utils.dotnet
 local M = {}
@@ -96,6 +100,73 @@ function M.use_visual_studio(dir)
   end
   vim.g.dotnet_msbuild = use and "vs" or "sdk"
   return use
+end
+
+-- Roslyn's environment ------------------------------------------------------------------------------------------------
+
+-- The MSBuild file that gives C# projects their C++/CLI references in Roslyn (its comment says how).
+M.cppcli_targets = vim.fs.joinpath(vim.fn.stdpath("config"), "msbuild", "cppcli-references.targets")
+
+--- The environment Roslyn starts with for a root: `base` (the client's cmd_env) plus
+--- - SolutionDir, the root with a trailing backslash, when the root holds a .sln or .slnx (easy-dotnet starts Roslyn
+---   in the solution's folder), as Visual Studio passes it to every project of a solution. MSBuild reads environment
+---   variables as properties, and the C# and C++ defaults only set SolutionDir when it is empty. Without it, a C++
+---   project importing $(SolutionDir)something fails to load, and since easy-dotnet's server 3.4 the C# projects that
+---   reference it lose all their files to "Miscellaneous Files" (no errors, no K or gd).
+--- - CustomAfterMicrosoftCommonTargets, M.cppcli_targets, which every project imports at the end of its targets.
+---@param root? string
+---@param base? table<string, string>
+---@return table<string, string>
+function M.roslyn_env(root, base)
+  local env = vim.deepcopy(base or {})
+  env.CustomAfterMicrosoftCommonTargets = (M.cppcli_targets:gsub("/", "\\"))
+  if root and vim.fn.isdirectory(root) == 1 then
+    for name, kind in vim.fs.dir(root) do
+      if kind == "file" and (name:match("%.sln$") or name:match("%.slnx$")) then
+        env.SolutionDir = (vim.fs.normalize(root):gsub("/", "\\"):gsub("\\$", "")) .. "\\"
+        break
+      end
+    end
+  end
+  return env
+end
+
+--- Wraps the Roslyn client's command (vim.lsp.config[name].cmd, a list set by easy-dotnet) in a function that starts
+--- it as Neovim would (cwd the root, the client's cmd_env, detached as configured) with M.roslyn_env added and
+--- recorded for :LspInfo. Call it after easy-dotnet's setup, which sets the config, and before Roslyn starts. Returns
+--- false, changing nothing, when the command isn't a list (already wrapped, or easy-dotnet changed its config).
+---@param name? string the client's name, "easy_dotnet" by default
+---@return boolean
+function M.wrap_roslyn(name)
+  name = name or "easy_dotnet"
+  local cmd = (vim.lsp.config[name] or {}).cmd
+  if type(cmd) ~= "table" then
+    return false
+  end
+  vim.lsp.config(name, {
+    cmd = function(dispatchers, config)
+      local env = M.roslyn_env(config.root_dir, config.cmd_env)
+      require("utils.lsp").record(name, config.root_dir, cmd, env)
+      return vim.lsp.rpc.start(cmd, dispatchers, {
+        cwd = config.cmd_cwd or config.root_dir,
+        env = env,
+        detached = config.detached,
+      })
+    end,
+  })
+  return true
+end
+
+--- Starts Roslyn for the solution chosen for Neovim's folder, as easy-dotnet's own preload does. easy-dotnet preloads
+--- inside its setup, before M.wrap_roslyn can run, so its preload is turned off there and run here afterwards.
+--- easy-dotnet.roslyn.lsp's preload_roslyn is internal: when it is gone, nothing preloads and Roslyn starts with the
+--- first C# file instead.
+---@param lsp_opts table easy-dotnet's `lsp` options
+function M.preload_roslyn(lsp_opts)
+  local ok, roslyn = pcall(require, "easy-dotnet.roslyn.lsp")
+  if ok and type(roslyn.preload_roslyn) == "function" then
+    roslyn.preload_roslyn(vim.tbl_extend("force", lsp_opts, { preload_roslyn = true }))
+  end
 end
 
 return M

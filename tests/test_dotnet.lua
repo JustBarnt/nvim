@@ -124,4 +124,173 @@ T["NVIM_DOTNET_MSBUILD overrides the detection; anything else warns and is ignor
   eq(#warnings, 1)
 end
 
+-- Roslyn's environment ------------------------------------------------------------------------------------------------
+
+T["roslyn_env: SolutionDir as Visual Studio passes it when the root holds a solution; the targets file always"] = function()
+  write { ["App.sln"] = "", ["App/App.csproj"] = framework }
+  local env = dotnet.roslyn_env(root, { KEEP = "1" })
+  eq(env.SolutionDir, (root:gsub("/", "\\")) .. "\\")
+  eq(env.KEEP, "1")
+  eq(env.CustomAfterMicrosoftCommonTargets, (dotnet.cppcli_targets:gsub("/", "\\")))
+  eq(vim.uv.fs_stat(dotnet.cppcli_targets) ~= nil, true)
+  -- A project folder (no solution) or no root: no SolutionDir, as MSBuild would have none.
+  eq(dotnet.roslyn_env(root .. "/App").SolutionDir, nil)
+  eq(dotnet.roslyn_env(nil).SolutionDir, nil)
+  write { ["Next/Next.slnx"] = "" }
+  eq(dotnet.roslyn_env(root .. "/Next/").SolutionDir, (root:gsub("/", "\\")) .. "\\Next\\")
+end
+
+T["wrap_roslyn: the command starts as Neovim would start it, with the environment added and recorded"] = function()
+  write { ["App.sln"] = "" }
+  local name = "nvim_test_roslyn"
+  vim.lsp.config(name, { cmd = { "roslyn", "--stdio" }, cmd_env = { KEEP = "1" } })
+  local started, recorded
+  local start, lsp_module = vim.lsp.rpc.start, package.loaded["utils.lsp"]
+  vim.lsp.rpc.start = function(cmd, _, params)
+    started = { cmd = cmd, params = params }
+    return "rpc"
+  end
+  package.loaded["utils.lsp"] = {
+    record = function(...)
+      recorded = { ... }
+    end,
+  }
+  local ok, err = pcall(function()
+    eq(dotnet.wrap_roslyn(name), true)
+    -- Wrapped once: the command is a function now, so a second call changes nothing.
+    eq(dotnet.wrap_roslyn(name), false)
+    local config = vim.lsp.config[name]
+    eq(type(config.cmd), "function")
+    eq(config.cmd({}, vim.tbl_extend("force", config, { root_dir = root })), "rpc")
+  end)
+  vim.lsp.rpc.start, package.loaded["utils.lsp"] = start, lsp_module
+  -- vim.lsp.config takes no nil: an empty config leaves the test's client without a command.
+  vim.lsp.config[name] = {}
+  assert(ok, err)
+  local env = started.params.env
+  eq(started.cmd, { "roslyn", "--stdio" })
+  eq(started.params.cwd, root)
+  eq({ env.KEEP, env.SolutionDir }, { "1", (root:gsub("/", "\\")) .. "\\" })
+  eq(recorded, { name, root, { "roslyn", "--stdio" }, env })
+  -- An unknown client: nothing to wrap.
+  eq(dotnet.wrap_roslyn("nvim_test_missing"), false)
+end
+
+T["the config wraps easy-dotnet's Roslyn command, and easy-dotnet's internal preload still exists"] = function()
+  local H = dofile("tests/helpers.lua")
+  local child = MiniTest.new_child_neovim()
+  H.start(child)
+  local got = child.lua([[
+    require("lazy").load { plugins = { "easy-dotnet.nvim" } }
+    return {
+      cmd = type(vim.lsp.config.easy_dotnet.cmd),
+      -- Internal (lua/utils/dotnet.lua's preload_roslyn): a failure here after an easy-dotnet update means Roslyn
+      -- no longer preloads, only starts with the first C# file.
+      preload = type(require("easy-dotnet.roslyn.lsp").preload_roslyn),
+    }
+  ]])
+  child.stop()
+  eq(got, { cmd = "function", preload = "function" })
+end
+
+--- Visual Studio's MSBuild.exe and whether it can build C++/CLI, else nil and why not.
+---@return string? msbuild, string? reason
+local function vs_msbuild()
+  local vswhere = vim.fs.joinpath(vim.env["ProgramFiles(x86)"] or "", "Microsoft Visual Studio/Installer/vswhere.exe")
+  if not vim.uv.fs_stat(vswhere) then
+    return nil, "no Visual Studio"
+  end
+  local r = vim
+    .system({
+      vswhere,
+      "-latest",
+      "-requires",
+      "Microsoft.VisualStudio.Component.VC.CLI.Support",
+      "-property",
+      "installationPath",
+    })
+    :wait()
+  local install = vim.trim(r.stdout or "")
+  if install == "" then
+    return nil, "no Visual Studio with C++/CLI support"
+  end
+  return vim.fs.joinpath(install, "MSBuild/Current/Bin/amd64/MSBuild.exe")
+end
+
+T["the targets file: a C++/CLI project reference becomes the built assembly, given SolutionDir"] = function()
+  local msbuild, why = vs_msbuild()
+  if not msbuild then
+    MiniTest.skip(why)
+  end
+  -- The work layout, small: the C++/CLI project imports company props relative to $(SolutionDir), and its output
+  -- folder hangs off it. The assembly needn't be real: the target only checks it exists.
+  write {
+    [".props/company.props"] = "<Project />",
+    ["Lib/Lib.vcxproj"] = [[
+<Project DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup Label="ProjectConfigurations">
+    <ProjectConfiguration Include="Debug|x64"><Configuration>Debug</Configuration><Platform>x64</Platform></ProjectConfiguration>
+  </ItemGroup>
+  <PropertyGroup Label="Globals">
+    <ProjectGuid>{7B1C0A10-1111-4C2A-9F00-000000000001}</ProjectGuid>
+    <Keyword>ManagedCProj</Keyword>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
+  <Import Project="$(SolutionDir).props\company.props" />
+  <PropertyGroup Label="Configuration">
+    <ConfigurationType>DynamicLibrary</ConfigurationType>
+    <PlatformToolset>$(DefaultPlatformToolset)</PlatformToolset>
+    <CLRSupport>true</CLRSupport>
+  </PropertyGroup>
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
+  <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
+</Project>]],
+    ["App/App.csproj"] = [[
+<Project ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration>Debug</Configuration>
+    <Platform>x64</Platform>
+    <OutputType>Exe</OutputType>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <OutputPath>bin\</OutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Lib\Lib.vcxproj" />
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>]],
+    ["x64/Debug/Lib.dll"] = "",
+  }
+
+  --- ReferencePath of a design-time build as Roslyn runs it, with this environment.
+  ---@param env table<string, string>
+  ---@return string[]
+  local function references(env)
+    local r = vim
+      .system({
+        msbuild,
+        "App.csproj",
+        "-nologo",
+        "-t:ResolveReferences",
+        "-p:DesignTimeBuild=true",
+        "-p:BuildingInsideVisualStudio=true",
+        "-getItem:ReferencePath",
+      }, { cwd = root .. "/App", env = env, text = true })
+      :wait()
+    local ok, data = pcall(vim.json.decode, r.stdout or "")
+    assert(ok, "MSBuild output: " .. (r.stdout or "") .. (r.stderr or ""))
+    return vim.tbl_map(function(item)
+      return vim.fs.normalize(item.Identity):lower()
+    end, data.Items and data.Items.ReferencePath or {})
+  end
+
+  local lib = (root .. "/x64/Debug/Lib.dll"):lower()
+  local with = references(dotnet.roslyn_env(root, {}))
+  eq(vim.tbl_contains(with, lib), false) -- no solution file in root yet: no SolutionDir, nothing added
+  write { ["S.sln"] = "" }
+  with = references(dotnet.roslyn_env(root, {}))
+  eq(vim.tbl_contains(with, lib), true)
+end
+
 return T

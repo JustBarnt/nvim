@@ -65,6 +65,11 @@ vcxproj |config-vcxproj|    `config-vcxproj`        `:VcxprojDatabase`: a
 clangd |config-clangd|      `config-clangd`         How clangd finds its
                                                     database and toolchain,
                                                     and `:ClangdDatabase`
+C# |config-csharp|          `config-csharp`         Roslyn through
+                                                    easy-dotnet: the MSBuild
+                                                    it builds with,
+                                                    `SolutionDir` and C++/CLI
+                                                    references
 Tasks |config-tasks|        `config-tasks`          Overseer templates: CMake
                                                     presets, MSBuild build,
                                                     rebuild and clean, git

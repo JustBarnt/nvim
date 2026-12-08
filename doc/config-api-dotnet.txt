@@ -13,6 +13,11 @@ NVIM_DOTNET_MSBUILD=vs|sdk skips the detection, e.g. to debug an SDK-style
 project in a mixed solution. There is no switch command: it would need
 easy-dotnet's internal options module (see the 5e-3 spec).
 
+Also Roslyn's environment (M.roslyn_env, M.wrap_roslyn): Roslyn loads each
+project on its own, without the solution, so $(SolutionDir) is what MSBuild
+guesses (a C++ project's own folder, *Undefined* for C#) instead of what
+Visual Studio passes. Docs: docs/features/csharp.md.
+
 Source: `lua/utils/dotnet.lua`. Generated from its comments by
 `scripts/docs/api.lua`.
 
@@ -34,7 +39,7 @@ Parameter  Type      Description
 
 - Returns `boolean`
 
-Defined at line 33.
+Defined at line 37.
 
 ------------------------------------------------------------------------------
 `projects`                                        *config-api-dotnet-projects*
@@ -51,7 +56,7 @@ Parameter  Type      Description
 
 - Returns `string[]`
 
-Defined at line 49.
+Defined at line 53.
 
 ------------------------------------------------------------------------------
 `use_visual_studio`                      *config-api-dotnet-use_visual_studio*
@@ -70,7 +75,72 @@ Parameter  Type      Description
 
 - Returns `boolean`
 
-Defined at line 86.
+Defined at line 90.
+
+------------------------------------------------------------------------------
+`roslyn_env`                                    *config-api-dotnet-roslyn_env*
+
+`dotnet.roslyn_env(root, base)`
+
+The environment Roslyn starts with for a root: `base` (the client's cmd_env)
+plus - SolutionDir, the root with a trailing backslash, when the root holds a
+.sln or .slnx (easy-dotnet starts Roslyn
+
+>text
+      in the solution's folder), as Visual Studio passes it to every project of a solution. MSBuild reads environment
+      variables as properties, and the C# and C++ defaults only set SolutionDir when it is empty. Without it, a C++
+      project importing $(SolutionDir)something fails to load, and since easy-dotnet's server 3.4 the C# projects that
+      reference it lose all their files to "Miscellaneous Files" (no errors, no K or gd).
+<
+
+- CustomAfterMicrosoftCommonTargets, M.cppcli_targets, which every project
+  imports at the end of its targets.
+
+Parameter  Type                     Description
+---------  -----------------------  -----------
+`root?`    `string`
+`base?`    `table<string, string>`
+
+- Returns `table<string, string>`
+
+Defined at line 120.
+
+------------------------------------------------------------------------------
+`wrap_roslyn`                                  *config-api-dotnet-wrap_roslyn*
+
+`dotnet.wrap_roslyn(name)`
+
+Wraps the Roslyn client's command (vim.lsp.config[name].cmd, a list set by
+easy-dotnet) in a function that starts it as Neovim would (cwd the root, the
+client's cmd_env, detached as configured) with M.roslyn_env added and recorded
+for :LspInfo. Call it after easy-dotnet's setup, which sets the config, and
+before Roslyn starts. Returns false, changing nothing, when the command isn't
+a list (already wrapped, or easy-dotnet changed its config).
+
+Parameter  Type      Description
+---------  --------  -------------------------------------------
+`name?`    `string`  the client's name, "easy_dotnet" by default
+
+- Returns `boolean`
+
+Defined at line 140.
+
+------------------------------------------------------------------------------
+`preload_roslyn`                            *config-api-dotnet-preload_roslyn*
+
+`dotnet.preload_roslyn(lsp_opts)`
+
+Starts Roslyn for the solution chosen for Neovim's folder, as easy-dotnet's
+own preload does. easy-dotnet preloads inside its setup, before M.wrap_roslyn
+can run, so its preload is turned off there and run here afterwards.
+easy-dotnet.roslyn.lsp's preload_roslyn is internal: when it is gone, nothing
+preloads and Roslyn starts with the first C# file instead.
+
+Parameter   Type     Description
+----------  -------  ---------------------------
+`lsp_opts`  `table`  easy-dotnet's `lsp` options
+
+Defined at line 165.
 
 ==============================================================================
 Internal functions                      *config-api-dotnet-internal-functions*
@@ -89,7 +159,18 @@ Parameter  Type      Description
 
 - Returns `string?`
 
-Defined at line 18.
+Defined at line 22.
+
+==============================================================================
+Settings and values                    *config-api-dotnet-settings-and-values*
+
+------------------------------------------------------------------------------
+`cppcli_targets`                            *config-api-dotnet-cppcli_targets*
+
+The MSBuild file that gives C# projects their C++/CLI references in Roslyn
+(its comment says how).
+
+Defined at line 108.
 
 ==============================================================================
 Types                                                *config-api-dotnet-types*
@@ -97,6 +178,6 @@ Types                                                *config-api-dotnet-types*
 ------------------------------------------------------------------------------
 `utils.dotnet`                                 *config-api-dotnet-utilsdotnet*
 
-Defined at line 10.
+Defined at line 14.
 
 vim:tw=78:ts=8:noet:ft=help:norl:
