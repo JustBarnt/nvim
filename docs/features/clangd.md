@@ -175,4 +175,5 @@ table.insert(clangd.root_markers, "meson.build")
 database for another root than clangd uses.
 
 clangd's own flags (`--background-index`, `--clang-tidy`, `--header-insertion=never`, `--completion-style=detailed`,
-`--function-arg-placeholders=1`) are at the top of `after/lsp/clangd.lua`.
+`--function-arg-placeholders=1`) are `utils.clangd.base`, at the top of `lua/utils/clangd.lua`; the editor's clangd
+and `:ClangdCheck` both start with them.
