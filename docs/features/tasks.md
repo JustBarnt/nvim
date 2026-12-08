@@ -25,11 +25,12 @@ why in the picker, as "No CMakePresets.json or CMakeUserPresets.json".
 | Template | Tasks | Needs |
 | --- | --- | --- |
 | cmake | `cmake configure (<preset>)`, `cmake configure --fresh (<preset>)` and `cmake build (<preset>)`, one set per preset | A `CMakePresets.json` or `CMakeUserPresets.json` at or above the working directory |
-| msbuild | `msbuild build`, `rebuild` and `clean <solution> (<configuration>)`, one set per configuration | A `.slnx`, `.sln` or `.vcxproj` and a Visual Studio with MSBuild |
+| msbuild | `msbuild build`, `rebuild` and `clean <solution> (<configuration>)`, for the active configuration | A `.slnx`, `.sln` or `.vcxproj` and a Visual Studio with MSBuild |
 | git checkout | `git checkout <branch>`, one per local branch | A git repository |
 | cake | `cake server (debug)` | A CakePHP 2 app: `<app>\Console\cake.bat` one folder below the working directory |
 
-Each preset or configuration is its own entry, so the picker lists them all and filters as you type.
+Each preset or configuration is its own entry, so the picker lists them all and filters as you type. MSBuild lists
+only the active configuration (below).
 
 ### CMake
 
@@ -43,8 +44,14 @@ Each preset or configuration is its own entry, so the picker lists them all and 
 
 ### MSBuild
 
-- The configuration `:VcxprojDatabase` remembered for the solution comes first ([vcxproj](vcxproj.md)); the others
-  keep the solution's order.
+- As Visual Studio's Build menu, only the active configuration: the one the statusline shows, picked with
+  `:VcxprojDatabase` or a click on the statusline ([vcxproj](vcxproj.md)). That is a project configuration
+  (`Debug|Win32`); the tasks build the solution configuration that builds it, which in Visual Studio's C++ solutions
+  is often named differently (`Debug|x86`). A `.sln` says which in its `ProjectConfigurationPlatforms`; a `.slnx`
+  builds `Win32` projects as `x86` unless a project says otherwise (not read here).
+- Until a configuration is picked, or when the solution has none that builds it, every configuration is listed.
+- The solution is the current file's, as the statusline shows it: a library with its own solution inside a bigger one
+  builds the bigger one. Without a file (or a database for it), the solutions around the working directory.
 - `GenerateFullPaths` puts full paths in the errors, so they open from anywhere. The whole command:
 
 ```pwsh

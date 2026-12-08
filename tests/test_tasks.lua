@@ -229,25 +229,36 @@ T["overseer"]["the cmake generator and Git Checkout are registered"] = function(
   eq(child.lua_get("vim.v.errmsg"), "")
 end
 
-T["overseer"]["msbuild: build, rebuild and clean per solution configuration, the remembered one first"] = function()
-  local dir = vim.fs.normalize(vim.fn.tempname())
-  vim.fn.mkdir(dir .. "/src", "p")
-  vim.fn.writefile({
-    "Global",
-    "\tGlobalSection(SolutionConfigurationPlatforms) = preSolution",
-    "\t\tDebug|x86 = Debug|x86",
-    "\t\tDebug|x64 = Debug|x64",
-    "\tEndGlobalSection",
-    "EndGlobal",
-  }, dir .. "/App.sln")
-  local result = child.lua(
+-- A Visual Studio C++ solution: its Debug|x86 builds the project's Debug|Win32.
+local app_sln = {
+  "Global",
+  "\tGlobalSection(SolutionConfigurationPlatforms) = preSolution",
+  "\t\tDebug|x86 = Debug|x86",
+  "\t\tDebug|x64 = Debug|x64",
+  "\tEndGlobalSection",
+  "\tGlobalSection(ProjectConfigurationPlatforms) = postSolution",
+  "\t\t{6B1E2F0A-3C4D-4E5F-8A9B-0C1D2E3F4A5B}.Debug|x86.ActiveCfg = Debug|Win32",
+  "\t\t{6B1E2F0A-3C4D-4E5F-8A9B-0C1D2E3F4A5B}.Debug|x86.Build.0 = Debug|Win32",
+  "\t\t{6B1E2F0A-3C4D-4E5F-8A9B-0C1D2E3F4A5B}.Debug|x64.ActiveCfg = Debug|x64",
+  "\t\t{6B1E2F0A-3C4D-4E5F-8A9B-0C1D2E3F4A5B}.Debug|x64.Build.0 = Debug|x64",
+  "\tEndGlobalSection",
+  "EndGlobal",
+}
+
+--- msbuild_tasks for `dir`/src in the child, after remembering `remembered` (nil: nothing picked) for App.sln.
+---@param dir string
+---@param remembered string?
+local function msbuild_tasks(dir, remembered)
+  return child.lua(
     [[
-    local dir = ...
+    local dir, remembered = ...
     local vcxproj = require("utils.vcxproj")
     -- No Visual Studio needed: a stand-in MSBuild path, and the configuration :VcxprojDatabase remembered.
     vcxproj.msbuild = function() return "C:/VS/MSBuild.exe" end
     vcxproj.store_file = dir .. "/configs.json"
-    vcxproj.remember(dir .. "/App.sln", "Debug|x64")
+    if remembered ~= vim.NIL then
+      vcxproj.remember(dir .. "/App.sln", remembered)
+    end
     local tasks = require("utils.overseer").msbuild_tasks(dir .. "/src")
     -- Only cmd and cwd: the components table mixes list and keys, which can't cross to this process.
     local first = tasks[1].builder()
@@ -257,13 +268,18 @@ T["overseer"]["msbuild: build, rebuild and clean per solution configuration, the
       none = require("utils.overseer").msbuild_tasks(vim.fn.tempname()),
     }
   ]],
-    { dir }
+    { dir, remembered or vim.NIL }
   )
+end
+
+T["overseer"]["msbuild: build, rebuild and clean of the active configuration only, mapped to the solution's"] = function()
+  local dir = vim.fs.normalize(vim.fn.tempname())
+  vim.fn.mkdir(dir .. "/src", "p")
+  vim.fn.writefile(app_sln, dir .. "/App.sln")
+  -- :VcxprojDatabase remembers the project's Debug|Win32; the solution builds it as Debug|x86.
+  local result = msbuild_tasks(dir, "Debug|Win32")
   vim.fn.delete(dir, "rf")
   eq(result.names, {
-    "msbuild build App.sln (Debug|x64)",
-    "msbuild rebuild App.sln (Debug|x64)",
-    "msbuild clean App.sln (Debug|x64)",
     "msbuild build App.sln (Debug|x86)",
     "msbuild rebuild App.sln (Debug|x86)",
     "msbuild clean App.sln (Debug|x86)",
@@ -276,11 +292,64 @@ T["overseer"]["msbuild: build, rebuild and clean per solution configuration, the
     "-v:minimal",
     "-t:Build",
     "-p:Configuration=Debug",
-    "-p:Platform=x64",
+    "-p:Platform=x86",
     "-p:GenerateFullPaths=true",
   })
   eq(result.first.cwd, dir)
   eq(result.none, "No .slnx, .sln or .vcxproj")
+end
+
+T["overseer"]["msbuild: every configuration until one is picked, or when the solution builds none like it"] = function()
+  local dir = vim.fs.normalize(vim.fn.tempname())
+  vim.fn.mkdir(dir .. "/src", "p")
+  vim.fn.writefile(app_sln, dir .. "/App.sln")
+  local every = {
+    "msbuild build App.sln (Debug|x86)",
+    "msbuild rebuild App.sln (Debug|x86)",
+    "msbuild clean App.sln (Debug|x86)",
+    "msbuild build App.sln (Debug|x64)",
+    "msbuild rebuild App.sln (Debug|x64)",
+    "msbuild clean App.sln (Debug|x64)",
+  }
+  eq(msbuild_tasks(dir).names, every)
+  eq(msbuild_tasks(dir, "Release|Win32").names, every)
+  vim.fn.delete(dir, "rf")
+end
+
+T["overseer"]["msbuild: a library inside a bigger solution builds the bigger one, as the statusline shows"] = function()
+  local dir = vim.fs.normalize(vim.fn.tempname())
+  vim.fn.mkdir(dir .. "/LibUtils/src", "p")
+  vim.fn.mkdir(dir .. "/db", "p")
+  vim.fn.writefile(app_sln, dir .. "/ConTCP.sln")
+  vim.fn.writefile(app_sln, dir .. "/LibUtils/LibUtils.sln")
+  vim.fn.writefile({ "int f() { return 0; }" }, dir .. "/LibUtils/src/util.cpp")
+  vim.fn.writefile({
+    vim.json.encode {
+      { directory = dir .. "/LibUtils/src", file = "util.cpp", command = "cl.exe /c util.cpp" },
+    },
+  }, dir .. "/db/compile_commands.json")
+  vim.fn.writefile({ vim.json.encode { solution = dir .. "/ConTCP.sln" } }, dir .. "/db/vcxproj.json")
+  local names = child.lua(
+    [[
+    local dir = ...
+    local vcxproj, clangd = require("utils.vcxproj"), require("utils.clangd")
+    vcxproj.msbuild = function() return "C:/VS/MSBuild.exe" end
+    vcxproj.store_file = dir .. "/configs.json"
+    clangd.store_file = dir .. "/clangd-databases.json"
+    vcxproj.remember(dir .. "/ConTCP.sln", "Debug|Win32")
+    clangd.save(dir, dir .. "/db")
+    vim.cmd.edit(vim.fn.fnameescape(dir .. "/LibUtils/src/util.cpp"))
+    local tasks = require("utils.overseer").msbuild_tasks(dir .. "/LibUtils/src")
+    return vim.tbl_map(function(t) return t.name end, tasks)
+  ]],
+    { dir }
+  )
+  vim.fn.delete(dir, "rf")
+  eq(names, {
+    "msbuild build ConTCP.sln (Debug|x86)",
+    "msbuild rebuild ConTCP.sln (Debug|x86)",
+    "msbuild clean ConTCP.sln (Debug|x86)",
+  })
 end
 
 T["overseer"]["the cake server is offered when <app>\\Console\\cake.bat exists, as php -S with xdebug on"] = function()

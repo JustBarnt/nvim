@@ -675,6 +675,7 @@ config-api-vcxproj-remembered	config-api-vcxproj.txt	/*config-api-vcxproj-rememb
 config-api-vcxproj-root	config-api-vcxproj.txt	/*config-api-vcxproj-root*
 config-api-vcxproj-settings-and-values	config-api-vcxproj.txt	/*config-api-vcxproj-settings-and-values*
 config-api-vcxproj-setup	config-api-vcxproj.txt	/*config-api-vcxproj-setup*
+config-api-vcxproj-solution_configuration	config-api-vcxproj.txt	/*config-api-vcxproj-solution_configuration*
 config-api-vcxproj-solution_configurations	config-api-vcxproj.txt	/*config-api-vcxproj-solution_configurations*
 config-api-vcxproj-solution_for	config-api-vcxproj.txt	/*config-api-vcxproj-solution_for*
 config-api-vcxproj-stale	config-api-vcxproj.txt	/*config-api-vcxproj-stale*

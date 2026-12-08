@@ -110,6 +110,51 @@ function M.solution_configurations(path)
   return out
 end
 
+--- The solution configuration that builds a project configuration, the kind :VcxprojDatabase remembers: Visual
+--- Studio's C++ solutions call a configuration Debug|x86 when their projects build Debug|Win32, so the names can't
+--- just be compared. Found by, in order:
+---   1. a .sln's ProjectConfigurationPlatforms line `{guid}.Debug|x86.ActiveCfg = Debug|Win32` (the first project
+---      that maps to it decides), a .slnx's x86 for a project's Win32 (its default mapping; per-project <Platform>
+---      overrides aren't read), or a .vcxproj's own configuration
+---   2. a solution configuration of the same name
+--- nil when none of the solution's configurations builds it.
+---@param path string .sln, .slnx or .vcxproj
+---@param project_config string Configuration|Platform
+---@return string?
+function M.solution_configuration(path, project_config)
+  local available = M.solution_configurations(path)
+  local wanted = project_config:lower()
+  local function listed(config)
+    for _, c in ipairs(available) do
+      if c:lower() == config:lower() then
+        return c
+      end
+    end
+  end
+  local lower = path:lower()
+  if lower:match("%.sln$") then
+    local section = (read(path) or ""):match(
+      "GlobalSection%(ProjectConfigurationPlatforms%)[^\n]*\n(.-)EndGlobalSection"
+    )
+    for line in (section or ""):gmatch("[^\r\n]+") do
+      local solution_config, built = line:match("}%.(.+)%.ActiveCfg%s*=%s*(.-)%s*$")
+      local found = built and built:lower() == wanted and listed(solution_config)
+      if found then
+        return found
+      end
+    end
+  elseif lower:match("%.slnx$") then
+    local configuration, platform = project_config:match("^(.-)|(.+)$")
+    if platform and platform:lower() == "win32" then
+      local found = listed(configuration .. "|x86")
+      if found then
+        return found
+      end
+    end
+  end
+  return listed(project_config)
+end
+
 --- Whether a project declares a configuration.
 ---@param project string
 ---@param config string

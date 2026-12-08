@@ -127,11 +127,14 @@ Defined at line 175.
 
 `overseer.msbuild_tasks(dir)`
 
-MSBuild for the Visual Studio solution (or .vcxproj) around `dir`: build,
-rebuild and clean, one entry per configuration, as cmake_tasks lists presets.
-The configuration :VcxprojDatabase remembered for the solution comes first.
-Errors go to quickfix like CMake's (GenerateFullPaths, so their paths open
-from anywhere).
+MSBuild for the current buffer's solution (vcxproj.solution_for: the one the
+statusline shows, so a library inside a bigger solution builds the bigger
+one), else the solutions around `dir`: build, rebuild and clean. Like Visual
+Studio's Build menu, only for the active configuration: the solution
+configuration that builds the one :VcxprojDatabase remembered
+(vcxproj.solution_configuration). Until one is picked, or when the solution
+has none that builds it, every configuration is listed. Errors go to quickfix
+like CMake's (GenerateFullPaths, so their paths open from anywhere).
 
 Parameter  Type      Description
 ---------  --------  -----------
@@ -139,7 +142,7 @@ Parameter  Type      Description
 
 - Returns `overseer.TemplateDefinition[]|string`
 
-Defined at line 195.
+Defined at line 198.
 
 ------------------------------------------------------------------------------
 `checkout_tasks`                          *config-api-overseer-checkout_tasks*

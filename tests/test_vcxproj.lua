@@ -239,6 +239,45 @@ T["status: of two solutions in a folder, the one with a configuration"] = functi
   vim.api.nvim_buf_delete(buf, { force = true })
 end
 
+T["solution_configuration: the solution's configuration that builds the project's"] = function()
+  write(dir .. "/app.sln", {
+    "Global",
+    "\tGlobalSection(SolutionConfigurationPlatforms) = preSolution",
+    "\t\tDebug|x86 = Debug|x86",
+    "\t\tRelease|x64 = Release|x64",
+    "\tEndGlobalSection",
+    "\tGlobalSection(ProjectConfigurationPlatforms) = postSolution",
+    "\t\t{AAAA}.Debug|x86.ActiveCfg = Debug|Win32\r",
+    "\t\t{AAAA}.Debug|x86.Build.0 = Debug|Win32\r",
+    "\t\t{AAAA}.Release|x64.ActiveCfg = Release|x64\r",
+    "\tEndGlobalSection",
+    "EndGlobal",
+  })
+  eq(vcx.solution_configuration(dir .. "/app.sln", "Debug|Win32"), "Debug|x86")
+  eq(vcx.solution_configuration(dir .. "/app.sln", "debug|win32"), "Debug|x86")
+  eq(vcx.solution_configuration(dir .. "/app.sln", "Release|x64"), "Release|x64")
+  eq(vcx.solution_configuration(dir .. "/app.sln", "Release|Win32"), nil)
+
+  -- A .slnx maps x86 to Win32 by default; other platforms by name.
+  write(dir .. "/app.slnx", {
+    "<Solution>",
+    "  <Configurations>",
+    '    <BuildType Name="Debug" />',
+    '    <Platform Name="x86" />',
+    '    <Platform Name="x64" />',
+    "  </Configurations>",
+    "</Solution>",
+  })
+  eq(vcx.solution_configuration(dir .. "/app.slnx", "Debug|Win32"), "Debug|x86")
+  eq(vcx.solution_configuration(dir .. "/app.slnx", "Debug|x64"), "Debug|x64")
+  eq(vcx.solution_configuration(dir .. "/app.slnx", "Release|x64"), nil)
+
+  -- A project on its own builds its own configurations.
+  project(dir .. "/lib.vcxproj", { "Debug|Win32" })
+  eq(vcx.solution_configuration(dir .. "/lib.vcxproj", "Debug|Win32"), "Debug|Win32")
+  eq(vcx.solution_configuration(dir .. "/lib.vcxproj", "Debug|x64"), nil)
+end
+
 T["status: a library inside a bigger solution shows the bigger one's configuration"] = function()
   -- Root/ConTCP.sln builds Root/LibUtils, which has its own LibUtils.sln: the layout at work.
   write(dir .. "/ConTCP.sln", {})

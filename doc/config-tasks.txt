@@ -38,7 +38,7 @@ cmake         `cmake configure (<preset>)`,    A `CMakePresets.json` or
               one set per preset
 msbuild       `msbuild build`, `rebuild` and   A `.slnx`, `.sln` or `.vcxproj`
               `clean <solution> (<configuration>)`,  and a Visual Studio with
-              one set per configuration        MSBuild
+              for the active configuration     MSBuild
 git checkout  `git checkout <branch>`, one     A git repository
               per local branch
 cake          `cake server (debug)`            A CakePHP 2 app:
@@ -47,7 +47,7 @@ cake          `cake server (debug)`            A CakePHP 2 app:
                                                directory
 
 Each preset or configuration is its own entry, so the picker lists them all
-and filters as you type.
+and filters as you type. MSBuild lists only the active configuration (below).
 
 ------------------------------------------------------------------------------
 CMake                                                     *config-tasks-cmake*
@@ -67,8 +67,19 @@ CMake                                                     *config-tasks-cmake*
 ------------------------------------------------------------------------------
 MSBuild                                                 *config-tasks-msbuild*
 
-- The configuration `:VcxprojDatabase` remembered for the solution comes first
-  (vcxproj |config-vcxproj|); the others keep the solution's order.
+- As Visual Studio's Build menu, only the active configuration: the one the
+  statusline shows, picked with `:VcxprojDatabase` or a click on the
+  statusline (vcxproj |config-vcxproj|). That is a project configuration
+  (`Debug|Win32`); the tasks build the solution configuration that builds it,
+  which in Visual Studio's C++ solutions is often named differently
+  (`Debug|x86`). A `.sln` says which in its `ProjectConfigurationPlatforms`; a
+  `.slnx` builds `Win32` projects as `x86` unless a project says otherwise
+  (not read here).
+- Until a configuration is picked, or when the solution has none that builds
+  it, every configuration is listed.
+- The solution is the current file's, as the statusline shows it: a library
+  with its own solution inside a bigger one builds the bigger one. Without a
+  file (or a database for it), the solutions around the working directory.
 - `GenerateFullPaths` puts full paths in the errors, so they open from
   anywhere. The whole command:
 

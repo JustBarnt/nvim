@@ -187,14 +187,18 @@ function M.cake_tasks(dir)
   }
 end
 
---- MSBuild for the Visual Studio solution (or .vcxproj) around `dir`: build, rebuild and clean, one entry per
---- configuration, as cmake_tasks lists presets. The configuration :VcxprojDatabase remembered for the solution comes
---- first. Errors go to quickfix like CMake's (GenerateFullPaths, so their paths open from anywhere).
+--- MSBuild for the current buffer's solution (vcxproj.solution_for: the one the statusline shows, so a library inside
+--- a bigger solution builds the bigger one), else the solutions around `dir`: build, rebuild and clean. Like Visual
+--- Studio's Build menu, only for the active configuration: the solution configuration that builds the one
+--- :VcxprojDatabase remembered (vcxproj.solution_configuration). Until one is picked, or when the solution has none
+--- that builds it, every configuration is listed. Errors go to quickfix like CMake's (GenerateFullPaths, so their
+--- paths open from anywhere).
 ---@param dir string
 ---@return overseer.TemplateDefinition[]|string
 function M.msbuild_tasks(dir)
   local vcxproj = require("utils.vcxproj")
-  local solutions = vcxproj.find(dir)
+  local current = vcxproj.solution_for(0)
+  local solutions = current and { current } or vcxproj.find(dir)
   if #solutions == 0 then
     return "No .slnx, .sln or .vcxproj"
   end
@@ -204,13 +208,9 @@ function M.msbuild_tasks(dir)
   end
   local tasks = {}
   for _, solution in ipairs(solutions) do
-    -- The remembered configuration (a project one) leads when the solution has one of the same name; the rest keep the
-    -- solution's order. table.sort isn't stable, so the list is built rather than sorted.
     local remembered = vcxproj.remembered(solution)
-    local configs = {}
-    for _, config in ipairs(vcxproj.solution_configurations(solution)) do
-      table.insert(configs, config == remembered and 1 or #configs + 1, config)
-    end
+    local active = remembered and vcxproj.solution_configuration(solution, remembered)
+    local configs = active and { active } or vcxproj.solution_configurations(solution)
     for _, config in ipairs(configs) do
       local configuration, platform = config:match("^(.-)|(.+)$")
       for _, action in ipairs { "Build", "Rebuild", "Clean" } do

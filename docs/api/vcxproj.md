@@ -50,6 +50,30 @@ The Configuration|Platform pairs to build a solution with, which MSBuild takes f
 
 Defined at line 84.
 
+### `solution_configuration`
+
+`vcxproj.solution_configuration(path, project_config)`
+
+The solution configuration that builds a project configuration, the kind :VcxprojDatabase remembers: Visual Studio's C++ solutions call a configuration Debug|x86 when their projects build Debug|Win32, so the names can't just be compared. Found by, in order:
+
+```text
+  1. a .sln's ProjectConfigurationPlatforms line `{guid}.Debug|x86.ActiveCfg = Debug|Win32` (the first project
+     that maps to it decides), a .slnx's x86 for a project's Win32 (its default mapping; per-project <Platform>
+     overrides aren't read), or a .vcxproj's own configuration
+  2. a solution configuration of the same name
+```
+
+nil when none of the solution's configurations builds it.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `path` | `string` | .sln, .slnx or .vcxproj |
+| `project_config` | `string` | Configuration\|Platform |
+
+- Returns `string?`
+
+Defined at line 124.
+
 ### `has_configuration`
 
 `vcxproj.has_configuration(project, config)`
@@ -63,7 +87,7 @@ Whether a project declares a configuration.
 
 - Returns `boolean`
 
-Defined at line 117.
+Defined at line 162.
 
 ### `remembered`
 
@@ -77,7 +101,7 @@ The configuration remembered for a solution: by its path, else by its file name.
 
 - Returns `string?`
 
-Defined at line 155.
+Defined at line 200.
 
 ### `remember`
 
@@ -90,7 +114,7 @@ Remembers the Configuration|Platform picked for a solution, twice: by its path, 
 | `solution` | `string` |  |
 | `config` | `string` |  |
 
-Defined at line 165.
+Defined at line 210.
 
 ### `solution_for`
 
@@ -104,7 +128,7 @@ The solution or project a buffer belongs to, for the statusline: the solution of
 
 - Returns `string?`
 
-Defined at line 201.
+Defined at line 246.
 
 ### `status`
 
@@ -118,7 +142,7 @@ The statusline's text for a C or C++ buffer: the Configuration|Platform its solu
 
 - Returns `string?`
 
-Defined at line 227.
+Defined at line 272.
 
 ### `click`
 
@@ -126,7 +150,7 @@ Defined at line 227.
 
 The statusline's click on the configuration: picks another one for the current buffer's solution and rebuilds the database, as :VcxprojDatabase! does. Called by the statusline with (minwid, clicks, button, mods).
 
-Defined at line 234.
+Defined at line 279.
 
 ### `database_dir`
 
@@ -140,7 +164,7 @@ Where a solution's compile_commands.json goes: Neovim's cache folder, one folder
 
 - Returns `string`
 
-Defined at line 242.
+Defined at line 287.
 
 ### `compiler`
 
@@ -154,7 +178,7 @@ cl.exe for a project, as Visual Studio runs it: \<VCToolsInstallDir>bin/Hostx64/
 
 - Returns `string`
 
-Defined at line 259.
+Defined at line 304.
 
 ### `int_dir`
 
@@ -168,7 +192,7 @@ The project's intermediate folder, absolute and without a trailing slash: MSBuil
 
 - Returns `string?`
 
-Defined at line 294.
+Defined at line 339.
 
 ### `convert`
 
@@ -182,7 +206,7 @@ Converts MSBuild's -getItem/-getProperty JSON for one project into compile_comma
 
 - Returns `utils.vcxproj.Result`
 
-Defined at line 317.
+Defined at line 362.
 
 ### `msbuild`
 
@@ -192,7 +216,7 @@ MSBuild.exe from the newest Visual Studio (vswhere; cached).
 
 - Returns `string?`
 
-Defined at line 376.
+Defined at line 421.
 
 ### `msbuild_command`
 
@@ -209,7 +233,7 @@ The MSBuild command that asks one project of `solution` for its command lines. I
 
 - Returns `string[]`
 
-Defined at line 405.
+Defined at line 450.
 
 ### `query`
 
@@ -225,7 +249,7 @@ Asks MSBuild for one project's command lines, in the background.
 | `config` | `string` | Configuration\|Platform |
 | `on_done` | `fun(result?: utils.vcxproj.Result, err?: string)` |  |
 
-Defined at line 441.
+Defined at line 486.
 
 ### `find`
 
@@ -239,7 +263,7 @@ The solutions (.slnx, .sln) in the nearest folder above `dir` that has one, else
 
 - Returns `string[]`: candidates in the nearest folder that has any
 
-Defined at line 457.
+Defined at line 502.
 
 ### `generate`
 
@@ -252,7 +276,7 @@ Writes the database for a solution and Configuration|Platform: every project que
 | `solution` | `string` |  |
 | `config` | `string` |  |
 
-Defined at line 476.
+Defined at line 521.
 
 ### `finish`
 
@@ -267,7 +291,7 @@ Once every project's query is back: merges their entries (a file in two projects
 | `results` | `utils.vcxproj.Result[]` |  |
 | `notes` | `string[]` |  |
 
-Defined at line 525.
+Defined at line 570.
 
 ### `root`
 
@@ -281,7 +305,7 @@ The clangd root a solution's files get: their root marker, as after/lsp/clangd.l
 
 - Returns `string`
 
-Defined at line 559.
+Defined at line 604.
 
 ### `stale`
 
@@ -295,7 +319,7 @@ Projects changed since the database in `dir` was written, when it came from this
 
 - Returns `string[]`
 
-Defined at line 570.
+Defined at line 615.
 
 ### `command`
 
@@ -308,7 +332,7 @@ Defined at line 570.
 | `arg` | `string` |  |
 | `ask` | `boolean` |  |
 
-Defined at line 590.
+Defined at line 635.
 
 ### `setup`
 
@@ -316,7 +340,7 @@ Defined at line 590.
 
 :VcxprojDatabase and \<leader>cV. Terminal only (init.lua calls it outside VSNeo): Visual Studio has its own IntelliSense, and VSNeo runs no clangd.
 
-Defined at line 636.
+Defined at line 681.
 
 ## Internal functions
 
@@ -356,7 +380,7 @@ The remembered configurations, always with both tables: a missing or damaged fil
 
 - Returns `table`
 
-Defined at line 124.
+Defined at line 169.
 
 ### `cached_store`
 
@@ -366,7 +390,7 @@ The store, read once and kept until M.remember changes it.
 
 - Returns `table`
 
-Defined at line 145.
+Defined at line 190.
 
 ### `database_solution`
 
@@ -380,7 +404,7 @@ The solution whose database a buffer's clangd uses: the database saved for the b
 
 - Returns `string?`
 
-Defined at line 182.
+Defined at line 227.
 
 ### `target_arch`
 
@@ -394,7 +418,7 @@ A project's target as cl.exe's bin folder names it: x86 (MSBuild's Win32), x64 o
 
 - Returns `string`
 
-Defined at line 250.
+Defined at line 295.
 
 ### `generates_code`
 
@@ -408,7 +432,7 @@ Whether a build step's Outputs (;-separated) include a header or a source file.
 
 - Returns `boolean`
 
-Defined at line 276.
+Defined at line 321.
 
 ## Settings and values
 
@@ -439,4 +463,4 @@ Defined at line 11.
 | `entries` | `table[]` | compile_commands.json entries |
 | `generators` | `table<string, integer>` | generator item type to its count |
 
-Defined at line 289.
+Defined at line 334.
