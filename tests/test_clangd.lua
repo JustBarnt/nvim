@@ -36,6 +36,7 @@ local T = MiniTest.new_set {
       vim.fn.mkdir(root, "p")
       -- Saved choices go to a temporary file, never the real state folder.
       clangd.store_file = vim.fs.joinpath(root, ".store/clangd-databases.json")
+      clangd.check_times_file = vim.fs.joinpath(root, ".store/clangd-check-times.json")
       notes = {}
       vim.notify = function(msg)
         table.insert(notes, msg)
@@ -493,19 +494,60 @@ end]],
   clangd.base = { vim.v.progpath, "--clean", "--headless", "-l", at("fake-clangd.lua") }
   -- Fewer jobs than files, so the queue has to start the rest as each one ends.
   clangd.check_jobs = 2
-  vim.fn.setqflist({}, "r", { title = "before", items = {} })
-  clangd.check(root)
-  local done = vim.wait(20000, function()
-    return vim.fn.getqflist({ title = 0 }).title == "ClangdCheck " .. root
-  end, 50)
+  local function run()
+    vim.fn.setqflist({}, "r", { title = "before", items = {} })
+    clangd.check(root)
+    local done = vim.wait(20000, function()
+      return vim.fn.getqflist({ title = 0 }).title == "ClangdCheck " .. root
+    end, 50)
+    pcall(vim.cmd.cclose)
+    return done
+  end
+  local first_done = run()
+  local first_start, first_end = notes[1], notes[#notes]
+  notes = {}
+  local second_done = run()
   clangd.base, clangd.check_jobs = saved_base, saved_jobs
-  pcall(vim.cmd.cclose)
-  eq(done, true)
+  eq(first_done, true)
+  eq(second_done, true)
   local items = vim.tbl_map(function(item)
     return { vim.fs.normalize(vim.api.nvim_buf_get_name(item.bufnr)), item.lnum, item.text }
   end, vim.fn.getqflist())
   eq(items, { { at("bad.cpp"), 3, "in included file: boom [pp_hash_error]" } })
-  eq(notes[#notes], "ClangdCheck: 1 errors in 1 of 3 files\nclangd didn't run on 1: broken.cpp")
+  -- The first run guesses (3 files x 4 s / 2 at a time) and says it takes a while; it says how long it took, and the
+  -- second start uses that.
+  eq(
+    first_start,
+    "ClangdCheck: 3 files in the background, 2 at a time. This takes a while: about 6 s, a first guess until a run"
+      .. " here is timed"
+  )
+  eq(
+    first_end:match("^ClangdCheck: 1 errors in 1 of 3 files %(%d+ s%)\nclangd didn't run on 1: broken%.cpp$") ~= nil,
+    true
+  )
+  eq(
+    notes[1]:match("^ClangdCheck: 3 files in the background, 2 at a time%. About %d+ s, going by the last run$") ~= nil,
+    true
+  )
+end
+
+T["check"]["duration: seconds under two minutes, else whole minutes"] = function()
+  eq(clangd.duration(0.2), "1 s")
+  eq(clangd.duration(44.6), "45 s")
+  eq(clangd.duration(119), "119 s")
+  eq(clangd.duration(130), "2 min")
+  eq(clangd.duration(150), "3 min")
+end
+
+T["check"]["estimate: a guess before a first run, else the last run's seconds per file times the files"] = function()
+  local saved_jobs = clangd.check_jobs
+  clangd.check_jobs = 8
+  -- 247 files at 4 s each, 8 at a time: the solution at work, about 2 min.
+  eq({ clangd.check_estimate(root, 247) }, { 123.5, false })
+  project { [".store/clangd-check-times.json"] = { [vim.fn.has("win32") == 1 and root:lower() or root] = 0.5 } }
+  eq({ clangd.check_estimate(root, 10) }, { 5, true })
+  eq({ clangd.check_estimate(at("other"), 10) }, { 5, false })
+  clangd.check_jobs = saved_jobs
 end
 
 return T

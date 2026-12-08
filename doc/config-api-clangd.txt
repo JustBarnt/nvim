@@ -319,6 +319,41 @@ Parameter  Type      Description
 Defined at line 616.
 
 ------------------------------------------------------------------------------
+`duration`                                        *config-api-clangd-duration*
+
+`clangd.duration(seconds)`
+
+A duration as the notices say it: seconds under two minutes, else whole
+minutes.
+
+Parameter  Type      Description
+---------  --------  -----------
+`seconds`  `number`
+
+- Returns `string`
+
+Defined at line 650.
+
+------------------------------------------------------------------------------
+`check_estimate`                            *config-api-clangd-check_estimate*
+
+`clangd.check_estimate(root, count)`
+
+How long checking `count` files of `root` should take, in seconds: its last
+run's seconds per file on this machine, or before a first run a guess from
+M.check_seconds_per_file with M.check_jobs at once.
+
+Parameter  Type       Description
+---------  ---------  -----------
+`root`     `string`
+`count`    `integer`
+
+- Returns `number`: seconds
+- Returns `boolean`: measured false for the first run's guess
+
+Defined at line 673.
+
+------------------------------------------------------------------------------
 `check`                                              *config-api-clangd-check*
 
 `clangd.check(root)`
@@ -333,7 +368,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `root`     `string`
 
-Defined at line 646.
+Defined at line 695.
 
 ------------------------------------------------------------------------------
 `setup`                                              *config-api-clangd-setup*
@@ -344,7 +379,7 @@ Defined at line 646.
 folder for the current project. Without a folder, prompts with folder
 completion, starting at the project root.
 
-Defined at line 735.
+Defined at line 803.
 
 ==============================================================================
 Internal functions                      *config-api-clangd-internal-functions*
@@ -571,6 +606,33 @@ Parameter  Type      Description
 Defined at line 560.
 
 ------------------------------------------------------------------------------
+`read_check_times`                        *config-api-clangd-read_check_times*
+
+`read_check_times()`
+
+The saved seconds per file, by root (store_key). A missing or damaged file
+reads as no runs yet.
+
+- Returns `table<string, number>`
+
+Defined at line 659.
+
+------------------------------------------------------------------------------
+`save_check_time`                          *config-api-clangd-save_check_time*
+
+`save_check_time(root, per_file)`
+
+Saves a run's seconds per file for its root, for the next run's estimate
+(M.check_estimate).
+
+Parameter   Type      Description
+----------  --------  -----------
+`root`      `string`
+`per_file`  `number`  seconds
+
+Defined at line 684.
+
+------------------------------------------------------------------------------
 `choose`                                            *config-api-clangd-choose*
 
 `choose(dir)`
@@ -582,7 +644,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `dir`      `string`
 
-Defined at line 729.
+Defined at line 797.
 
 ==============================================================================
 Settings and values                    *config-api-clangd-settings-and-values*
@@ -629,6 +691,28 @@ while it runs.
 Default: `math.max(1, math.min(8, #vim.uv.cpu_info() - 1))`
 
 Defined at line 637.
+
+------------------------------------------------------------------------------
+`check_times_file`                        *config-api-clangd-check_times_file*
+
+The last :ClangdCheck's seconds per file, per project root, for the next run's
+estimate. In the state folder, so per machine: the same project checks at a
+different speed on another one. Wall time with M.check_jobs at once, so it
+holds while the machine and the job count stay the same. A field so tests can
+point it elsewhere.
+
+Defined at line 645.
+
+------------------------------------------------------------------------------
+`check_seconds_per_file`            *config-api-clangd-check_seconds_per_file*
+
+Seconds one `clangd --check` of a file takes, for the first run's guess:
+about 4 at work, on a solution whose files include windows.h, the STL and fmt
+(247 files took about 2 min, 8 at a time).
+
+Default: `4`
+
+Defined at line 666.
 
 ==============================================================================
 Types                                                *config-api-clangd-types*

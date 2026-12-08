@@ -639,6 +639,55 @@ M.check_jobs = math.max(1, math.min(8, #vim.uv.cpu_info() - 1))
 ---@type { done: integer, total: integer }?
 local check_running
 
+-- The last :ClangdCheck's seconds per file, per project root, for the next run's estimate. In the state folder, so
+-- per machine: the same project checks at a different speed on another one. Wall time with M.check_jobs at once, so
+-- it holds while the machine and the job count stay the same. A field so tests can point it elsewhere.
+M.check_times_file = vim.fs.joinpath(vim.fn.stdpath("state"), "clangd-check-times.json")
+
+--- A duration as the notices say it: seconds under two minutes, else whole minutes.
+---@param seconds number
+---@return string
+function M.duration(seconds)
+  if seconds < 120 then
+    return ("%d s"):format(math.max(1, math.floor(seconds + 0.5)))
+  end
+  return ("%d min"):format(math.floor(seconds / 60 + 0.5))
+end
+
+--- The saved seconds per file, by root (store_key). A missing or damaged file reads as no runs yet.
+---@return table<string, number>
+local function read_check_times()
+  local data = read_json(M.check_times_file)
+  return type(data) == "table" and data or {}
+end
+
+-- Seconds one `clangd --check` of a file takes, for the first run's guess: about 4 at work, on a solution whose files
+-- include windows.h, the STL and fmt (247 files took about 2 min, 8 at a time).
+M.check_seconds_per_file = 4
+
+--- How long checking `count` files of `root` should take, in seconds: its last run's seconds per file on this
+--- machine, or before a first run a guess from M.check_seconds_per_file with M.check_jobs at once.
+---@param root string
+---@param count integer
+---@return number seconds, boolean measured false for the first run's guess
+function M.check_estimate(root, count)
+  local per_file = read_check_times()[store_key(root)]
+  if type(per_file) == "number" and per_file > 0 then
+    return per_file * count, true
+  end
+  return count * M.check_seconds_per_file / M.check_jobs, false
+end
+
+--- Saves a run's seconds per file for its root, for the next run's estimate (M.check_estimate).
+---@param root string
+---@param per_file number seconds
+local function save_check_time(root, per_file)
+  local times = read_check_times()
+  times[store_key(root)] = per_file
+  vim.fn.mkdir(vim.fs.dirname(M.check_times_file), "p")
+  vim.fn.writefile({ vim.json.encode(times) }, M.check_times_file)
+end
+
 --- Runs `clangd --check` on every file in a root's database, M.check_jobs at a time in the background, with the
 --- command, flags and environment the editor's clangd gets (M.command), and puts the errors in the quickfix list.
 --- clangd only diagnoses open files, so this is the way to see every file's errors without opening them all.
@@ -661,7 +710,16 @@ function M.check(root)
   local cmd, env = M.command(root, M.base)
   local results, failed, next_file = {}, {}, 1
   check_running = { done = 0, total = #files }
-  vim.notify(("ClangdCheck: %d files, %d at a time"):format(#files, M.check_jobs))
+  local started = vim.uv.hrtime()
+  local start_message = ("ClangdCheck: %d files in the background, %d at a time"):format(#files, M.check_jobs)
+  local estimate, measured = M.check_estimate(root, #files)
+  if measured then
+    start_message = start_message .. (". About %s, going by the last run"):format(M.duration(estimate))
+  else
+    start_message = start_message
+      .. (". This takes a while: about %s, a first guess until a run here is timed"):format(M.duration(estimate))
+  end
+  vim.notify(start_message)
 
   local function finish()
     local items, with_errors = {}, 0
@@ -672,8 +730,18 @@ function M.check(root)
       end
     end
     check_running = nil
+    local elapsed = (vim.uv.hrtime() - started) / 1e9
+    -- A run where clangd never ran says nothing about how long checking takes.
+    if #failed < #files then
+      save_check_time(root, elapsed / #files)
+    end
     vim.fn.setqflist({}, " ", { title = "ClangdCheck " .. root, items = items })
-    local summary = ("ClangdCheck: %d errors in %d of %d files"):format(#items, with_errors, #files)
+    local summary = ("ClangdCheck: %d errors in %d of %d files (%s)"):format(
+      #items,
+      with_errors,
+      #files,
+      M.duration(elapsed)
+    )
     if #failed > 0 then
       summary = summary .. ("\nclangd didn't run on %d: %s"):format(#failed, table.concat(failed, ", "))
     end

@@ -50,7 +50,10 @@ config-api-clangd	config-api-clangd.txt	/*config-api-clangd*
 config-api-clangd-base	config-api-clangd.txt	/*config-api-clangd-base*
 config-api-clangd-check	config-api-clangd.txt	/*config-api-clangd-check*
 config-api-clangd-check_dir	config-api-clangd.txt	/*config-api-clangd-check_dir*
+config-api-clangd-check_estimate	config-api-clangd.txt	/*config-api-clangd-check_estimate*
 config-api-clangd-check_jobs	config-api-clangd.txt	/*config-api-clangd-check_jobs*
+config-api-clangd-check_seconds_per_file	config-api-clangd.txt	/*config-api-clangd-check_seconds_per_file*
+config-api-clangd-check_times_file	config-api-clangd.txt	/*config-api-clangd-check_times_file*
 config-api-clangd-choose	config-api-clangd.txt	/*config-api-clangd-choose*
 config-api-clangd-command	config-api-clangd.txt	/*config-api-clangd-command*
 config-api-clangd-covering_root	config-api-clangd.txt	/*config-api-clangd-covering_root*
@@ -58,6 +61,7 @@ config-api-clangd-current_root	config-api-clangd.txt	/*config-api-clangd-current
 config-api-clangd-database_files	config-api-clangd.txt	/*config-api-clangd-database_files*
 config-api-clangd-database_keys	config-api-clangd.txt	/*config-api-clangd-database_keys*
 config-api-clangd-detect_toolchain	config-api-clangd.txt	/*config-api-clangd-detect_toolchain*
+config-api-clangd-duration	config-api-clangd.txt	/*config-api-clangd-duration*
 config-api-clangd-entry_compiler	config-api-clangd.txt	/*config-api-clangd-entry_compiler*
 config-api-clangd-find_database	config-api-clangd.txt	/*config-api-clangd-find_database*
 config-api-clangd-first_cpp	config-api-clangd.txt	/*config-api-clangd-first_cpp*
@@ -73,12 +77,14 @@ config-api-clangd-notify_once	config-api-clangd.txt	/*config-api-clangd-notify_o
 config-api-clangd-parse_check	config-api-clangd.txt	/*config-api-clangd-parse_check*
 config-api-clangd-parse_set	config-api-clangd.txt	/*config-api-clangd-parse_set*
 config-api-clangd-public-functions	config-api-clangd.txt	/*config-api-clangd-public-functions*
+config-api-clangd-read_check_times	config-api-clangd.txt	/*config-api-clangd-read_check_times*
 config-api-clangd-read_json	config-api-clangd.txt	/*config-api-clangd-read_json*
 config-api-clangd-read_store	config-api-clangd.txt	/*config-api-clangd-read_store*
 config-api-clangd-restart	config-api-clangd.txt	/*config-api-clangd-restart*
 config-api-clangd-root	config-api-clangd.txt	/*config-api-clangd-root*
 config-api-clangd-root_markers	config-api-clangd.txt	/*config-api-clangd-root_markers*
 config-api-clangd-save	config-api-clangd.txt	/*config-api-clangd-save*
+config-api-clangd-save_check_time	config-api-clangd.txt	/*config-api-clangd-save_check_time*
 config-api-clangd-saved	config-api-clangd.txt	/*config-api-clangd-saved*
 config-api-clangd-settings-and-values	config-api-clangd.txt	/*config-api-clangd-settings-and-values*
 config-api-clangd-setup	config-api-clangd.txt	/*config-api-clangd-setup*

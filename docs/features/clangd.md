@@ -39,8 +39,14 @@ the editor's clangd, then puts the errors in the quickfix list.
   takes those codes.
 - An error inside a header shows on the file's `#include` line as `in included file: ...`, as the editor shows it.
 - Errors only: `clangd --check` doesn't print warnings.
-- A notification says how many files had errors, and names any file clangd couldn't run on.
+- At the start, a notification says how many files it checks and how long that should take, going by the project's
+  last run on this machine: `ClangdCheck: 247 files in the background, 8 at a time. About 2 min, going by the last
+  run`. Before a first run it guesses from 4 seconds a file and says so: `... This takes a while: about 2 min, a first
+  guess until a run here is timed`.
+- At the end, a notification says how many files had errors and how long it took, and names any file clangd couldn't
+  run on.
 - It runs once at a time; a second `:ClangdCheck` while one runs says how far it is.
+- The last run's seconds per file are kept per project root in Neovim's state folder, `clangd-check-times.json`.
 
 ## The project root
 
@@ -139,6 +145,8 @@ Values on the module, set from Lua before clangd starts, or with `:lua` for one 
 | --- | --- | --- |
 | `utils.clangd.store_file` | `clangd-databases.json` in `stdpath("state")` | Where the chosen folders are kept |
 | `utils.clangd.root_markers` | `.clangd`, `compile_commands.json`, `CMakePresets.json`, `.git` | What marks a project root |
+| `utils.clangd.check_times_file` | `clangd-check-times.json` in `stdpath("state")` | Where `:ClangdCheck` keeps each root's seconds per file |
+| `utils.clangd.check_seconds_per_file` | `4` | Seconds one file's check takes, for the first run's guess |
 
 ```lua
 local clangd = require("utils.clangd")
