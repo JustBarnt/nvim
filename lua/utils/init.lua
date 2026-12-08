@@ -13,10 +13,17 @@
 ---@field git utils.git
 ---@field lsp utils.lsp
 ---@field msvc utils.msvc
+---@field npp utils.npp
 ---@field overseer utils.overseer
+---@field qml utils.qml
+---@field solution utils.solution
+---@field solution_view utils.solution_view
+---@field statuslines utils.statusline
 ---@field treesitter utils.treesitter
 ---@field ui utils.ui
+---@field vcxproj utils.vcxproj
 ---@field wezterm utils.wezterm
+---@field xml utils.xml
 local M = {}
 
 setmetatable(M, {
