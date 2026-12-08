@@ -50,10 +50,16 @@ nothing until a configuration has been picked for the solution. The solution is 
 clangd uses, so a file in a library inside a bigger solution shows the bigger one's configuration. Without such a
 database, when a folder holds several solutions, the first with a picked configuration is shown.
 
-In a C# file, the same place shows easy-dotnet's startup project and launch profile, such as `Api [https]`, once
-easy-dotnet's server reports one. Its server 3.0.20 doesn't, even after `:Dotnet build default`, so today it shows
-nothing; it needs no change here when the server starts reporting it. easy-dotnet keeps no build configuration (Debug
-or Release is given to each command) and has no way to switch the project from outside, so that one has no click.
+In a C# file, the same place shows easy-dotnet's startup project and launch profile, such as `Api [https]`, as
+easy-dotnet's server reports them. The startup project is set by running or debugging (`:Dotnet run default`,
+`:Dotnet debug default`), as in Visual Studio; a build doesn't set it. The server remembers it, so after one run the
+label is there each time Neovim starts. Until then it shows nothing. It needs easy-dotnet's server 3.4 or newer: 3.0
+never reports a startup project. easy-dotnet keeps no build configuration (Debug or Release is given to each command)
+and has no way to switch the project from outside, so that one has no click.
+
+Update the server from a terminal with Neovim closed (`dotnet tool update -g EasyDotnet`). On Windows,
+`:Dotnet _server update` fails with "Access to the path ... is denied": it stops the server but not easy-dotnet's
+Roslyn, which runs from the same tool folder.
 
 ## What it writes
 

@@ -330,10 +330,10 @@ function components.lsp_clients()
 end
 
 --- What a build of the buffer uses. C and C++: the Configuration|Platform :VcxprojDatabase built clangd's database
---- with (lua/utils/vcxproj.lua); a click picks another. C#: easy-dotnet's active project and launch profile, once
---- its server reports one; server 3.0.20 never does (checked 2026-12-07), so it is empty until that changes.
---- easy-dotnet keeps no build configuration (Debug or Release is an argument to each command) and has no call to
---- switch the project, so that one has no click.
+--- with (lua/utils/vcxproj.lua); a click picks another. C#: easy-dotnet's active project and launch profile, from its
+--- server's activeProject/changed notification: server 3.4 sends it once a run or debug sets the startup project, and
+--- again at each start (3.0 never did). Empty until then. easy-dotnet keeps no build configuration (Debug or Release
+--- is an argument to each command) and has no call to switch the project, so that one has no click.
 function components.build()
   local ft = vim.bo.filetype
   if ft == "c" or ft == "cpp" then
