@@ -55,7 +55,7 @@ vim.api.nvim_create_autocmd("ColorScheme", {
 ---@field followed? string the main window's file last revealed
 ---@field git_root? string|false the solution's repository; false when it is in none
 ---@field loaded table<string, boolean> project ids whose items have been read
----@field loading? boolean M.load_all is reading the rest
+---@field loading? { done: fun()[], slice: fun()[] } M.load_all is reading the rest; called at the end, after each slice
 
 ---@class utils.solution_view.Row: snacks.picker.finder.Item
 ---@field id string the node's
@@ -237,13 +237,18 @@ end
 -- Milliseconds of project reading per slice in M.load_all, between which the editor runs.
 M.load_slice_ms = 10
 
---- Reads every project's items in the background, a slice at a time, then calls `on_done` (once all are read). The
---- wxWidgets samples (130 projects) take 1.7 s in one go, which a search would freeze for. Projects read for the tree
---- already count as read.
+--- Reads every project's items in the background, a slice at a time, calling `on_slice` after each slice and `on_done`
+--- once all are read. The wxWidgets samples (130 projects) take 1.7 s in one go, which a search would freeze for.
+--- Projects read for the tree already count as read. Called while a load runs (the explorer's search and the files
+--- picker both start one), the callbacks join that load. Nothing left to read: neither is called.
 ---@param state utils.solution_view.State
 ---@param on_done? fun()
-function M.load_all(state, on_done)
-  if state.loading then
+---@param on_slice? fun()
+function M.load_all(state, on_done, on_slice)
+  local load = state.loading
+  if load then
+    load.done[#load.done + 1] = on_done
+    load.slice[#load.slice + 1] = on_slice
     return
   end
   local queue = {} ---@type utils.solution.Node[]
@@ -255,7 +260,8 @@ function M.load_all(state, on_done)
   if #queue == 0 then
     return
   end
-  state.loading = true
+  load = { done = { on_done }, slice = { on_slice } }
+  state.loading = load
   local function step()
     -- At least one project a slice, whatever the time: a while loop that checked the time first would never move on
     -- with a slice of 0 ms.
@@ -268,11 +274,14 @@ function M.load_all(state, on_done)
     -- A timer, not vim.schedule: callbacks scheduled while Neovim runs its queue run in that same pass, so the whole
     -- load ran without a break for keys (measured: 218 ms in one stretch). A timer gives the event loop a turn.
     if #queue > 0 then
+      for _, fn in ipairs(load.slice) do
+        fn()
+      end
       return vim.defer_fn(step, 1)
     end
-    state.loading = false
-    if on_done then
-      on_done()
+    state.loading = nil
+    for _, fn in ipairs(load.done) do
+      fn()
     end
   end
   vim.defer_fn(step, 1)
@@ -629,6 +638,16 @@ end
 ---@type table<snacks.Picker, utils.solution_view.PickerState>
 local pickers = setmetatable({}, { __mode = "k" })
 
+--- The solutions for a folder and the one it shows: the candidates are the solutions in the nearest folder at or above
+--- `cwd` that has any; the solution is the only candidate, or the one chosen for their folder before, else nil. The
+--- explorer and the files picker (lua/utils/solution_files.lua) both ask here, so they never disagree.
+---@param cwd string
+---@return string[] candidates, string? solution
+function M.solution_for_cwd(cwd)
+  local candidates = vim.tbl_map(vim.fs.normalize, require("utils.vcxproj").find(cwd))
+  return candidates, #candidates == 1 and candidates[1] or M.remembered_solution(candidates)
+end
+
 --- The picker's mode and solution, worked out again when its cwd changes. One solution, or one chosen for its folder
 --- before: shown in the mode last used for it, else in solution mode, as Visual Studio opens a solution. Several and
 --- none chosen yet: the file view until M.choose_solution has asked, which the finder does by itself the first time;
@@ -641,8 +660,7 @@ function M.picker_state(picker)
   if ps and ps.cwd == cwd then
     return ps
   end
-  local candidates = vim.tbl_map(vim.fs.normalize, require("utils.vcxproj").find(cwd))
-  local solution = #candidates == 1 and candidates[1] or M.remembered_solution(candidates)
+  local candidates, solution = M.solution_for_cwd(cwd)
   ps = { cwd = cwd, candidates = candidates, solution = solution, mode = "file" }
   if solution then
     ps.mode = M.remembered_mode(solution) or "solution"
@@ -996,6 +1014,43 @@ local function show(picker, mode, target)
   end
 end
 
+--- Shows an open explorer in `mode`, as S would: the files picker calls it so an open explorer never shows the other
+--- view. Only when the explorer shows `solution_path` (in either mode) and isn't in `mode` already. An explorer whose
+--- folder had several solutions and none chosen takes the one chosen since, if any.
+---@param picker snacks.Picker
+---@param mode "file"|"solution"
+---@param solution_path string
+function M.set_mode(picker, mode, solution_path)
+  if M.broken or picker.closed then
+    return
+  end
+  local ps = M.picker_state(picker)
+  ps.solution = ps.solution or M.remembered_solution(ps.candidates)
+  if ps.solution and ps.solution:lower() == solution_path:lower() and ps.mode ~= mode then
+    show(picker, mode)
+  end
+end
+
+--- Asks which of `candidates` (solutions in one folder) to show, remembers the answer for the folder and passes it to
+--- `on_choice`. `shown`, the one shown now, is marked in the list. Cancelled: nothing is remembered or called. The
+--- explorer's gs and the files picker's switch both ask through here.
+---@param candidates string[]
+---@param shown? string
+---@param on_choice fun(solution: string)
+function M.ask_solution(candidates, shown, on_choice)
+  vim.ui.select(candidates, {
+    prompt = "Solution for " .. vim.fs.dirname(candidates[1]),
+    format_item = function(path)
+      return path == shown and (vim.fs.basename(path) .. "  (shown now)") or vim.fs.basename(path)
+    end,
+  }, function(choice)
+    if choice then
+      M.remember_solution(choice)
+      on_choice(choice)
+    end
+  end)
+end
+
 --- `gs`, and the first time a folder with several solutions is shown: asks which one, remembers it for the folder, and
 --- shows it in the solution view. Cancelled: nothing changes.
 ---@param picker snacks.Picker
@@ -1015,16 +1070,10 @@ function M.choose_solution(picker)
     )
     return
   end
-  vim.ui.select(ps.candidates, {
-    prompt = "Solution for " .. vim.fs.dirname(ps.candidates[1]),
-    format_item = function(path)
-      return path == ps.solution and (vim.fs.basename(path) .. "  (shown now)") or vim.fs.basename(path)
-    end,
-  }, function(choice)
-    if not choice or picker.closed then
+  M.ask_solution(ps.candidates, ps.solution, function(choice)
+    if picker.closed then
       return
     end
-    M.remember_solution(choice)
     ps.solution = choice
     show(picker, "solution")
   end)

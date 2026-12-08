@@ -105,7 +105,7 @@ Key            What it does
 Set in `lua/plugins/ui/snacks.lua`:
 
 Key            What it does
--------------  -------------------------
+-------------  --------------------------
 `<C-/>`        Toggle Terminal
 `<C-_>`        Toggle Terminal
 `<leader>.`    Scratch Buffer
@@ -114,7 +114,7 @@ Key            What it does
 `<leader>bo`   Delete Other Buffers
 `<leader>cr`   Execute Lua Code
 `<leader>e`    File Explorer
-`<leader>ff`   Files
+`<leader>ff`   Files (solution or folder)
 `<leader>fp`   Projects
 `<leader>gsd`  Search Git Diffs
 `<leader>s"`   Registers

@@ -259,6 +259,29 @@ T["search"]["the whole tree, projects not read yet empty until load_all has read
   eq(again, false)
 end
 
+T["search"]["a second load_all while one runs joins it: both callbacks run, slices are reported"] = function()
+  local state = app()
+  local saved = view.load_slice_ms
+  view.load_slice_ms = 0
+  local done, slices = {}, 0
+  view.load_all(state, function()
+    table.insert(done, "first")
+  end)
+  view.load_all(state, function()
+    table.insert(done, "second")
+  end, function()
+    slices = slices + 1
+  end)
+  vim.wait(2000, function()
+    return #done == 2
+  end, 10)
+  view.load_slice_ms = saved
+  eq(done, { "first", "second" })
+  -- Four projects, one per slice at 0 ms: three slices before the last, which ends the load instead.
+  eq(slices, 3)
+  eq(state.loading, nil)
+end
+
 T["marks"] = MiniTest.new_set()
 
 T["marks"]["git status -z: files, folders, and a rename's old path skipped"] = function()

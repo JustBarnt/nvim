@@ -90,6 +90,11 @@ Module                                  What it is
                                         projects and its solution items, read
                                         from the .sln or .slnx as text (no
                                         MSBuild).
+`utils.solution_files`                  <leader>ff with a solution loaded:
+|config-api-solution_files|             every file in the solution, as Visual
+                                        Studio's Go to File lists them,
+                                        instead of only the files under
+                                        Neovim's current folder.
 `utils.solution_view`                   The solution view: Snacks' explorer in
 |config-api-solution_view|              a second mode, showing a Visual Studio
                                         solution as Solution Explorer does.

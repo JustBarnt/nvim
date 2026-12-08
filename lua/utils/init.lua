@@ -17,6 +17,7 @@
 ---@field overseer utils.overseer
 ---@field qml utils.qml
 ---@field solution utils.solution
+---@field solution_files utils.solution_files
 ---@field solution_view utils.solution_view
 ---@field statuslines utils.statusline
 ---@field treesitter utils.treesitter

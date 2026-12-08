@@ -66,16 +66,17 @@ Defined at line 182.
 
 ### `load_all`
 
-`solution_view.load_all(state, on_done)`
+`solution_view.load_all(state, on_done, on_slice)`
 
-Reads every project's items in the background, a slice at a time, then calls `on_done` (once all are read). The wxWidgets samples (130 projects) take 1.7 s in one go, which a search would freeze for. Projects read for the tree already count as read.
+Reads every project's items in the background, a slice at a time, calling `on_slice` after each slice and `on_done` once all are read. The wxWidgets samples (130 projects) take 1.7 s in one go, which a search would freeze for. Projects read for the tree already count as read. Called while a load runs (the explorer's search and the files picker both start one), the callbacks join that load. Nothing left to read: neither is called.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `state` | `utils.solution_view.State` |  |
 | `on_done?` | `fun()` |  |
+| `on_slice?` | `fun()` |  |
 
-Defined at line 245.
+Defined at line 247.
 
 ### `set_open`
 
@@ -89,7 +90,7 @@ Opens or closes a node, storing only what differs from the default (see M.is_ope
 | `id` | `string` |  |
 | `open` | `boolean` |  |
 
-Defined at line 287.
+Defined at line 296.
 
 ### `toggle`
 
@@ -102,7 +103,7 @@ Opens a closed node or closes an open one: \<CR> and l on a row that holds other
 | `state` | `utils.solution_view.State` |  |
 | `id` | `string` |  |
 
-Defined at line 301.
+Defined at line 310.
 
 ### `close_all`
 
@@ -114,7 +115,7 @@ Closes everything below the solution, which stays open.
 | --- | --- | --- |
 | `state` | `utils.solution_view.State` |  |
 
-Defined at line 310.
+Defined at line 319.
 
 ### `find`
 
@@ -129,7 +130,7 @@ A loaded node by id: the solution's tree and the items of projects read so far.
 
 - Returns `utils.solution.Node?`
 
-Defined at line 318.
+Defined at line 327.
 
 ### `reveal`
 
@@ -144,7 +145,7 @@ Opens the way to a file: its solution folders, its project and its filters, so t
 
 - Returns `string?`
 
-Defined at line 332.
+Defined at line 341.
 
 ### `parse_git_status`
 
@@ -159,7 +160,7 @@ Parses `git status --porcelain=v1 -z` output. A rename or copy is followed by it
 
 - Returns `table<string, string>`: files, { prefix: string, status: string }[] dirs
 
-Defined at line 419.
+Defined at line 428.
 
 ### `git_update`
 
@@ -172,7 +173,7 @@ Reads a repository's status in the background when it is older than M.git_ttl or
 | `root` | `string` |  |
 | `on_change?` | `fun()` |  |
 
-Defined at line 445.
+Defined at line 454.
 
 ### `git_dirty`
 
@@ -184,7 +185,7 @@ Marks every repository holding `path` (or all, without one) to be read again on 
 | --- | --- | --- |
 | `path?` | `string` |  |
 
-Defined at line 485.
+Defined at line 494.
 
 ### `git_status_of`
 
@@ -198,7 +199,7 @@ Git's status for a lower-case path, from the repositories read so far: its own, 
 
 - Returns `string?`
 
-Defined at line 497.
+Defined at line 506.
 
 ### `severities`
 
@@ -208,7 +209,7 @@ The worst diagnostic severity of each file with diagnostics, by lower-case path.
 
 - Returns `table<string, integer>`
 
-Defined at line 513.
+Defined at line 522.
 
 ### `remembered_mode`
 
@@ -222,7 +223,7 @@ The view a solution was last shown in, nil the first time. By the solution's pat
 
 - Returns `"file"|"solution"|nil`
 
-Defined at line 587.
+Defined at line 596.
 
 ### `remember_mode`
 
@@ -235,7 +236,7 @@ Remembers the view for a solution, so \<leader>e opens it there next time. Calle
 | `solution_path` | `string` |  |
 | `mode` | `"file"\|"solution"` |  |
 
-Defined at line 595.
+Defined at line 604.
 
 ### `remembered_solution`
 
@@ -249,7 +250,7 @@ The solution chosen for the folder that holds `candidates`, if it is still one o
 
 - Returns `string?`
 
-Defined at line 604.
+Defined at line 613.
 
 ### `remember_solution`
 
@@ -261,7 +262,22 @@ Remembers which solution a folder with several shows, by the folder (Brent: ask 
 | --- | --- | --- |
 | `solution_path` | `string` |  |
 
-Defined at line 616.
+Defined at line 625.
+
+### `solution_for_cwd`
+
+`solution_view.solution_for_cwd(cwd)`
+
+The solutions for a folder and the one it shows: the candidates are the solutions in the nearest folder at or above `cwd` that has any; the solution is the only candidate, or the one chosen for their folder before, else nil. The explorer and the files picker (lua/utils/solution_files.lua) both ask here, so they never disagree.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `cwd` | `string` |  |
+
+- Returns `string[]`: candidates
+- Returns `string?`: solution
+
+Defined at line 646.
 
 ### `picker_state`
 
@@ -275,7 +291,7 @@ The picker's mode and solution, worked out again when its cwd changes. One solut
 
 - Returns `utils.solution_view.PickerState`
 
-Defined at line 638.
+Defined at line 657.
 
 ### `guard`
 
@@ -290,7 +306,7 @@ Runs `fn`; an error turns the solution view off for the session with one warning
 
 - Returns `...`
 
-Defined at line 662.
+Defined at line 680.
 
 ### `finder`
 
@@ -303,7 +319,7 @@ The explorer's finder: Snacks' own in file mode; in solution mode the rows of M.
 | `opts` | `snacks.picker.Config` |  |
 | `ctx` | `snacks.picker.finder.ctx` |  |
 
-Defined at line 729.
+Defined at line 747.
 
 ### `format`
 
@@ -318,7 +334,35 @@ Rows: a file through Snacks' file formatter (its icon, git status and diagnostic
 
 - Returns `snacks.picker.Highlight[]`
 
-Defined at line 802.
+Defined at line 820.
+
+### `set_mode`
+
+`solution_view.set_mode(picker, mode, solution_path)`
+
+Shows an open explorer in `mode`, as S would: the files picker calls it so an open explorer never shows the other view. Only when the explorer shows `solution_path` (in either mode) and isn't in `mode` already. An explorer whose folder had several solutions and none chosen takes the one chosen since, if any.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `picker` | `snacks.Picker` |  |
+| `mode` | `"file"\|"solution"` |  |
+| `solution_path` | `string` |  |
+
+Defined at line 1023.
+
+### `ask_solution`
+
+`solution_view.ask_solution(candidates, shown, on_choice)`
+
+Asks which of `candidates` (solutions in one folder) to show, remembers the answer for the folder and passes it to `on_choice`. `shown`, the one shown now, is marked in the list. Cancelled: nothing is remembered or called. The explorer's gs and the files picker's switch both ask through here.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `candidates` | `string[]` |  |
+| `shown?` | `string` |  |
+| `on_choice` | `fun(solution: string)` |  |
+
+Defined at line 1040.
 
 ### `choose_solution`
 
@@ -330,7 +374,7 @@ Defined at line 802.
 | --- | --- | --- |
 | `picker` | `snacks.Picker` |  |
 
-Defined at line 1002.
+Defined at line 1057.
 
 ### `toggle_mode`
 
@@ -343,7 +387,7 @@ Defined at line 1002.
 | `picker` | `snacks.Picker` |  |
 | `item?` | `snacks.picker.Item` |  |
 
-Defined at line 1037.
+Defined at line 1086.
 
 ### `actions`
 
@@ -353,7 +397,7 @@ The explorer's actions for `sources.explorer.actions`: each runs Snacks' own in 
 
 - Returns `table<string, fun(picker: snacks.Picker, item?: snacks.picker.Item, action: table)>`
 
-Defined at line 1055.
+Defined at line 1104.
 
 ### `config`
 
@@ -367,7 +411,7 @@ The explorer's config hook: Snacks' own (it sets actions.confirm, among others),
 
 - Returns `snacks.picker.Config`
 
-Defined at line 1149.
+Defined at line 1198.
 
 ## Internal functions
 
@@ -429,7 +473,7 @@ The marks for one refresh: git's status looked up per file from what the reposit
 
 - Returns `utils.solution_view.Marks`
 
-Defined at line 529.
+Defined at line 538.
 
 ### `read_store`
 
@@ -439,7 +483,7 @@ The state file, always with both tables: a missing file, a file from an older ve
 
 - Returns `{ modes: table<string, "file"|"solution">, solutions: table<string, string> }`
 
-Defined at line 553.
+Defined at line 562.
 
 ### `write_store`
 
@@ -451,7 +495,7 @@ Writes the whole state file. Read, change and write happen in one call each time
 | --- | --- | --- |
 | `data` | `{ modes: table, solutions: table }` |  |
 
-Defined at line 570.
+Defined at line 579.
 
 ### `solution_mode`
 
@@ -465,7 +509,7 @@ Whether the picker shows the solution view. False for good once the guard trippe
 
 - Returns `boolean`
 
-Defined at line 684.
+Defined at line 702.
 
 ### `main_file`
 
@@ -479,7 +523,7 @@ The file in the picker's main window, if it is a file on disk.
 
 - Returns `string?`
 
-Defined at line 691.
+Defined at line 709.
 
 ### `cursor_to`
 
@@ -492,7 +536,7 @@ Puts the cursor on the row with this node id.
 | `picker` | `snacks.Picker` |  |
 | `id` | `string` |  |
 
-Defined at line 707.
+Defined at line 725.
 
 ### `picker_solution`
 
@@ -506,7 +550,7 @@ The state of the solution the picker shows. Asserts, rather than returning nil: 
 
 - Returns `utils.solution_view.State`
 
-Defined at line 721.
+Defined at line 739.
 
 ### `refresh`
 
@@ -519,7 +563,7 @@ Runs the finder again (the tree after a toggle, a reveal, a changed file) and pu
 | `picker` | `snacks.Picker` |  |
 | `id?` | `string` | row to put the cursor on after the refresh; default: keep it where it is |
 
-Defined at line 858.
+Defined at line 876.
 
 ### `solution_actions.confirm`
 
@@ -527,7 +571,7 @@ Defined at line 858.
 
 \<CR> and l: open a file in the main window, or open and close a node.
 
-Defined at line 873.
+Defined at line 891.
 
 ### `solution_actions.explorer_close`
 
@@ -535,7 +579,7 @@ Defined at line 873.
 
 h: close the node, or the one holding the row, and go to it.
 
-Defined at line 899.
+Defined at line 917.
 
 ### `solution_actions.explorer_close_all`
 
@@ -543,7 +587,7 @@ Defined at line 899.
 
 Z: close everything below the solution.
 
-Defined at line 909.
+Defined at line 927.
 
 ### `solution_actions.explorer_update`
 
@@ -551,7 +595,7 @@ Defined at line 909.
 
 u: read the solution again (M.state does when the file changed) and redraw.
 
-Defined at line 915.
+Defined at line 933.
 
 ### `refuse_when_broken`
 
@@ -561,7 +605,7 @@ True, with a note, when the guard has turned the solution view off for the sessi
 
 - Returns `boolean`
 
-Defined at line 960.
+Defined at line 978.
 
 ### `show`
 
@@ -575,7 +619,7 @@ Shows the picker in `mode`, remembered for its solution: the file view with the 
 | `mode` | `"file"\|"solution"` |  |
 | `target?` | `string` |  |
 
-Defined at line 972.
+Defined at line 990.
 
 ### `refresh_open`
 
@@ -583,7 +627,7 @@ Defined at line 972.
 
 Redraws every open explorer in solution mode, its cursor kept.
 
-Defined at line 1090.
+Defined at line 1139.
 
 ## Settings and values
 
@@ -615,13 +659,13 @@ Seconds before a repository's status is read again without a reason (a save, foc
 
 Default: `30`
 
-Defined at line 402.
+Defined at line 411.
 
 ### `store_file`
 
 Kept across sessions: the mode each solution was last shown in (`modes`, by the solution's path), and the solution chosen for a folder that holds several (`solutions`, by the folder's path). Lower-case keys.
 
-Defined at line 548.
+Defined at line 557.
 
 ### `broken`
 
@@ -629,7 +673,7 @@ Set once a guarded call failed: the solution view stays off for the session, the
 
 Default: `false`
 
-Defined at line 655.
+Defined at line 673.
 
 ## Types
 
@@ -687,7 +731,7 @@ Defined at line 171.
 | `running?` | `boolean` |  |
 | `dirty?` | `boolean` | read again on the next refresh, whatever its age |
 
-Defined at line 410.
+Defined at line 419.
 
 ### `utils.solution_view.PickerState`
 
@@ -699,4 +743,4 @@ Defined at line 410.
 | `mode` | `"file"\|"solution"` |  |
 | `asked?` | `boolean` | the choice was offered once for this cwd (cancelling it is not asked again until S or gs) |
 
-Defined at line 628.
+Defined at line 637.

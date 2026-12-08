@@ -145,7 +145,7 @@ local keys = {
   { "<leader>bo", function() Snacks.bufdelete.other() end,           desc = "Delete Other Buffers" },
 
   -- Find
-  { "<leader>ff", function() Snacks.picker.files() end,              desc = "Files" },
+  { "<leader>ff", function() Utils.solution_files.files() end,       desc = "Files (solution or folder)" },
   { "<leader>fp", function() Snacks.picker.projects() end,           desc = "Projects" },
 
   -- Git
@@ -228,6 +228,24 @@ return {
         grep = { preview = preview_with_line_count },
         grep_word = { preview = preview_with_line_count },
         grep_buffers = { preview = preview_with_line_count },
+        -- <leader>ff when a solution is loaded: the solution's files (lua/utils/solution_files.lua). <A-s> or S switch
+        -- to the folder view, the files picker. show_project: each row ends with its projects' names, which typing
+        -- matches too.
+        solution_files = {
+          show_project = true,
+          -- Projects load after the picker opens, so it often starts with no rows; Snacks closes an empty picker
+          -- ("No results") unless this is set, as its own files source does.
+          show_empty = true,
+          finder = function(opts, ctx)
+            return Utils.solution_files.finder(opts, ctx)
+          end,
+          format = function(item, picker)
+            return Utils.solution_files.format(item, picker)
+          end,
+          preview = preview_with_line_count,
+          win = Utils.solution_files.win,
+          actions = Utils.solution_files.actions,
+        },
         -- The explorer has a second mode, the solution view (lua/utils/solution_view.lua): S switches. Its finder,
         -- formatter, config hook and actions run Snacks' own in the file view and the solution view's otherwise.
         explorer = {

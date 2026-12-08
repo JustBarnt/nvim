@@ -105,7 +105,7 @@ Set in `lua/plugins/ui/snacks.lua`:
 | `<leader>bo` | Delete Other Buffers |
 | `<leader>cr` | Execute Lua Code |
 | `<leader>e` | File Explorer |
-| `<leader>ff` | Files |
+| `<leader>ff` | Files (solution or folder) |
 | `<leader>fp` | Projects |
 | `<leader>gsd` | Search Git Diffs |
 | `<leader>s"` | Registers |

@@ -92,19 +92,22 @@ Defined at line 182.
 ------------------------------------------------------------------------------
 `load_all`                                 *config-api-solution_view-load_all*
 
-`solution_view.load_all(state, on_done)`
+`solution_view.load_all(state, on_done, on_slice)`
 
-Reads every project's items in the background, a slice at a time, then calls
-`on_done` (once all are read). The wxWidgets samples (130 projects) take 1.7 s
-in one go, which a search would freeze for. Projects read for the tree already
-count as read.
+Reads every project's items in the background, a slice at a time, calling
+`on_slice` after each slice and `on_done` once all are read. The wxWidgets
+samples (130 projects) take 1.7 s in one go, which a search would freeze for.
+Projects read for the tree already count as read. Called while a load runs
+(the explorer's search and the files picker both start one), the callbacks
+join that load. Nothing left to read: neither is called.
 
-Parameter   Type                         Description
-----------  ---------------------------  -----------
-`state`     `utils.solution_view.State`
-`on_done?`  `fun()`
+Parameter    Type                         Description
+-----------  ---------------------------  -----------
+`state`      `utils.solution_view.State`
+`on_done?`   `fun()`
+`on_slice?`  `fun()`
 
-Defined at line 245.
+Defined at line 247.
 
 ------------------------------------------------------------------------------
 `set_open`                                 *config-api-solution_view-set_open*
@@ -123,7 +126,7 @@ Parameter  Type                         Description
 `id`       `string`
 `open`     `boolean`
 
-Defined at line 287.
+Defined at line 296.
 
 ------------------------------------------------------------------------------
 `toggle`                                     *config-api-solution_view-toggle*
@@ -139,7 +142,7 @@ Parameter  Type                         Description
 `state`    `utils.solution_view.State`
 `id`       `string`
 
-Defined at line 301.
+Defined at line 310.
 
 ------------------------------------------------------------------------------
 `close_all`                               *config-api-solution_view-close_all*
@@ -152,7 +155,7 @@ Parameter  Type                         Description
 ---------  ---------------------------  -----------
 `state`    `utils.solution_view.State`
 
-Defined at line 310.
+Defined at line 319.
 
 ------------------------------------------------------------------------------
 `find`                                         *config-api-solution_view-find*
@@ -169,7 +172,7 @@ Parameter  Type                         Description
 
 - Returns `utils.solution.Node?`
 
-Defined at line 318.
+Defined at line 327.
 
 ------------------------------------------------------------------------------
 `reveal`                                     *config-api-solution_view-reveal*
@@ -189,7 +192,7 @@ Parameter  Type                         Description
 
 - Returns `string?`
 
-Defined at line 332.
+Defined at line 341.
 
 ------------------------------------------------------------------------------
 `parse_git_status`                 *config-api-solution_view-parse_git_status*
@@ -208,7 +211,7 @@ Parameter  Type      Description
 - Returns `table<string, string>`: files, { prefix: string, status: string
   }[] dirs
 
-Defined at line 419.
+Defined at line 428.
 
 ------------------------------------------------------------------------------
 `git_update`                             *config-api-solution_view-git_update*
@@ -223,7 +226,7 @@ Parameter     Type      Description
 `root`        `string`
 `on_change?`  `fun()`
 
-Defined at line 445.
+Defined at line 454.
 
 ------------------------------------------------------------------------------
 `git_dirty`                               *config-api-solution_view-git_dirty*
@@ -237,7 +240,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `path?`    `string`
 
-Defined at line 485.
+Defined at line 494.
 
 ------------------------------------------------------------------------------
 `git_status_of`                       *config-api-solution_view-git_status_of*
@@ -253,7 +256,7 @@ Parameter  Type      Description
 
 - Returns `string?`
 
-Defined at line 497.
+Defined at line 506.
 
 ------------------------------------------------------------------------------
 `severities`                             *config-api-solution_view-severities*
@@ -265,7 +268,7 @@ path.
 
 - Returns `table<string, integer>`
 
-Defined at line 513.
+Defined at line 522.
 
 ------------------------------------------------------------------------------
 `remembered_mode`                   *config-api-solution_view-remembered_mode*
@@ -282,7 +285,7 @@ Parameter        Type      Description
 
 - Returns `"file"|"solution"|nil`
 
-Defined at line 587.
+Defined at line 596.
 
 ------------------------------------------------------------------------------
 `remember_mode`                       *config-api-solution_view-remember_mode*
@@ -298,7 +301,7 @@ Parameter        Type                 Description
 `solution_path`  `string`
 `mode`           `"file"|"solution"`
 
-Defined at line 595.
+Defined at line 604.
 
 ------------------------------------------------------------------------------
 `remembered_solution`           *config-api-solution_view-remembered_solution*
@@ -314,7 +317,7 @@ Parameter     Type        Description
 
 - Returns `string?`
 
-Defined at line 604.
+Defined at line 613.
 
 ------------------------------------------------------------------------------
 `remember_solution`               *config-api-solution_view-remember_solution*
@@ -329,7 +332,27 @@ Parameter        Type      Description
 ---------------  --------  -----------
 `solution_path`  `string`
 
-Defined at line 616.
+Defined at line 625.
+
+------------------------------------------------------------------------------
+`solution_for_cwd`                 *config-api-solution_view-solution_for_cwd*
+
+`solution_view.solution_for_cwd(cwd)`
+
+The solutions for a folder and the one it shows: the candidates are the
+solutions in the nearest folder at or above `cwd` that has any; the solution
+is the only candidate, or the one chosen for their folder before, else nil.
+The explorer and the files picker (lua/utils/solution_files.lua) both ask
+here, so they never disagree.
+
+Parameter  Type      Description
+---------  --------  -----------
+`cwd`      `string`
+
+- Returns `string[]`: candidates
+- Returns `string?`: solution
+
+Defined at line 646.
 
 ------------------------------------------------------------------------------
 `picker_state`                         *config-api-solution_view-picker_state*
@@ -349,7 +372,7 @@ Parameter  Type             Description
 
 - Returns `utils.solution_view.PickerState`
 
-Defined at line 638.
+Defined at line 657.
 
 ------------------------------------------------------------------------------
 `guard`                                       *config-api-solution_view-guard*
@@ -367,7 +390,7 @@ Parameter  Type             Description
 
 - Returns `...`
 
-Defined at line 662.
+Defined at line 680.
 
 ------------------------------------------------------------------------------
 `finder`                                     *config-api-solution_view-finder*
@@ -383,7 +406,7 @@ Parameter  Type                        Description
 `opts`     `snacks.picker.Config`
 `ctx`      `snacks.picker.finder.ctx`
 
-Defined at line 729.
+Defined at line 747.
 
 ------------------------------------------------------------------------------
 `format`                                     *config-api-solution_view-format*
@@ -401,7 +424,44 @@ Parameter  Type                  Description
 
 - Returns `snacks.picker.Highlight[]`
 
-Defined at line 802.
+Defined at line 820.
+
+------------------------------------------------------------------------------
+`set_mode`                                 *config-api-solution_view-set_mode*
+
+`solution_view.set_mode(picker, mode, solution_path)`
+
+Shows an open explorer in `mode`, as S would: the files picker calls it so an
+open explorer never shows the other view. Only when the explorer shows
+`solution_path` (in either mode) and isn't in `mode` already. An explorer
+whose folder had several solutions and none chosen takes the one chosen since,
+if any.
+
+Parameter        Type                 Description
+---------------  -------------------  -----------
+`picker`         `snacks.Picker`
+`mode`           `"file"|"solution"`
+`solution_path`  `string`
+
+Defined at line 1023.
+
+------------------------------------------------------------------------------
+`ask_solution`                         *config-api-solution_view-ask_solution*
+
+`solution_view.ask_solution(candidates, shown, on_choice)`
+
+Asks which of `candidates` (solutions in one folder) to show, remembers the
+answer for the folder and passes it to `on_choice`. `shown`, the one shown
+now, is marked in the list. Cancelled: nothing is remembered or called. The
+explorer's gs and the files picker's switch both ask through here.
+
+Parameter     Type                     Description
+------------  -----------------------  -----------
+`candidates`  `string[]`
+`shown?`      `string`
+`on_choice`   `fun(solution: string)`
+
+Defined at line 1040.
 
 ------------------------------------------------------------------------------
 `choose_solution`                   *config-api-solution_view-choose_solution*
@@ -416,7 +476,7 @@ Parameter  Type             Description
 ---------  ---------------  -----------
 `picker`   `snacks.Picker`
 
-Defined at line 1002.
+Defined at line 1057.
 
 ------------------------------------------------------------------------------
 `toggle_mode`                           *config-api-solution_view-toggle_mode*
@@ -432,7 +492,7 @@ Parameter  Type                  Description
 `picker`   `snacks.Picker`
 `item?`    `snacks.picker.Item`
 
-Defined at line 1037.
+Defined at line 1086.
 
 ------------------------------------------------------------------------------
 `actions`                                   *config-api-solution_view-actions*
@@ -446,7 +506,7 @@ key.
 - Returns
   `table<string, fun(picker: snacks.Picker, item?: snacks.picker.Item, action: table)>`
 
-Defined at line 1055.
+Defined at line 1104.
 
 ------------------------------------------------------------------------------
 `config`                                     *config-api-solution_view-config*
@@ -462,7 +522,7 @@ Parameter  Type                    Description
 
 - Returns `snacks.picker.Config`
 
-Defined at line 1149.
+Defined at line 1198.
 
 ==============================================================================
 Internal functions               *config-api-solution_view-internal-functions*
@@ -542,7 +602,7 @@ repositories' last reads found, and the diagnostics gathered once
 
 - Returns `utils.solution_view.Marks`
 
-Defined at line 529.
+Defined at line 538.
 
 ------------------------------------------------------------------------------
 `read_store`                             *config-api-solution_view-read_store*
@@ -556,7 +616,7 @@ damaged file costs the remembered choices, never the explorer.
 - Returns
   `{ modes: table<string, "file"|"solution">, solutions: table<string, string> }`
 
-Defined at line 553.
+Defined at line 562.
 
 ------------------------------------------------------------------------------
 `write_store`                           *config-api-solution_view-write_store*
@@ -571,7 +631,7 @@ Parameter  Type                                  Description
 ---------  ------------------------------------  -----------
 `data`     `{ modes: table, solutions: table }`
 
-Defined at line 570.
+Defined at line 579.
 
 ------------------------------------------------------------------------------
 `solution_mode`                       *config-api-solution_view-solution_mode*
@@ -588,7 +648,7 @@ Parameter  Type             Description
 
 - Returns `boolean`
 
-Defined at line 684.
+Defined at line 702.
 
 ------------------------------------------------------------------------------
 `main_file`                               *config-api-solution_view-main_file*
@@ -603,7 +663,7 @@ Parameter  Type             Description
 
 - Returns `string?`
 
-Defined at line 691.
+Defined at line 709.
 
 ------------------------------------------------------------------------------
 `cursor_to`                               *config-api-solution_view-cursor_to*
@@ -617,7 +677,7 @@ Parameter  Type             Description
 `picker`   `snacks.Picker`
 `id`       `string`
 
-Defined at line 707.
+Defined at line 725.
 
 ------------------------------------------------------------------------------
 `picker_solution`                   *config-api-solution_view-picker_solution*
@@ -635,7 +695,7 @@ Parameter  Type             Description
 
 - Returns `utils.solution_view.State`
 
-Defined at line 721.
+Defined at line 739.
 
 ------------------------------------------------------------------------------
 `refresh`                                   *config-api-solution_view-refresh*
@@ -651,7 +711,7 @@ Parameter  Type             Description
 `id?`      `string`         row to put the cursor on after the refresh;
                             default: keep it where it is
 
-Defined at line 858.
+Defined at line 876.
 
 ------------------------------------------------------------------------------
 `solution_actions.confirm`  *config-api-solution_view-solution_actionsconfirm*
@@ -660,7 +720,7 @@ Defined at line 858.
 
 <CR> and l: open a file in the main window, or open and close a node.
 
-Defined at line 873.
+Defined at line 891.
 
 ------------------------------------------------------------------------------
                      *config-api-solution_view-solution_actionsexplorer_close*
@@ -670,7 +730,7 @@ Defined at line 873.
 
 h: close the node, or the one holding the row, and go to it.
 
-Defined at line 899.
+Defined at line 917.
 
 ------------------------------------------------------------------------------
                  *config-api-solution_view-solution_actionsexplorer_close_all*
@@ -680,7 +740,7 @@ Defined at line 899.
 
 Z: close everything below the solution.
 
-Defined at line 909.
+Defined at line 927.
 
 ------------------------------------------------------------------------------
                     *config-api-solution_view-solution_actionsexplorer_update*
@@ -690,7 +750,7 @@ Defined at line 909.
 
 u: read the solution again (M.state does when the file changed) and redraw.
 
-Defined at line 915.
+Defined at line 933.
 
 ------------------------------------------------------------------------------
 `refuse_when_broken`             *config-api-solution_view-refuse_when_broken*
@@ -703,7 +763,7 @@ tripping the guard again.
 
 - Returns `boolean`
 
-Defined at line 960.
+Defined at line 978.
 
 ------------------------------------------------------------------------------
 `show`                                         *config-api-solution_view-show*
@@ -720,7 +780,7 @@ Parameter  Type                 Description
 `mode`     `"file"|"solution"`
 `target?`  `string`
 
-Defined at line 972.
+Defined at line 990.
 
 ------------------------------------------------------------------------------
 `refresh_open`                         *config-api-solution_view-refresh_open*
@@ -729,7 +789,7 @@ Defined at line 972.
 
 Redraws every open explorer in solution mode, its cursor kept.
 
-Defined at line 1090.
+Defined at line 1139.
 
 ==============================================================================
 Settings and values             *config-api-solution_view-settings-and-values*
@@ -769,7 +829,7 @@ focus coming back, u).
 
 Default: `30`
 
-Defined at line 402.
+Defined at line 411.
 
 ------------------------------------------------------------------------------
 `store_file`                             *config-api-solution_view-store_file*
@@ -778,7 +838,7 @@ Kept across sessions: the mode each solution was last shown in (`modes`, by
 the solution's path), and the solution chosen for a folder that holds several
 (`solutions`, by the folder's path). Lower-case keys.
 
-Defined at line 548.
+Defined at line 557.
 
 ------------------------------------------------------------------------------
 `broken`                                     *config-api-solution_view-broken*
@@ -788,7 +848,7 @@ the explorer works as Snacks made it.
 
 Default: `false`
 
-Defined at line 655.
+Defined at line 673.
 
 ==============================================================================
 Types                                         *config-api-solution_view-types*
@@ -866,7 +926,7 @@ Field       Type                              Description
 `dirty?`    `boolean`                         read again on the next refresh,
                                               whatever its age
 
-Defined at line 410.
+Defined at line 419.
 
 ------------------------------------------------------------------------------
                       *config-api-solution_view-utilssolution_viewpickerstate*
@@ -884,6 +944,6 @@ Field         Type                 Description
                                    (cancelling it is not asked again until S
                                    or gs)
 
-Defined at line 628.
+Defined at line 637.
 
 vim:tw=78:ts=8:noet:ft=help:norl:

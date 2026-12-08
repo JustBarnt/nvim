@@ -12,4 +12,4 @@ Source: `lua/utils/init.lua`. Generated from its comments by `scripts/docs/api.l
 
 True when Neovim runs on Windows, from libuv's OS name.
 
-Defined at line 42.
+Defined at line 43.
