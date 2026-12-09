@@ -66,7 +66,7 @@ opt.tabstop = 2
 
 -- Navigation and Scrolling
 if not vim.g.vsneo then
-  opt.jumpoptions = "view"
+  opt.jumpoptions:append("view")
   opt.scrolloff = 4
   opt.sidescrolloff = 8
   opt.smoothscroll = true
