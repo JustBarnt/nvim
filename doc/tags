@@ -68,6 +68,7 @@ config-api-clangd-first_cpp	config-api-clangd.txt	/*config-api-clangd-first_cpp*
 config-api-clangd-fold_templates	config-api-clangd.txt	/*config-api-clangd-fold_templates*
 config-api-clangd-has_clangd_database_setting	config-api-clangd.txt	/*config-api-clangd-has_clangd_database_setting*
 config-api-clangd-has_database	config-api-clangd.txt	/*config-api-clangd-has_database*
+config-api-clangd-has_dotnet	config-api-clangd.txt	/*config-api-clangd-has_dotnet*
 config-api-clangd-inline_diagnostic	config-api-clangd.txt	/*config-api-clangd-inline_diagnostic*
 config-api-clangd-internal-functions	config-api-clangd.txt	/*config-api-clangd-internal-functions*
 config-api-clangd-missing_database	config-api-clangd.txt	/*config-api-clangd-missing_database*

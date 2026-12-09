@@ -332,6 +332,40 @@ T["check_dir"]["silent for a C# solution: no C++ project, nothing for clangd"] =
   eq(clangd.solution(root), nil)
 end
 
+--- A .sln holding a C++ project and a .NET one, as CCICParsing.sln holds LibUtils.NET and the C# app using it.
+---@param dotnet_project string the .NET project's path relative to the solution
+---@return string
+local function mixed_sln(dotnet_project)
+  return table.concat({
+    sln("Lib\\Lib.vcxproj"),
+    ('Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Api", "%s", "{7C2F3A1B-4D5E-4F60-9B0A-1D2E3F4A5B6C}"'):format(
+      dotnet_project
+    ),
+    "EndProject",
+  }, "\n")
+end
+
+T["check_dir"]["a solution with .NET projects too: no notice at startup; opening a C++ file still gives it"] = function()
+  project { ["App.sln"] = mixed_sln("Api\\Api.csproj"), ["Lib/a.cpp"] = "" }
+  clangd.check_dir(root)
+  eq(notes, {})
+  -- clangd starting for a C++ file of the solution: the usual notice, :VcxprojDatabase offered.
+  clangd.command(root, { "no-such-clangd" })
+  eq(#notes, 1)
+  eq(notes[1]:find("write one from App.sln", 1, true) ~= nil, true)
+end
+
+T["check_dir"]["VB and F# projects count as .NET; a CMakeLists.txt beside the solution keeps the notice"] = function()
+  project { ["App.sln"] = mixed_sln("Api\\Api.vbproj") }
+  clangd.check_dir(root)
+  project { ["App.sln"] = mixed_sln("Api\\Api.fsproj") }
+  clangd.check_dir(root)
+  eq(notes, {})
+  project { ["App.sln"] = mixed_sln("Api\\Api.csproj"), ["CMakeLists.txt"] = "project(a)" }
+  clangd.check_dir(root)
+  eq(#notes, 1)
+end
+
 T["check_dir"]["a C# and a C++ solution side by side: the notice names the C++ one"] = function()
   project { ["Api.sln"] = cs_sln, ["App.sln"] = cpp_sln }
   clangd.check_dir(root)

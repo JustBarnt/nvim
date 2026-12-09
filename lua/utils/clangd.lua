@@ -475,9 +475,24 @@ local function missing_database(root)
   notify_once(root, message)
 end
 
+--- Whether a solution also has .NET projects (C#, VB, F#). Its C++ projects are then most likely libraries the .NET
+--- side uses (C++/CLI wrappers and the native code they wrap), and Neovim is open for the .NET side.
+---@param solution string a .sln, .slnx or .vcxproj
+---@return boolean
+local function has_dotnet(solution)
+  for _, project in ipairs(require("utils.solution").projects(solution)) do
+    if project.type == "csharp" or project.type == "vb" or project.type == "fsharp" then
+      return true
+    end
+  end
+  return false
+end
+
 --- The same notice for the project in `dir` without opening a file, for Neovim started with no file (`vim`) or a
 --- :cd into a project. Only C/C++ projects: a Visual Studio solution, or a CMakeLists.txt at the root; a root marker
---- alone (.git) says nothing about the language.
+--- alone (.git) says nothing about the language. A solution with .NET projects as well gets no notice here (Brent,
+--- 2026-12-08: a C# solution with C++/CLI dependencies warned at every start); clangd's own notice still comes when a
+--- C/C++ file opens (M.command).
 ---@param dir string
 function M.check_dir(dir)
   -- A file path in `dir`: vim.fs.root starts at a path's folder, so the search includes `dir` itself.
@@ -485,7 +500,9 @@ function M.check_dir(dir)
   if not root then
     return
   end
-  if not (M.solution(root) or vim.uv.fs_stat(vim.fs.joinpath(root, "CMakeLists.txt"))) then
+  local solution = M.solution(root)
+  local cmake = vim.uv.fs_stat(vim.fs.joinpath(root, "CMakeLists.txt")) ~= nil
+  if not (solution or cmake) or (solution and not cmake and has_dotnet(solution)) then
     return
   end
   if not M.find_database(root) then

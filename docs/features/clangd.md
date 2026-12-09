@@ -138,6 +138,11 @@ directory changes, in a C++ project: a Visual Studio solution with a C++ project
 at its root. A root marker alone (`.git`) says nothing about the language, and neither does a solution of C# projects
 only, which gets no notice.
 
+A solution that has .NET projects (C#, VB or F#) as well as C++ ones gets no notice when Neovim starts either: its C++
+projects are usually libraries the .NET side uses, such as C++/CLI wrappers and the native code they wrap, and Neovim
+is open for the .NET side. The notice comes when a C or C++ file of that solution opens, as clangd starts. A
+`CMakeLists.txt` at the root still counts as a C++ project and keeps the start-up notice.
+
 `:LspInfo` shows the command and environment each clangd was started with.
 
 `:LspRestart` (`<leader>cR`) stops the buffer's LSP clients, `:LspRestart clangd` only clangd, and starts them again

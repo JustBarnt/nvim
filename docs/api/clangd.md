@@ -190,13 +190,13 @@ Defined at line 446.
 
 `clangd.check_dir(dir)`
 
-The same notice for the project in `dir` without opening a file, for Neovim started with no file (`vim`) or a :cd into a project. Only C/C++ projects: a Visual Studio solution, or a CMakeLists.txt at the root; a root marker alone (.git) says nothing about the language.
+The same notice for the project in `dir` without opening a file, for Neovim started with no file (`vim`) or a :cd into a project. Only C/C++ projects: a Visual Studio solution, or a CMakeLists.txt at the root; a root marker alone (.git) says nothing about the language. A solution with .NET projects as well gets no notice here (Brent, 2026-12-08: a C# solution with C++/CLI dependencies warned at every start); clangd's own notice still comes when a C/C++ file opens (M.command).
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `dir` | `string` |  |
 
-Defined at line 482.
+Defined at line 497.
 
 ### `command`
 
@@ -211,7 +211,7 @@ clangd's arguments and environment for a project root. When the database or the 
 
 - Returns `string[]`: cmd, table\<string, string>? env
 
-Defined at line 501.
+Defined at line 518.
 
 ### `use`
 
@@ -224,7 +224,7 @@ Saves `dir` as the database folder for a project root and restarts clangd for it
 | `root` | `string` |  |
 | `dir` | `string` |  |
 
-Defined at line 582.
+Defined at line 599.
 
 ### `fold_templates`
 
@@ -238,7 +238,7 @@ A C++ message with its long template argument lists folded to `<…>`: `fmt::bas
 
 - Returns `string`
 
-Defined at line 607.
+Defined at line 624.
 
 ### `inline_diagnostic`
 
@@ -252,7 +252,7 @@ tiny-inline-diagnostic's `format` (lua/plugins/ui/tiny-inline-diagnostic.lua): f
 
 - Returns `string?`
 
-Defined at line 655.
+Defined at line 672.
 
 ### `parse_check`
 
@@ -267,7 +267,7 @@ The errors in `clangd --check` output, as quickfix items for `file`. clangd prin
 
 - Returns `vim.quickfix.entry[]`
 
-Defined at line 678.
+Defined at line 695.
 
 ### `database_files`
 
@@ -281,7 +281,7 @@ The source files of a compile_commands.json, each once, in the database's order.
 
 - Returns `string[]`
 
-Defined at line 697.
+Defined at line 714.
 
 ### `duration`
 
@@ -295,7 +295,7 @@ A duration as the notices say it: seconds under two minutes, else whole minutes.
 
 - Returns `string`
 
-Defined at line 731.
+Defined at line 748.
 
 ### `check_estimate`
 
@@ -311,7 +311,7 @@ How long checking `count` files of `root` should take, in seconds: its last run'
 - Returns `number`: seconds
 - Returns `boolean`: measured false for the first run's guess
 
-Defined at line 754.
+Defined at line 771.
 
 ### `check`
 
@@ -323,7 +323,7 @@ Runs `clangd --check` on every file in a root's database, M.check_jobs at a time
 | --- | --- | --- |
 | `root` | `string` |  |
 
-Defined at line 776.
+Defined at line 793.
 
 ### `setup`
 
@@ -331,7 +331,7 @@ Defined at line 776.
 
 :ClangdDatabase [folder] and \<leader>cD: choose the compile_commands.json folder for the current project. Without a folder, prompts with folder completion, starting at the project root.
 
-Defined at line 884.
+Defined at line 901.
 
 ## Internal functions
 
@@ -496,6 +496,20 @@ Says, once per root, that clangd has no database there and how to give it one. A
 
 Defined at line 462.
 
+### `has_dotnet`
+
+`has_dotnet(solution)`
+
+Whether a solution also has .NET projects (C#, VB, F#). Its C++ projects are then most likely libraries the .NET side uses (C++/CLI wrappers and the native code they wrap), and Neovim is open for the .NET side.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `solution` | `string` | a .sln, .slnx or .vcxproj |
+
+- Returns `boolean`
+
+Defined at line 482.
+
 ### `current_root`
 
 `current_root()`
@@ -504,7 +518,7 @@ The project root for the current buffer: its clangd client's root, else the near
 
 - Returns `string`
 
-Defined at line 548.
+Defined at line 565.
 
 ### `restart`
 
@@ -516,7 +530,7 @@ Restarts clangd for a root and for the roots inside it, so a newly saved databas
 | --- | --- | --- |
 | `root` | `string` |  |
 
-Defined at line 560.
+Defined at line 577.
 
 ### `read_check_times`
 
@@ -526,7 +540,7 @@ The saved seconds per file, by root (store_key). A missing or damaged file reads
 
 - Returns `table<string, number>`
 
-Defined at line 740.
+Defined at line 757.
 
 ### `save_check_time`
 
@@ -539,7 +553,7 @@ Saves a run's seconds per file for its root, for the next run's estimate (M.chec
 | `root` | `string` |  |
 | `per_file` | `number` | seconds |
 
-Defined at line 765.
+Defined at line 782.
 
 ### `choose`
 
@@ -551,7 +565,7 @@ Saves `dir` as the database folder for the current project and restarts clangd f
 | --- | --- | --- |
 | `dir` | `string` |  |
 
-Defined at line 878.
+Defined at line 895.
 
 ## Settings and values
 
@@ -585,7 +599,7 @@ Template argument lists longer than this many characters fold to <…> in the sh
 
 Default: `24`
 
-Defined at line 599.
+Defined at line 616.
 
 ### `check_jobs`
 
@@ -593,13 +607,13 @@ How many clangd --check processes run at once. Each parses one translation unit 
 
 Default: `math.max(1, math.min(8, #vim.uv.cpu_info() - 1))`
 
-Defined at line 718.
+Defined at line 735.
 
 ### `check_times_file`
 
 The last :ClangdCheck's seconds per file, per project root, for the next run's estimate. In the state folder, so per machine: the same project checks at a different speed on another one. Wall time with M.check_jobs at once, so it holds while the machine and the job count stay the same. A field so tests can point it elsewhere.
 
-Defined at line 726.
+Defined at line 743.
 
 ### `check_seconds_per_file`
 
@@ -607,7 +621,7 @@ Seconds one `clangd --check` of a file takes, for the first run's guess: about 4
 
 Default: `4`
 
-Defined at line 747.
+Defined at line 764.
 
 ## Types
 

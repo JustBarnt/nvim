@@ -240,13 +240,16 @@ Defined at line 446.
 The same notice for the project in `dir` without opening a file, for Neovim
 started with no file (`vim`) or a :cd into a project. Only C/C++ projects: a
 Visual Studio solution, or a CMakeLists.txt at the root; a root marker alone
-(.git) says nothing about the language.
+(.git) says nothing about the language. A solution with .NET projects as well
+gets no notice here (Brent, 2026-12-08: a C# solution with C++/CLI
+dependencies warned at every start); clangd's own notice still comes when a
+C/C++ file opens (M.command).
 
 Parameter  Type      Description
 ---------  --------  -----------
 `dir`      `string`
 
-Defined at line 482.
+Defined at line 497.
 
 ------------------------------------------------------------------------------
 `command`                                          *config-api-clangd-command*
@@ -264,7 +267,7 @@ Parameter  Type        Description
 
 - Returns `string[]`: cmd, table<string, string>? env
 
-Defined at line 501.
+Defined at line 518.
 
 ------------------------------------------------------------------------------
 `use`                                                  *config-api-clangd-use*
@@ -280,7 +283,7 @@ Parameter  Type      Description
 `root`     `string`
 `dir`      `string`
 
-Defined at line 582.
+Defined at line 599.
 
 ------------------------------------------------------------------------------
 `fold_templates`                            *config-api-clangd-fold_templates*
@@ -299,7 +302,7 @@ Parameter  Type      Description
 
 - Returns `string`
 
-Defined at line 607.
+Defined at line 624.
 
 ------------------------------------------------------------------------------
 `inline_diagnostic`                      *config-api-clangd-inline_diagnostic*
@@ -318,7 +321,7 @@ Parameter     Type              Description
 
 - Returns `string?`
 
-Defined at line 655.
+Defined at line 672.
 
 ------------------------------------------------------------------------------
 `parse_check`                                  *config-api-clangd-parse_check*
@@ -340,7 +343,7 @@ Parameter  Type      Description
 
 - Returns `vim.quickfix.entry[]`
 
-Defined at line 678.
+Defined at line 695.
 
 ------------------------------------------------------------------------------
 `database_files`                            *config-api-clangd-database_files*
@@ -356,7 +359,7 @@ Parameter  Type      Description
 
 - Returns `string[]`
 
-Defined at line 697.
+Defined at line 714.
 
 ------------------------------------------------------------------------------
 `duration`                                        *config-api-clangd-duration*
@@ -372,7 +375,7 @@ Parameter  Type      Description
 
 - Returns `string`
 
-Defined at line 731.
+Defined at line 748.
 
 ------------------------------------------------------------------------------
 `check_estimate`                            *config-api-clangd-check_estimate*
@@ -391,7 +394,7 @@ Parameter  Type       Description
 - Returns `number`: seconds
 - Returns `boolean`: measured false for the first run's guess
 
-Defined at line 754.
+Defined at line 771.
 
 ------------------------------------------------------------------------------
 `check`                                              *config-api-clangd-check*
@@ -408,7 +411,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `root`     `string`
 
-Defined at line 776.
+Defined at line 793.
 
 ------------------------------------------------------------------------------
 `setup`                                              *config-api-clangd-setup*
@@ -419,7 +422,7 @@ Defined at line 776.
 folder for the current project. Without a folder, prompts with folder
 completion, starting at the project root.
 
-Defined at line 884.
+Defined at line 901.
 
 ==============================================================================
 Internal functions                      *config-api-clangd-internal-functions*
@@ -617,6 +620,23 @@ Parameter  Type      Description
 Defined at line 462.
 
 ------------------------------------------------------------------------------
+`has_dotnet`                                    *config-api-clangd-has_dotnet*
+
+`has_dotnet(solution)`
+
+Whether a solution also has .NET projects (C#, VB, F#). Its C++ projects are
+then most likely libraries the .NET side uses (C++/CLI wrappers and the native
+code they wrap), and Neovim is open for the .NET side.
+
+Parameter   Type      Description
+----------  --------  -------------------------
+`solution`  `string`  a .sln, .slnx or .vcxproj
+
+- Returns `boolean`
+
+Defined at line 482.
+
+------------------------------------------------------------------------------
 `current_root`                                *config-api-clangd-current_root*
 
 `current_root()`
@@ -626,7 +646,7 @@ nearest root marker, else the cwd.
 
 - Returns `string`
 
-Defined at line 548.
+Defined at line 565.
 
 ------------------------------------------------------------------------------
 `restart`                                          *config-api-clangd-restart*
@@ -643,7 +663,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `root`     `string`
 
-Defined at line 560.
+Defined at line 577.
 
 ------------------------------------------------------------------------------
 `read_check_times`                        *config-api-clangd-read_check_times*
@@ -655,7 +675,7 @@ reads as no runs yet.
 
 - Returns `table<string, number>`
 
-Defined at line 740.
+Defined at line 757.
 
 ------------------------------------------------------------------------------
 `save_check_time`                          *config-api-clangd-save_check_time*
@@ -670,7 +690,7 @@ Parameter   Type      Description
 `root`      `string`
 `per_file`  `number`  seconds
 
-Defined at line 765.
+Defined at line 782.
 
 ------------------------------------------------------------------------------
 `choose`                                            *config-api-clangd-choose*
@@ -684,7 +704,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `dir`      `string`
 
-Defined at line 878.
+Defined at line 895.
 
 ==============================================================================
 Settings and values                    *config-api-clangd-settings-and-values*
@@ -731,7 +751,7 @@ every argument's type and run to hundreds.
 
 Default: `24`
 
-Defined at line 599.
+Defined at line 616.
 
 ------------------------------------------------------------------------------
 `check_jobs`                                    *config-api-clangd-check_jobs*
@@ -742,7 +762,7 @@ while it runs.
 
 Default: `math.max(1, math.min(8, #vim.uv.cpu_info() - 1))`
 
-Defined at line 718.
+Defined at line 735.
 
 ------------------------------------------------------------------------------
 `check_times_file`                        *config-api-clangd-check_times_file*
@@ -753,7 +773,7 @@ different speed on another one. Wall time with M.check_jobs at once, so it
 holds while the machine and the job count stay the same. A field so tests can
 point it elsewhere.
 
-Defined at line 726.
+Defined at line 743.
 
 ------------------------------------------------------------------------------
 `check_seconds_per_file`            *config-api-clangd-check_seconds_per_file*
@@ -764,7 +784,7 @@ about 4 at work, on a solution whose files include windows.h, the STL and fmt
 
 Default: `4`
 
-Defined at line 747.
+Defined at line 764.
 
 ==============================================================================
 Types                                                *config-api-clangd-types*
