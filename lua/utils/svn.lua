@@ -8,6 +8,7 @@ local M = {}
 ---@class utils.svn.Buf
 ---@field root? string the working copy root, set once `svn info` answered
 ---@field failed? boolean not in a working copy: never asked again until the buffer is unloaded
+---@field blame? table<integer, utils.svn.BlameLine>|false BASE's blame by line, false when svn blame failed
 
 -- Buffers the source has tried. An entry stops mini.diff, which enables on every BufEnter, from running `svn info`
 -- again for a file outside a working copy, as its Git source does.
@@ -118,6 +119,8 @@ function M.refresh(buf)
   if not (state and state.root) then
     return
   end
+  -- BASE may have moved: its blame goes with it.
+  state.blame = nil
   local path = buf_path(buf)
   local dir = vim.fs.dirname(path)
   M.run({ "cat", "--", peg(path) }, dir, function(cat)
@@ -185,6 +188,258 @@ local function unwatch(root, buf)
   end
 end
 
+-- Blame ----------------------------------------------------------------------------------------------------------
+
+---@class utils.svn.BlameLine
+---@field rev string
+---@field author string
+---@field date string ISO 8601, UTC, as svn writes it
+
+--- The lines of `svn blame --xml`, by line number. Lines with no commit are left out.
+---@param xml string
+---@return table<integer, utils.svn.BlameLine>
+function M.parse_blame(xml)
+  local lines = {}
+  for number, body in xml:gmatch('<entry%s+line%-number="(%d+)">(.-)</entry>') do
+    local rev = body:match('revision="(%d+)"')
+    if rev then
+      lines[tonumber(number)] = {
+        rev = rev,
+        author = unescape(body:match("<author>(.-)</author>") or "?"),
+        date = body:match("<date>(.-)</date>") or "",
+      }
+    end
+  end
+  return lines
+end
+
+--- The BASE line that a buffer line was, through mini.diff's hunks, or nil when the line is new or changed (not
+--- committed yet). A delete hunk's buf_start is the line above the deleted lines.
+---@param hunks { type: string, buf_start: integer, buf_count: integer, ref_start: integer, ref_count: integer }[]
+---@param line integer
+---@return integer?
+function M.base_line(hunks, line)
+  local offset = 0
+  for _, hunk in ipairs(hunks) do
+    local last = hunk.buf_start + hunk.buf_count - 1
+    if hunk.buf_count > 0 and line >= hunk.buf_start and line <= last then
+      return nil
+    end
+    local above = hunk.type == "delete" and hunk.buf_start < line or hunk.buf_count > 0 and last < line
+    if above then
+      offset = offset + hunk.ref_count - hunk.buf_count
+    end
+  end
+  return line + offset
+end
+
+--- Seconds since the epoch of svn's UTC date (2026-12-01T14:21:48.123456Z), or nil when it doesn't parse.
+---@param iso string
+---@return integer?
+local function epoch(iso)
+  local y, mo, d, h, mi, s = iso:match("^(%d+)-(%d+)-(%d+)T(%d+):(%d+):(%d+)")
+  if not y then
+    return nil
+  end
+  -- os.time reads the table as local time; add the local offset from UTC back.
+  local now = os.time()
+  local offset = os.difftime(now, os.time(os.date("!*t", now) --[[@as osdateparam]]))
+  local t = os.time { year = y, month = mo, day = d, hour = h, min = mi, sec = s, isdst = false }
+  return math.floor(t + offset)
+end
+
+--- "3 days ago", as gitsigns' <author_time:%R> shows it.
+---@param then_ integer seconds since the epoch
+---@param now integer
+---@return string
+function M.relative_time(then_, now)
+  local seconds = math.max(0, now - then_)
+  if seconds < 60 then
+    return "just now"
+  end
+  local units = {
+    { 365 * 86400, "year" },
+    { 30 * 86400, "month" },
+    { 7 * 86400, "week" },
+    { 86400, "day" },
+    { 3600, "hour" },
+    { 60, "minute" },
+  }
+  for _, unit in ipairs(units) do
+    local count = math.floor(seconds / unit[1])
+    if count >= 1 then
+      return ("%d %s%s ago"):format(count, unit[2], count == 1 and "" or "s")
+    end
+  end
+  return "just now"
+end
+
+local blame_ns = vim.api.nvim_create_namespace("barnt/svn_blame")
+
+-- Log messages by "<root>@<rev>"; false when svn log failed.
+---@type table<string, string|false>
+local messages = {}
+
+-- Callbacks waiting on an svn call already running, by key, so a key is asked once.
+---@type table<string, fun(value: any)[]>
+local waiting = {}
+
+--- Calls `on_value` with `cache[key]`, starting `fetch` the first time; callers that come while it runs wait for the
+--- same answer.
+---@param cache table
+---@param key any
+---@param wait_key string
+---@param fetch fun(done: fun(value: any))
+---@param on_value fun(value: any)
+local function cached(cache, key, wait_key, fetch, on_value)
+  if cache[key] ~= nil then
+    return on_value(cache[key])
+  end
+  if waiting[wait_key] then
+    return table.insert(waiting[wait_key], on_value)
+  end
+  waiting[wait_key] = { on_value }
+  fetch(function(value)
+    cache[key] = value
+    local callbacks = waiting[wait_key]
+    waiting[wait_key] = nil
+    for _, callback in ipairs(callbacks) do
+      callback(value)
+    end
+  end)
+end
+
+--- The buffer's BASE blame: `svn blame` at the BASE peg, so line numbers match the reference text. Contacts the
+--- server; false when it fails (offline), until BASE changes.
+---@param buf integer
+---@param state utils.svn.Buf
+---@param on_blame fun(blame: table<integer, utils.svn.BlameLine>|false)
+local function get_blame(buf, state, on_blame)
+  cached(state, "blame", "blame:" .. buf, function(done)
+    local path = buf_path(buf)
+    M.run({ "blame", "--xml", "--", path .. "@BASE" }, vim.fs.dirname(path), function(result)
+      done(result.code == 0 and M.parse_blame(result.stdout) or false)
+    end)
+  end, function(blame)
+    if bufs[buf] == state then
+      on_blame(blame)
+    end
+  end)
+end
+
+--- The log message of a revision, from the file's history (it holds every revision its blame names).
+---@param buf integer
+---@param state utils.svn.Buf
+---@param rev string
+---@param on_message fun(message: string|false)
+local function get_message(buf, state, rev, on_message)
+  local key = state.root .. "@" .. rev
+  cached(messages, key, "log:" .. key, function(done)
+    local path = buf_path(buf)
+    M.run({ "log", "--xml", "-r", rev, "--", path .. "@BASE" }, vim.fs.dirname(path), function(result)
+      local message = result.code == 0 and result.stdout:match("<msg>(.-)</msg>") or nil
+      done(message and vim.trim(unescape(message)) or false)
+    end)
+  end, on_message)
+end
+
+--- What blame knows about a buffer line, then and as it fills in: `on_info(info)` with nil fields still unknown.
+--- `pending` is true while svn has yet to answer.
+---@param buf integer
+---@param line integer
+---@param on_info fun(info: { uncommitted?: boolean, entry?: utils.svn.BlameLine, message?: string|false, pending?: boolean })
+local function line_info(buf, line, on_info)
+  local state = bufs[buf]
+  local data = state and state.root and require("mini.diff").get_buf_data(buf)
+  if not (data and data.ref_text) then
+    return
+  end
+  local base = M.base_line(data.hunks, line)
+  if not base then
+    return on_info { uncommitted = true }
+  end
+  get_blame(buf, state, function(blame)
+    local entry = blame and blame[base]
+    if not entry then
+      return
+    end
+    on_info { entry = entry, pending = true }
+    get_message(buf, state, entry.rev, function(message)
+      on_info { entry = entry, message = message }
+    end)
+  end)
+end
+
+--- Whether current-line blame is on for the buffer: on unless <leader>ugb turned it off.
+---@param buf integer
+---@return boolean
+local function blame_on(buf)
+  return vim.b[buf].svn_blame ~= false
+end
+
+--- Current-line blame at the end of the cursor's line, formatted as gitsigns' current_line_blame_formatter in
+--- lua/plugins/git/git.lua: `<author> | <relative time> - <summary>`.
+---@param buf integer
+function M.show_blame(buf)
+  vim.api.nvim_buf_clear_namespace(buf, blame_ns, 0, -1)
+  if not blame_on(buf) or vim.api.nvim_get_current_buf() ~= buf then
+    return
+  end
+  local line = vim.fn.line(".")
+  line_info(buf, line, function(info)
+    -- The cursor may have moved, or the buffer gone, while svn ran.
+    if vim.api.nvim_get_current_buf() ~= buf or vim.fn.line(".") ~= line or not blame_on(buf) then
+      return
+    end
+    local text
+    if info.uncommitted then
+      text = "Not committed yet"
+    else
+      local when = epoch(info.entry.date)
+      text = info.entry.author .. " | " .. (when and M.relative_time(when, os.time()) or info.entry.date)
+      if info.message then
+        text = text .. " - " .. vim.split(info.message, "\n", { plain = true })[1]
+      end
+    end
+    vim.api.nvim_buf_clear_namespace(buf, blame_ns, 0, -1)
+    vim.api.nvim_buf_set_extmark(buf, blame_ns, line - 1, 0, {
+      virt_text = { { "  " .. text, "SvnBlame" } },
+      virt_text_pos = "eol",
+      hl_mode = "combine",
+    })
+  end)
+end
+
+--- `<leader>hb`: the cursor line's revision, author, date and whole log message in a float.
+---@param buf integer
+function M.blame_line(buf)
+  local line = vim.fn.line(".")
+  line_info(buf, line, function(info)
+    if info.pending then
+      return
+    end
+    local lines
+    if info.uncommitted then
+      lines = { "Not committed yet" }
+    else
+      local when = epoch(info.entry.date)
+      lines = {
+        ("r%s  %s  %s"):format(info.entry.rev, info.entry.author, when and os.date("%Y-%m-%d %H:%M", when) or ""),
+        "",
+      }
+      vim.list_extend(lines, info.message and vim.split(info.message, "\n", { plain = true }) or { "(no message)" })
+    end
+    vim.lsp.util.open_floating_preview(lines, "", { border = "rounded", focus_id = "svn_blame" })
+  end)
+end
+
+--- `<leader>ugb`: current-line blame off or on again for the buffer.
+---@param buf integer
+function M.toggle_blame(buf)
+  vim.b[buf].svn_blame = not blame_on(buf)
+  M.show_blame(buf)
+end
+
 --- The SVN keys for one buffer, on the same keys as Utils.git.gitsigns_on_attach. No stage keys: SVN has no index.
 ---@param buf integer
 function M.on_attach(buf)
@@ -230,8 +485,36 @@ function M.on_attach(buf)
     vim.cmd.copen()
   end, "All Hunks to Quickfix")
 
+  -- Blame
+  map("n", "<leader>hb", function()
+    M.blame_line(buf)
+  end, "Blame Line")
+  map("n", "<leader>ugb", function()
+    M.toggle_blame(buf)
+  end, "Toggle: Current Line Blame (SVN)")
+
   -- Text object
   map({ "o", "x" }, "ih", diff.textobject, "Inner Hunk")
+
+  -- Current-line blame, on by default as gitsigns' current_line_blame: shown when the cursor rests, gone when it
+  -- moves or the buffer is left.
+  local group = vim.api.nvim_create_augroup("barnt/svn_blame." .. buf, { clear = true })
+  vim.api.nvim_create_autocmd("CursorHold", {
+    group = group,
+    buffer = buf,
+    desc = "SVN current-line blame",
+    callback = function()
+      M.show_blame(buf)
+    end,
+  })
+  vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "InsertEnter", "BufLeave" }, {
+    group = group,
+    buffer = buf,
+    desc = "Clear the SVN current-line blame",
+    callback = function()
+      vim.api.nvim_buf_clear_namespace(buf, blame_ns, 0, -1)
+    end,
+  })
 end
 
 --- `<leader>hd`: the current buffer beside its BASE text in diff mode, BASE on the left as gitsigns' diffthis puts
@@ -312,6 +595,12 @@ end
 ---@return table
 function M.source()
   local group = vim.api.nvim_create_augroup("barnt/svn", { clear = true })
+  -- gitsigns' current-line blame colour (GitSignsCurrentLineBlame links to NonText). A colorscheme clears it.
+  local function set_hl()
+    vim.api.nvim_set_hl(0, "SvnBlame", { link = "NonText", default = true })
+  end
+  set_hl()
+  vim.api.nvim_create_autocmd("ColorScheme", { group = group, desc = "SVN blame colour", callback = set_hl })
   -- mini.diff disables on unload, but a buffer that never attached has no source to detach; forget it so :edit
   -- asks again.
   vim.api.nvim_create_autocmd("BufUnload", {

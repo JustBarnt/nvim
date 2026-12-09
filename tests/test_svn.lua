@@ -183,6 +183,121 @@ T["keys"]["<leader>hd opens BASE on the left in diff mode"] = function()
   eq(child.lua_get("vim.wo.diff"), true)
 end
 
+local blame_xml = table.concat({
+  '<?xml version="1.0" encoding="UTF-8"?>',
+  '<blame><target path="a.txt">',
+  '<entry line-number="1"><commit revision="4"><author>bob</author><date>2026-01-01T00:00:00.000000Z</date></commit></entry>',
+  '<entry line-number="2"><commit revision="4"><author>bob</author><date>2026-01-01T00:00:00.000000Z</date></commit></entry>',
+  '<entry line-number="3"><commit revision="5"><author>ann</author><date>2026-02-01T00:00:00.000000Z</date></commit></entry>',
+  "</target></blame>",
+}, "\n")
+
+local log_xml = '<log><logentry revision="5"><msg>Fix the &amp; thing\nSecond line</msg></logentry></log>'
+
+T["blame"] = MiniTest.new_set {
+  hooks = {
+    pre_case = function()
+      edit {
+        info = { code = 0, stdout = info_xml("^/Project/trunk") },
+        cat = { code = 0, stdout = "a\nb\nc\n" },
+        blame = { code = 0, stdout = blame_xml },
+        log = { code = 0, stdout = log_xml },
+      }
+      wait_ref()
+    end,
+  },
+}
+
+--- The current-line blame text after a CursorHold on `line`, waiting until it stops changing (the log message
+--- comes after the blame). nil when nothing shows.
+---@param line integer
+---@return string?
+local function blame_at(line)
+  child.lua("vim.api.nvim_win_set_cursor(0, { ..., 0 })", { line })
+  child.cmd("doautocmd CursorHold")
+  return child.lua([[
+    local ns = vim.api.nvim_get_namespaces()["barnt/svn_blame"]
+    local function text()
+      local marks = vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, { details = true })
+      return marks[1] and vim.trim(marks[1][4].virt_text[1][1]) or nil
+    end
+    vim.wait(2000, function() local t = text(); return t ~= nil and (t:find(" - ", 1, true) or t:find("Not committed")) end)
+    return text()
+  ]])
+end
+
+T["blame"]["is on by default: author, time and the log summary"] = function()
+  local text = blame_at(3)
+  eq(text:match("^ann | .- ago %- Fix the & thing$") ~= nil, true)
+end
+
+T["blame"]["a changed line is not committed yet"] = function()
+  eq(blame_at(2), "Not committed yet")
+end
+
+T["blame"]["<leader>ugb turns it off"] = function()
+  child.lua("vim.fn.maparg(' ugb', 'n', false, true).callback()")
+  eq(blame_at(3), vim.NIL)
+end
+
+T["blame"]["blame and log are each asked once"] = function()
+  blame_at(3)
+  blame_at(1)
+  blame_at(3)
+  eq({ calls("blame"), calls("log") }, { 1, 2 })
+end
+
+T["blame"]["<leader>hb shows the revision and the whole message in a float"] = function()
+  child.lua("vim.api.nvim_win_set_cursor(0, { 3, 0 })")
+  child.lua("vim.fn.maparg(' hb', 'n', false, true).callback()")
+  child.lua([[vim.wait(2000, function()
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      if vim.api.nvim_win_get_config(win).relative ~= "" then return true end
+    end
+  end)]])
+  local lines = child.lua([[
+    for _, win in ipairs(vim.api.nvim_list_wins()) do
+      if vim.api.nvim_win_get_config(win).relative ~= "" then
+        return vim.api.nvim_buf_get_lines(vim.api.nvim_win_get_buf(win), 0, -1, false)
+      end
+    end
+  ]])
+  eq(lines[1]:match("^r5  ann  2026%-0") ~= nil, true)
+  eq({ lines[3], lines[4] }, { "Fix the & thing", "Second line" })
+end
+
+T["base_line"] = MiniTest.new_set()
+
+local base_line = dofile("lua/utils/svn.lua").base_line
+
+T["base_line"]["no hunks: the same line"] = function()
+  eq(base_line({}, 4), 4)
+end
+
+T["base_line"]["inside an add or change hunk: nil"] = function()
+  eq(base_line({ { type = "add", buf_start = 2, buf_count = 2, ref_start = 1, ref_count = 0 } }, 3), nil)
+  eq(base_line({ { type = "change", buf_start = 2, buf_count = 1, ref_start = 2, ref_count = 1 } }, 2), nil)
+end
+
+T["base_line"]["below hunks: shifted by what they added and removed"] = function()
+  -- BASE a b c d; buffer a X Y b d: two lines added after a, c deleted after b.
+  local hunks = {
+    { type = "add", buf_start = 2, buf_count = 2, ref_start = 1, ref_count = 0 },
+    { type = "delete", buf_start = 4, buf_count = 0, ref_start = 3, ref_count = 1 },
+  }
+  eq(base_line(hunks, 1), 1)
+  eq(base_line(hunks, 4), 2)
+  eq(base_line(hunks, 5), 4)
+end
+
+T["relative_time"] = function()
+  local rel = dofile("lua/utils/svn.lua").relative_time
+  eq(rel(1000, 1030), "just now")
+  eq(rel(0, 3 * 3600), "3 hours ago")
+  eq(rel(0, 86400), "1 day ago")
+  eq(rel(0, 400 * 86400), "1 year ago")
+end
+
 T["branch"] = MiniTest.new_set()
 
 local svn = dofile("lua/utils/svn.lua")
