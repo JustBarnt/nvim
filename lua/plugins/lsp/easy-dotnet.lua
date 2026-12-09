@@ -30,7 +30,8 @@ return {
       -- In a .cs file, <leader>dc offers easy-dotnet's config, which opens its project picker (:Dotnet debug
       -- profile). nvim-dap reports "Run aborted" each time: the config cancels nvim-dap's run to hand over.
       auto_register_dap = true,
-      -- Samples CPU and memory for two nvim-dap-ui widgets; dap-view can't show them.
+      -- Samples CPU and memory for two nvim-dap-ui elements. Off: they would need a place in dap-ui's layout
+      -- (lua/plugins/dap/nvim-dap.lua) to show.
       mem_cpu_usage = false,
       mappings = {
         open_variable_viewer = { lhs = "T", desc = "open variable viewer" },

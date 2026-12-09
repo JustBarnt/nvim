@@ -124,14 +124,17 @@ config-api-cmake-utilscmake	config-api-cmake.txt	/*config-api-cmake-utilscmake*
 config-api-cmake-utilscmakeexecutable	config-api-cmake.txt	/*config-api-cmake-utilscmakeexecutable*
 config-api-cmake-walk	config-api-cmake.txt	/*config-api-cmake-walk*
 config-api-dap	config-api-dap.txt	/*config-api-dap*
+config-api-dap-close_ui	config-api-dap.txt	/*config-api-dap-close_ui*
 config-api-dap-cmake_program	config-api-dap.txt	/*config-api-dap-cmake_program*
 config-api-dap-cmake_targets	config-api-dap.txt	/*config-api-dap-cmake_targets*
 config-api-dap-codelldb_adapter	config-api-dap.txt	/*config-api-dap-codelldb_adapter*
 config-api-dap-conditional_breakpoint	config-api-dap.txt	/*config-api-dap-conditional_breakpoint*
 config-api-dap-cpp_configurations	config-api-dap.txt	/*config-api-dap-cpp_configurations*
+config-api-dap-element_window	config-api-dap.txt	/*config-api-dap-element_window*
 config-api-dap-executable_path	config-api-dap.txt	/*config-api-dap-executable_path*
 config-api-dap-internal-functions	config-api-dap.txt	/*config-api-dap-internal-functions*
 config-api-dap-on_session	config-api-dap.txt	/*config-api-dap-on_session*
+config-api-dap-open_ui	config-api-dap.txt	/*config-api-dap-open_ui*
 config-api-dap-php_adapter	config-api-dap.txt	/*config-api-dap-php_adapter*
 config-api-dap-php_configurations	config-api-dap.txt	/*config-api-dap-php_configurations*
 config-api-dap-php_ini_args	config-api-dap.txt	/*config-api-dap-php_ini_args*
