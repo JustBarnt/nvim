@@ -17,17 +17,16 @@ Public functions                              *config-api-ui-public-functions*
 
 `ui.in_main_window(fn)`
 
-Runs `fn` in a window that can switch buffers: the current one when it can,
-else the previous window, else the first window of the tab showing a file.
-Clicking a bufferline tab or <S-h>/<S-l> in a nvim-dap-view window failed with
-E1513 ('winfixbuf' is enabled); the buffer now opens in the code window
-instead.
+Runs `fn` in a window that shows files: the current one when it does, else the
+previous window, else the first such window of the tab. A bufferline click or
+<S-h>/<S-l> from a debugger panel opens the buffer in the code window instead
+of failing (E1513) or replacing the panel.
 
 Parameter  Type     Description
 ---------  -------  -----------
 `fn`       `fun()`
 
-Defined at line 176.
+Defined at line 173.
 
 ==============================================================================
 Internal functions                          *config-api-ui-internal-functions*
@@ -35,16 +34,17 @@ Internal functions                          *config-api-ui-internal-functions*
 ------------------------------------------------------------------------------
 `can_switch`                                        *config-api-ui-can_switch*
 
-`can_switch(win, file_only)`
+`can_switch(win)`
 
-Whether a buffer switch can happen in the window: a normal window (not
-floating) without 'winfixbuf'. nvim-dap-view, Snacks' explorer and other
-panels set 'winfixbuf' so their windows keep their buffer.
+Whether a file buffer should open in the window: a normal window (not
+floating), without 'winfixbuf', showing a file (buftype ""). Panels fail one
+of these: nvim-dap-view and Snacks' explorer set 'winfixbuf' (a switch fails
+with E1513); nvim-dap-ui's elements, the REPL and help are nofile or help
+buffers, which a switch would replace.
 
-Parameter    Type       Description
------------  ---------  ---------------------------------------
-`win`        `integer`
-`file_only`  `boolean`  also require a file buffer (buftype "")
+Parameter  Type       Description
+---------  ---------  -----------
+`win`      `integer`
 
 - Returns `boolean`
 

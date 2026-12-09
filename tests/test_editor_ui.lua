@@ -56,15 +56,17 @@ T["<S-h> and <S-l> follow bufferline's order"] = function()
   eq(child.lua_get("_G.ran"), { "BufferLineCyclePrev", "BufferLineCycleNext" })
 end
 
--- A code window with a.txt, and a panel below it the way nvim-dap-view makes one: 'winfixbuf' on, a nofile buffer.
--- b.txt is loaded but not shown. The panel is the current window.
-local function dap_panel_layout()
+-- A code window with a.txt, and a panel below it: nofile, with 'winfixbuf' as nvim-dap-view sets it, or without as
+-- nvim-dap-ui's elements are. b.txt is loaded but not shown. The panel is the current window.
+---@param winfixbuf? boolean
+local function dap_panel_layout(winfixbuf)
+  child.lua("_G.fix = ...", { winfixbuf ~= false })
   child.lua([[
     vim.cmd("edit a.txt | badd b.txt")
     _G.code_win = vim.api.nvim_get_current_win()
     vim.cmd("botright new")
     vim.bo.buftype = "nofile"
-    vim.wo.winfixbuf = true
+    vim.wo.winfixbuf = _G.fix
     _G.panel_win, _G.panel_buf = vim.api.nvim_get_current_win(), vim.api.nvim_get_current_buf()
   ]])
 end
@@ -84,6 +86,15 @@ end
 T["from a 'winfixbuf' panel, <S-l> cycles in the code window"] = function()
   load("bufferline.nvim")
   dap_panel_layout()
+  child.lua([[vim.fn.maparg("<S-l>", "n", false, true).callback()]])
+  eq(child.lua_get("vim.api.nvim_get_current_win() == _G.code_win"), true)
+  eq(child.lua_get("vim.fn.expand('%:t')"), "b.txt")
+  eq(child.lua_get("vim.api.nvim_win_get_buf(_G.panel_win) == _G.panel_buf"), true)
+end
+
+T["from a nvim-dap-ui panel (nofile, no 'winfixbuf'), <S-l> leaves the panel alone"] = function()
+  load("bufferline.nvim")
+  dap_panel_layout(false)
   child.lua([[vim.fn.maparg("<S-l>", "n", false, true).callback()]])
   eq(child.lua_get("vim.api.nvim_get_current_win() == _G.code_win"), true)
   eq(child.lua_get("vim.fn.expand('%:t')"), "b.txt")

@@ -1,5 +1,5 @@
--- Buffer switches run in a window that can take another buffer (Utils.ui.in_main_window): from a nvim-dap-view
--- window, which sets 'winfixbuf', they failed with E1513.
+-- Buffer switches run in a window that shows files (Utils.ui.in_main_window): from a debugger panel they failed
+-- with E1513 ('winfixbuf') or replaced the panel.
 ---@param command string
 local function cycle(command)
   return function()
