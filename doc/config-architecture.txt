@@ -664,7 +664,7 @@ lemminx starts, its `before_init` rebuilds a catalog (`build`
    it, then `~/.config/xml/catalog.xml` when that exists.
 
 Three namespaces are fixed (`fixed` |config-api-xml-fixed|): XSL is bound to
-the XSLT 3.0 schema's W3C URL, and XML Schema and the `xml` namespace are left
+the XSLT 2.0 schema's W3C URL, and XML Schema and the `xml` namespace are left
 to lemminx. Conflicts are asked about later, on attach (`check_buffer`
 |config-api-xml-check_buffer|): only for the namespaces the document declares,
 once per namespace and session. The answer is saved, the catalog rebuilt and
@@ -702,13 +702,21 @@ Several schemas for one namespace: ask  Brent's choice over newest-wins. Asked
 Included files dropped before           A schema split into files (MSBuild's
 conflicts                               `Microsoft.Build.xsd` includes its
                                         Core file) needs no answer
-XSL bound to XSLT 3.0                   lemminx binds no XSLT schema to a
+XSL bound to XSLT 2.0                   lemminx binds no XSLT schema to a
                                         stylesheet by itself (tested: no
-                                        `xsl:` completion). 3.0 covers the 1.0
+                                        `xsl:` completion). 2.0 covers the 1.0
                                         stylesheets too; Visual Studio's
-                                        `xslt.xsd` is 1.0 only. In the test,
-                                        lemminx downloaded the schema once
-                                        into `~/.lemminx/cache`
+                                        `xslt.xsd` is 1.0 only. 3.0 was bound
+                                        first, until a test with planted
+                                        mistakes (2026-12-08) showed lemminx
+                                        can't read it (XSD 1.1): it reported
+                                        84 errors in the schema and validated
+                                        nothing, and its completion was every
+                                        XSL element wherever the cursor was
+                                        (78 under `xsl:stylesheet`, against
+                                        2.0's 15 declarations). lemminx
+                                        downloads the schema once into
+                                        `~/.lemminx/cache`
 The personal folder outside the         Schemas from elsewhere aren't the
 dotfiles repository                     repository's to publish
 No schema validation in MSBuild files   Any element name is a property or an

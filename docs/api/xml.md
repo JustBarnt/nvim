@@ -14,7 +14,7 @@ Company and customer schemas: per machine, outside the dotfiles repo, since cust
 
 - Returns `string`
 
-Defined at line 29.
+Defined at line 31.
 
 ### `user_catalog`
 
@@ -24,7 +24,7 @@ Hand-written catalog for what the generated one can't do (DTD public ids, overri
 
 - Returns `string`
 
-Defined at line 35.
+Defined at line 37.
 
 ### `catalog_path`
 
@@ -34,7 +34,7 @@ Where the generated catalog goes.
 
 - Returns `string`
 
-Defined at line 42.
+Defined at line 44.
 
 ### `state_path`
 
@@ -44,7 +44,7 @@ Extra schema folders and the choices made between schemas of one namespace.
 
 - Returns `string`
 
-Defined at line 48.
+Defined at line 50.
 
 ### `read_state`
 
@@ -58,7 +58,7 @@ The saved state (folders added with :XmlSchemaAdd, and the schema picked per nam
 
 - Returns `utils.xml.State`
 
-Defined at line 60.
+Defined at line 62.
 
 ### `write_state`
 
@@ -71,7 +71,7 @@ Saves the state. Read before each change and written straight after (adding a fo
 | `state` | `utils.xml.State` |  |
 | `path?` | `string` | the state file; the tests pass their own |
 
-Defined at line 77.
+Defined at line 79.
 
 ### `vs_schema_dir`
 
@@ -81,7 +81,7 @@ Visual Studio's schema cache, from the newest install of any edition (found with
 
 - Returns `string?`
 
-Defined at line 89.
+Defined at line 91.
 
 ### `schema_dirs`
 
@@ -95,7 +95,7 @@ Every schema folder: Visual Studio's cache, the personal folder, and the folders
 
 - Returns `string[]`
 
-Defined at line 109.
+Defined at line 111.
 
 ### `read_schema`
 
@@ -109,7 +109,7 @@ The targetNamespace and includes of one schema; nil when it has no targetNamespa
 
 - Returns `utils.xml.Schema?`
 
-Defined at line 135.
+Defined at line 137.
 
 ### `scan`
 
@@ -123,7 +123,7 @@ Every schema (.xsd) under the folders, each read for its targetNamespace and inc
 
 - Returns `utils.xml.Schema[]`
 
-Defined at line 160.
+Defined at line 162.
 
 ### `pick`
 
@@ -139,7 +139,7 @@ One schema per namespace. Several files of one namespace are often one schema sp
 - Returns `table<string, string>`: picked namespace to path
 - Returns `utils.xml.Conflict[]`: conflicts
 
-Defined at line 185.
+Defined at line 187.
 
 ### `catalog_lines`
 
@@ -153,7 +153,7 @@ An OASIS catalog with one uri entry per namespace, sorted so a rebuild with the 
 
 - Returns `string[]`
 
-Defined at line 246.
+Defined at line 248.
 
 ### `build`
 
@@ -167,7 +167,7 @@ Scans the schema folders and writes the catalog.
 
 - Returns `{ catalog: string, count: integer, conflicts: utils.xml.Conflict[] }`
 
-Defined at line 271.
+Defined at line 273.
 
 ### `validation_filters`
 
@@ -177,7 +177,7 @@ lemminx's xml.validation.filters. MSBuild files keep their schema for completion
 
 - Returns `table[]`
 
-Defined at line 290.
+Defined at line 292.
 
 ### `catalogs`
 
@@ -187,7 +187,7 @@ lemminx's xml.catalogs: the generated catalog, then the hand-written one when it
 
 - Returns `string[]`
 
-Defined at line 300.
+Defined at line 302.
 
 ### `restart_lemminx`
 
@@ -195,7 +195,7 @@ Defined at line 300.
 
 Restarts lemminx if it runs, so it reads the rebuilt catalog (it caches grammars).
 
-Defined at line 309.
+Defined at line 311.
 
 ### `ask`
 
@@ -208,7 +208,7 @@ Asks which schema each namespace in `conflicts` uses, one picker after another, 
 | `conflicts` | `utils.xml.Conflict[]` |  |
 | `on_done?` | `fun()` |  |
 
-Defined at line 318.
+Defined at line 320.
 
 ### `on_lemminx_start`
 
@@ -216,7 +216,7 @@ Defined at line 318.
 
 before_init for lemminx: rebuild the catalog on every start. Conflicts are asked about later, when a document uses one (check_buffer): Visual Studio's cache alone has a few, for schemas you may never open.
 
-Defined at line 354.
+Defined at line 356.
 
 ### `namespaces`
 
@@ -230,7 +230,7 @@ The namespaces a document declares (xmlns and xmlns:prefix), from its first line
 
 - Returns `string[]`
 
-Defined at line 364.
+Defined at line 366.
 
 ### `check_buffer`
 
@@ -242,7 +242,7 @@ on_attach for lemminx: asks which schema to use for each namespace the document 
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 378.
+Defined at line 380.
 
 ### `add`
 
@@ -254,7 +254,7 @@ Defined at line 378.
 | --- | --- | --- |
 | `arg` | `string` |  |
 
-Defined at line 397.
+Defined at line 399.
 
 ### `show`
 
@@ -262,7 +262,7 @@ Defined at line 397.
 
 :XmlSchemas: the schema folders and the namespaces with more than one schema, to choose again.
 
-Defined at line 451.
+Defined at line 453.
 
 ## Internal functions
 
@@ -278,7 +278,7 @@ Paths compare without case and with one kind of slash, as Windows does.
 
 - Returns `string`
 
-Defined at line 127.
+Defined at line 129.
 
 ### `attr`
 
@@ -292,21 +292,21 @@ Text made safe inside a catalog's attribute: a schema path or namespace with & o
 
 - Returns `string`
 
-Defined at line 239.
+Defined at line 241.
 
 ## Settings and values
 
 ### `fixed`
 
-Namespaces whose schema is fixed here instead of taken from the folders. XSL: lemminx carries the XSLT 1.0, 2.0 and 3.0 schemas inside its binary, served for their W3C URLs without a download, but binds none of them to stylesheets by itself (tested: no completion in an .xsl file). 3.0 covers 1.0 stylesheets too, so both versions in use get it; Visual Studio's xslt.xsd would be 1.0 only. XMLSchema and the xml namespace are lemminx's own (its XSD support).
+Namespaces whose schema is fixed here instead of taken from the folders. XSL: lemminx binds no XSLT schema to a stylesheet by itself (tested: no completion in an .xsl file), and downloads the one bound here once into ~/.lemminx/cache. The XSLT 2.0 schema, which covers 1.0 stylesheets too: the 3.0 one is XSD 1.1, which lemminx's validator can't read (tested 2026-12-08: "There are '84' errors in schema-for-xslt30.xsd" on every stylesheet and nothing validated; with 2.0, a wrong attribute is an error). 3.0-only elements (xsl:iterate, xsl:try) are errors under 2.0. Visual Studio's xslt.xsd is 1.0 only. XMLSchema and the xml namespace are lemminx's own (its XSD support).
 
-Defined at line 20.
+Defined at line 22.
 
 ### `msbuild_pattern`
 
 MSBuild's project files: what Visual Studio's Microsoft.Build.xsd (in its schema cache, so in the catalog) describes.
 
-Defined at line 282.
+Defined at line 284.
 
 ## Types
 
@@ -321,7 +321,7 @@ Defined at line 10.
 | `dirs` | `string[]` | schema folders added with :XmlSchemaAdd |
 | `choices` | `table<string, string>` | namespace to the schema picked for it |
 
-Defined at line 55.
+Defined at line 57.
 
 ### `utils.xml.Schema`
 
@@ -331,7 +331,7 @@ Defined at line 55.
 | `ns` | `string` | targetNamespace |
 | `includes` | `string[]` | schemas it pulls in with xs:include (same namespace), as keys (see key) |
 
-Defined at line 123.
+Defined at line 125.
 
 ### `utils.xml.Conflict`
 
@@ -340,7 +340,7 @@ Defined at line 123.
 | `ns` | `string` |  |
 | `paths` | `string[]` | the schemas to choose between |
 
-Defined at line 178.
+Defined at line 180.
 
 ### `utils.xml.BuildOpts`
 
@@ -350,4 +350,4 @@ Defined at line 178.
 | `state?` | `utils.xml.State` | default read_state() |
 | `out?` | `string` | default catalog_path() |
 
-Defined at line 267.
+Defined at line 269.

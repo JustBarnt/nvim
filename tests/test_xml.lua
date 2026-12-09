@@ -70,12 +70,13 @@ T["pick"]["two separate schemas: first by path and a conflict, or the saved choi
   eq(conflicts, {})
 end
 
-T["pick"]["XSL gets lemminx's XSLT 3.0 schema; XMLSchema stays lemminx's own"] = function()
+T["pick"]["XSL gets the W3C's XSLT 2.0 schema; XMLSchema stays lemminx's own"] = function()
   -- Visual Studio's cache has an XSLT 1.0 xslt.xsd and an xsdschema.xsd.
   write_xsd(dir .. "/xslt.xsd", "http://www.w3.org/1999/XSL/Transform")
   write_xsd(dir .. "/xsdschema.xsd", "http://www.w3.org/2001/XMLSchema")
   local picked = xml.pick(xml.scan { dir }, {})
-  eq(picked["http://www.w3.org/1999/XSL/Transform"], "https://www.w3.org/TR/xslt-30/schema-for-xslt30.xsd")
+  -- 2.0, not 3.0: lemminx can't read the 3.0 schema (XSD 1.1), and validates nothing with it.
+  eq(picked["http://www.w3.org/1999/XSL/Transform"], "https://www.w3.org/2007/schema-for-xslt20.xsd")
   eq(picked["http://www.w3.org/2001/XMLSchema"], nil)
 end
 

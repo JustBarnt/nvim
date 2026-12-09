@@ -13,12 +13,14 @@ local M = {}
 -- after it, so the rest of a large schema is never read.
 local HEAD_BYTES = 16384
 
--- Namespaces whose schema is fixed here instead of taken from the folders. XSL: lemminx carries the XSLT 1.0, 2.0 and
--- 3.0 schemas inside its binary, served for their W3C URLs without a download, but binds none of them to stylesheets
--- by itself (tested: no completion in an .xsl file). 3.0 covers 1.0 stylesheets too, so both versions in use get it;
--- Visual Studio's xslt.xsd would be 1.0 only. XMLSchema and the xml namespace are lemminx's own (its XSD support).
+-- Namespaces whose schema is fixed here instead of taken from the folders. XSL: lemminx binds no XSLT schema to a
+-- stylesheet by itself (tested: no completion in an .xsl file), and downloads the one bound here once into
+-- ~/.lemminx/cache. The XSLT 2.0 schema, which covers 1.0 stylesheets too: the 3.0 one is XSD 1.1, which lemminx's
+-- validator can't read (tested 2026-12-08: "There are '84' errors in schema-for-xslt30.xsd" on every stylesheet and
+-- nothing validated; with 2.0, a wrong attribute is an error). 3.0-only elements (xsl:iterate, xsl:try) are errors
+-- under 2.0. Visual Studio's xslt.xsd is 1.0 only. XMLSchema and the xml namespace are lemminx's own (its XSD support).
 M.fixed = {
-  ["http://www.w3.org/1999/XSL/Transform"] = "https://www.w3.org/TR/xslt-30/schema-for-xslt30.xsd",
+  ["http://www.w3.org/1999/XSL/Transform"] = "https://www.w3.org/2007/schema-for-xslt20.xsd",
   ["http://www.w3.org/2001/XMLSchema"] = false,
   ["http://www.w3.org/XML/1998/namespace"] = false,
 }

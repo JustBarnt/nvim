@@ -63,9 +63,21 @@ For what a generated catalog can't say (DTD public ids, overrides) write your
 own: `xml\catalog.xml` under `$XDG_CONFIG_HOME`, else under `~\.config`.
 lemminx reads it after the generated one when it exists.
 
-Three namespaces are fixed: XSLT stylesheets, 1.0 ones too, get the XSLT 3.0
+Three namespaces are fixed: XSLT stylesheets, 1.0 ones too, get the XSLT 2.0
 schema, which lemminx doesn't bind to them by itself; `XMLSchema` and the
 `xml` namespace are lemminx's own.
+
+XSLT stylesheets are validated against that schema: a wrong attribute, a
+missing required one, or an unknown XSL element where XSL elements go is an
+error. Inside literal output elements (`<html>`, `<body>`) the schema is
+loose, so a misspelled XSL element there passes. XSLT 3.0-only elements
+(`xsl:iterate`, `xsl:try`, `xsl:map`) are errors and aren't completed: the
+XSLT 3.0 schema needs XSD 1.1, which lemminx can't read, so it validates
+nothing with it and reports "There are '84' errors in schema-for-xslt30.xsd"
+instead. Visual Studio validates XSLT 1.0 only. Hover shows nothing on XSL
+elements, as the W3C schemas carry no documentation. lemminx downloads the
+schema from w3.org the first time a stylesheet opens and keeps it in
+`~\.lemminx\cache`.
 
 ==============================================================================
 Two schemas, one namespace              *config-xml-two-schemas-one-namespace*

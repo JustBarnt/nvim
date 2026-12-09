@@ -29,7 +29,7 @@ customer schemas aren't Brent's to publish.
 
 - Returns `string`
 
-Defined at line 29.
+Defined at line 31.
 
 ------------------------------------------------------------------------------
 `user_catalog`                                   *config-api-xml-user_catalog*
@@ -41,7 +41,7 @@ overrides), kept in the dotfiles repo.
 
 - Returns `string`
 
-Defined at line 35.
+Defined at line 37.
 
 ------------------------------------------------------------------------------
 `catalog_path`                                   *config-api-xml-catalog_path*
@@ -52,7 +52,7 @@ Where the generated catalog goes.
 
 - Returns `string`
 
-Defined at line 42.
+Defined at line 44.
 
 ------------------------------------------------------------------------------
 `state_path`                                       *config-api-xml-state_path*
@@ -63,7 +63,7 @@ Extra schema folders and the choices made between schemas of one namespace.
 
 - Returns `string`
 
-Defined at line 48.
+Defined at line 50.
 
 ------------------------------------------------------------------------------
 `read_state`                                       *config-api-xml-read_state*
@@ -80,7 +80,7 @@ Parameter  Type      Description
 
 - Returns `utils.xml.State`
 
-Defined at line 60.
+Defined at line 62.
 
 ------------------------------------------------------------------------------
 `write_state`                                     *config-api-xml-write_state*
@@ -96,7 +96,7 @@ Parameter  Type               Description
 `state`    `utils.xml.State`
 `path?`    `string`           the state file; the tests pass their own
 
-Defined at line 77.
+Defined at line 79.
 
 ------------------------------------------------------------------------------
 `vs_schema_dir`                                 *config-api-xml-vs_schema_dir*
@@ -109,7 +109,7 @@ tools.
 
 - Returns `string?`
 
-Defined at line 89.
+Defined at line 91.
 
 ------------------------------------------------------------------------------
 `schema_dirs`                                     *config-api-xml-schema_dirs*
@@ -125,7 +125,7 @@ Parameter  Type               Description
 
 - Returns `string[]`
 
-Defined at line 109.
+Defined at line 111.
 
 ------------------------------------------------------------------------------
 `read_schema`                                     *config-api-xml-read_schema*
@@ -141,7 +141,7 @@ Parameter  Type      Description
 
 - Returns `utils.xml.Schema?`
 
-Defined at line 135.
+Defined at line 137.
 
 ------------------------------------------------------------------------------
 `scan`                                                   *config-api-xml-scan*
@@ -159,7 +159,7 @@ Parameter  Type        Description
 
 - Returns `utils.xml.Schema[]`
 
-Defined at line 160.
+Defined at line 162.
 
 ------------------------------------------------------------------------------
 `pick`                                                   *config-api-xml-pick*
@@ -180,7 +180,7 @@ Parameter  Type                     Description
 - Returns `table<string, string>`: picked namespace to path
 - Returns `utils.xml.Conflict[]`: conflicts
 
-Defined at line 185.
+Defined at line 187.
 
 ------------------------------------------------------------------------------
 `catalog_lines`                                 *config-api-xml-catalog_lines*
@@ -196,7 +196,7 @@ Parameter  Type                     Description
 
 - Returns `string[]`
 
-Defined at line 246.
+Defined at line 248.
 
 ------------------------------------------------------------------------------
 `build`                                                 *config-api-xml-build*
@@ -212,7 +212,7 @@ Parameter  Type                   Description
 - Returns
   `{ catalog: string, count: integer, conflicts: utils.xml.Conflict[] }`
 
-Defined at line 271.
+Defined at line 273.
 
 ------------------------------------------------------------------------------
 `validation_filters`                       *config-api-xml-validation_filters*
@@ -230,7 +230,7 @@ replaces them.
 
 - Returns `table[]`
 
-Defined at line 290.
+Defined at line 292.
 
 ------------------------------------------------------------------------------
 `catalogs`                                           *config-api-xml-catalogs*
@@ -242,7 +242,7 @@ it exists.
 
 - Returns `string[]`
 
-Defined at line 300.
+Defined at line 302.
 
 ------------------------------------------------------------------------------
 `restart_lemminx`                             *config-api-xml-restart_lemminx*
@@ -252,7 +252,7 @@ Defined at line 300.
 Restarts lemminx if it runs, so it reads the rebuilt catalog (it caches
 grammars).
 
-Defined at line 309.
+Defined at line 311.
 
 ------------------------------------------------------------------------------
 `ask`                                                     *config-api-xml-ask*
@@ -267,7 +267,7 @@ Parameter    Type                    Description
 `conflicts`  `utils.xml.Conflict[]`
 `on_done?`   `fun()`
 
-Defined at line 318.
+Defined at line 320.
 
 ------------------------------------------------------------------------------
 `on_lemminx_start`                           *config-api-xml-on_lemminx_start*
@@ -278,7 +278,7 @@ before_init for lemminx: rebuild the catalog on every start. Conflicts are
 asked about later, when a document uses one (check_buffer): Visual Studio's
 cache alone has a few, for schemas you may never open.
 
-Defined at line 354.
+Defined at line 356.
 
 ------------------------------------------------------------------------------
 `namespaces`                                       *config-api-xml-namespaces*
@@ -294,7 +294,7 @@ Parameter  Type       Description
 
 - Returns `string[]`
 
-Defined at line 364.
+Defined at line 366.
 
 ------------------------------------------------------------------------------
 `check_buffer`                                   *config-api-xml-check_buffer*
@@ -308,7 +308,7 @@ Parameter  Type       Description
 ---------  ---------  -----------
 `buf`      `integer`
 
-Defined at line 378.
+Defined at line 380.
 
 ------------------------------------------------------------------------------
 `add`                                                     *config-api-xml-add*
@@ -324,7 +324,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `arg`      `string`
 
-Defined at line 397.
+Defined at line 399.
 
 ------------------------------------------------------------------------------
 `show`                                                   *config-api-xml-show*
@@ -334,7 +334,7 @@ Defined at line 397.
 :XmlSchemas: the schema folders and the namespaces with more than one schema,
 to choose again.
 
-Defined at line 451.
+Defined at line 453.
 
 ==============================================================================
 Internal functions                         *config-api-xml-internal-functions*
@@ -352,7 +352,7 @@ Parameter  Type      Description
 
 - Returns `string`
 
-Defined at line 127.
+Defined at line 129.
 
 ------------------------------------------------------------------------------
 `attr`                                                   *config-api-xml-attr*
@@ -369,7 +369,7 @@ Parameter  Type      Description
 
 - Returns `string`
 
-Defined at line 239.
+Defined at line 241.
 
 ==============================================================================
 Settings and values                       *config-api-xml-settings-and-values*
@@ -378,13 +378,16 @@ Settings and values                       *config-api-xml-settings-and-values*
 `fixed`                                                 *config-api-xml-fixed*
 
 Namespaces whose schema is fixed here instead of taken from the folders. XSL:
-lemminx carries the XSLT 1.0, 2.0 and 3.0 schemas inside its binary, served
-for their W3C URLs without a download, but binds none of them to stylesheets
-by itself (tested: no completion in an .xsl file). 3.0 covers 1.0 stylesheets
-too, so both versions in use get it; Visual Studio's xslt.xsd would be 1.0
-only. XMLSchema and the xml namespace are lemminx's own (its XSD support).
+lemminx binds no XSLT schema to a stylesheet by itself (tested: no completion
+in an .xsl file), and downloads the one bound here once into ~/.lemminx/cache.
+The XSLT 2.0 schema, which covers 1.0 stylesheets too: the 3.0 one is XSD 1.1,
+which lemminx's validator can't read (tested 2026-12-08: "There are '84'
+errors in schema-for-xslt30.xsd" on every stylesheet and nothing validated;
+with 2.0, a wrong attribute is an error). 3.0-only elements (xsl:iterate,
+xsl:try) are errors under 2.0. Visual Studio's xslt.xsd is 1.0 only. XMLSchema
+and the xml namespace are lemminx's own (its XSD support).
 
-Defined at line 20.
+Defined at line 22.
 
 ------------------------------------------------------------------------------
 `msbuild_pattern`                             *config-api-xml-msbuild_pattern*
@@ -392,7 +395,7 @@ Defined at line 20.
 MSBuild's project files: what Visual Studio's Microsoft.Build.xsd (in its
 schema cache, so in the catalog) describes.
 
-Defined at line 282.
+Defined at line 284.
 
 ==============================================================================
 Types                                                   *config-api-xml-types*
@@ -410,7 +413,7 @@ Field      Type                     Description
 `dirs`     `string[]`               schema folders added with :XmlSchemaAdd
 `choices`  `table<string, string>`  namespace to the schema picked for it
 
-Defined at line 55.
+Defined at line 57.
 
 ------------------------------------------------------------------------------
 `utils.xml.Schema`                             *config-api-xml-utilsxmlschema*
@@ -422,7 +425,7 @@ Field       Type        Description
 `includes`  `string[]`  schemas it pulls in with xs:include (same namespace),
                         as keys (see key)
 
-Defined at line 123.
+Defined at line 125.
 
 ------------------------------------------------------------------------------
 `utils.xml.Conflict`                         *config-api-xml-utilsxmlconflict*
@@ -432,7 +435,7 @@ Field    Type        Description
 `ns`     `string`
 `paths`  `string[]`  the schemas to choose between
 
-Defined at line 178.
+Defined at line 180.
 
 ------------------------------------------------------------------------------
 `utils.xml.BuildOpts`                       *config-api-xml-utilsxmlbuildopts*
@@ -443,6 +446,6 @@ Field     Type               Description
 `state?`  `utils.xml.State`  default read_state()
 `out?`    `string`           default catalog_path()
 
-Defined at line 267.
+Defined at line 269.
 
 vim:tw=78:ts=8:noet:ft=help:norl:

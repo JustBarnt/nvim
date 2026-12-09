@@ -406,7 +406,7 @@ every time lemminx starts, its `before_init` rebuilds a catalog ([`build`](api/x
    written to `stdpath("cache")/lemminx/catalog.xml`. lemminx's `xml.catalogs` lists it, then
    `~/.config/xml/catalog.xml` when that exists.
 
-Three namespaces are fixed ([`fixed`](api/xml.md#fixed)): XSL is bound to the XSLT 3.0 schema's W3C URL, and XML
+Three namespaces are fixed ([`fixed`](api/xml.md#fixed)): XSL is bound to the XSLT 2.0 schema's W3C URL, and XML
 Schema and the `xml` namespace are left to lemminx. Conflicts are asked about later, on attach
 ([`check_buffer`](api/xml.md#check_buffer)): only for the namespaces the document declares, once per namespace and
 session. The answer is saved, the catalog rebuilt and lemminx restarted, since it caches grammars.
@@ -430,7 +430,7 @@ Decisions:
 | Rebuilt on every lemminx start | A new schema needs no config change |
 | Several schemas for one namespace: ask | Brent's choice over newest-wins. Asked when a document uses the namespace, not at start-up: Visual Studio's cache alone has a few, for schemas you may never open |
 | Included files dropped before conflicts | A schema split into files (MSBuild's `Microsoft.Build.xsd` includes its Core file) needs no answer |
-| XSL bound to XSLT 3.0 | lemminx binds no XSLT schema to a stylesheet by itself (tested: no `xsl:` completion). 3.0 covers the 1.0 stylesheets too; Visual Studio's `xslt.xsd` is 1.0 only. In the test, lemminx downloaded the schema once into `~/.lemminx/cache` |
+| XSL bound to XSLT 2.0 | lemminx binds no XSLT schema to a stylesheet by itself (tested: no `xsl:` completion). 2.0 covers the 1.0 stylesheets too; Visual Studio's `xslt.xsd` is 1.0 only. 3.0 was bound first, until a test with planted mistakes (2026-12-08) showed lemminx can't read it (XSD 1.1): it reported 84 errors in the schema and validated nothing, and its completion was every XSL element wherever the cursor was (78 under `xsl:stylesheet`, against 2.0's 15 declarations). lemminx downloads the schema once into `~/.lemminx/cache` |
 | The personal folder outside the dotfiles repository | Schemas from elsewhere aren't the repository's to publish |
 | No schema validation in MSBuild files | Any element name is a property or an item type, and `Condition` goes on any of them, which the schema can't say: 19 errors in its own `Microsoft.Build.CommonTypes.xsd`. Visual Studio reports none of these either |
 | XML indented by Neovim's `XmlIndentGet`, with 0 as its second argument | nvim-treesitter's `indentexpr` collects the indent captures of the whole file on every call, cached per tree root, and every edit makes a new root. With 1, `XmlIndentGet` finds tags through regex syntax groups, which Treesitter highlighting replaces, and indents nothing |
