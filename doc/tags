@@ -681,7 +681,9 @@ config-api-svn-attach	config-api-svn.txt	/*config-api-svn-attach*
 config-api-svn-branch	config-api-svn.txt	/*config-api-svn-branch*
 config-api-svn-buf_path	config-api-svn.txt	/*config-api-svn-buf_path*
 config-api-svn-detach	config-api-svn.txt	/*config-api-svn-detach*
+config-api-svn-diff_this	config-api-svn.txt	/*config-api-svn-diff_this*
 config-api-svn-internal-functions	config-api-svn.txt	/*config-api-svn-internal-functions*
+config-api-svn-on_attach	config-api-svn.txt	/*config-api-svn-on_attach*
 config-api-svn-parse_info	config-api-svn.txt	/*config-api-svn-parse_info*
 config-api-svn-peg	config-api-svn.txt	/*config-api-svn-peg*
 config-api-svn-public-functions	config-api-svn.txt	/*config-api-svn-public-functions*

@@ -60,6 +60,26 @@ Sets the buffer's reference text: its BASE copy (`svn cat` reads a working-copy 
 
 Defined at line 116.
 
+### `on_attach`
+
+`svn.on_attach(buf)`
+
+The SVN keys for one buffer, on the same keys as Utils.git.gitsigns_on_attach. No stage keys: SVN has no index.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `buf` | `integer` |  |
+
+Defined at line 190.
+
+### `diff_this`
+
+`svn.diff_this()`
+
+`<leader>hd`: the current buffer beside its BASE text in diff mode, BASE on the left as gitsigns' diffthis puts the index. The BASE buffer is a scratch buffer that goes when its window closes.
+
+Defined at line 239.
+
 ### `source`
 
 `svn.source()`
@@ -68,7 +88,7 @@ The mini.diff source. No apply_hunks: SVN has nothing to stage.
 
 - Returns `table`
 
-Defined at line 236.
+Defined at line 313.
 
 ## Internal functions
 
@@ -165,7 +185,7 @@ The source's attach: `svn info` on the file's folder, then the watcher and the r
 
 - Returns `false?`
 
-Defined at line 192.
+Defined at line 268.
 
 ### `detach`
 
@@ -177,7 +197,7 @@ The source's detach, called when mini.diff disables the buffer (:edit, unload).
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 223.
+Defined at line 300.
 
 ## Types
 

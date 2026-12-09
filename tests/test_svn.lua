@@ -29,6 +29,7 @@ local function start()
   child.lua("vim.opt.rtp:prepend(...)", { H.root })
   child.lua(
     [=[
+    vim.g.mapleader = " "
     _G.Utils = require("utils")
     _G.svn_calls, _G.svn_replies = {}, {}
     Utils.svn.run = function(args, cwd, on_done)
@@ -133,6 +134,53 @@ T["a change to .svn/wc.db reads BASE again"] = function()
     "vim.wait(3000, function() return #vim.tbl_filter(function(c) return c == 'cat' end, _G.svn_calls) > 1 end)"
   )
   eq(calls("cat"), 2)
+end
+
+T["keys"] = MiniTest.new_set {
+  hooks = {
+    pre_case = function()
+      edit { info = { code = 0, stdout = info_xml("^/Project/trunk") }, cat = { code = 0, stdout = "a\nb\nc\n" } }
+      wait_ref()
+    end,
+  },
+}
+
+--- Runs a buffer key's callback in normal mode.
+---@param lhs string
+local function press(lhs)
+  child.lua("vim.fn.maparg(..., 'n', false, true).callback()", { lhs })
+end
+
+T["keys"]["are the gitsigns keys, set on the buffer"] = function()
+  for _, lhs in ipairs { "]h", "[h", "<leader>hr", "<leader>hR", "<leader>hp", "<leader>hd", "<leader>hq" } do
+    eq(child.lua_get("vim.fn.maparg(..., 'n', false, true).buffer", { lhs }), 1)
+  end
+  eq(child.lua_get("vim.fn.maparg('ih', 'o', false, true).buffer"), 1)
+end
+
+T["keys"]["]h goes to the next hunk, [h back"] = function()
+  child.lua("vim.api.nvim_win_set_cursor(0, { 1, 0 })")
+  press("]h")
+  eq(child.lua_get("vim.fn.line('.')"), 2)
+  child.lua("vim.api.nvim_win_set_cursor(0, { 3, 0 })")
+  press("[h")
+  eq(child.lua_get("vim.fn.line('.')"), 2)
+end
+
+T["keys"]["<leader>hr resets the hunk under the cursor to BASE"] = function()
+  child.lua("vim.api.nvim_win_set_cursor(0, { 2, 0 })")
+  press("<leader>hr")
+  eq(child.lua_get("vim.api.nvim_buf_get_lines(0, 0, -1, false)"), { "a", "b", "c" })
+end
+
+T["keys"]["<leader>hd opens BASE on the left in diff mode"] = function()
+  press("<leader>hd")
+  eq(child.lua_get("#vim.api.nvim_tabpage_list_wins(0)"), 2)
+  eq(child.lua_get("vim.wo.diff"), true)
+  eq(child.lua_get("vim.fn.expand('%:t')"), "a.txt")
+  child.cmd("wincmd h")
+  eq(child.lua_get("vim.api.nvim_buf_get_lines(0, 0, -1, false)"), { "a", "b", "c" })
+  eq(child.lua_get("vim.wo.diff"), true)
 end
 
 T["branch"] = MiniTest.new_set()

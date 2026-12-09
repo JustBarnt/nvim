@@ -185,6 +185,82 @@ local function unwatch(root, buf)
   end
 end
 
+--- The SVN keys for one buffer, on the same keys as Utils.git.gitsigns_on_attach. No stage keys: SVN has no index.
+---@param buf integer
+function M.on_attach(buf)
+  local diff = require("mini.diff")
+  local function map(mode, lhs, rhs, desc)
+    vim.keymap.set(mode, lhs, rhs, { buffer = buf, desc = desc })
+  end
+  local function nav(direction)
+    diff.goto_hunk(direction)
+  end
+  local function reset(line_start, line_end)
+    diff.do_hunks(buf, "reset", { line_start = line_start, line_end = line_end })
+  end
+
+  -- Navigation
+  map("n", "]h", Utils.git.hunk_motion("next", nav), "Next Hunk")
+  map("n", "[h", Utils.git.hunk_motion("prev", nav), "Previous Hunk")
+
+  -- Actions
+  map("n", "<leader>hr", function()
+    reset(vim.fn.line("."), vim.fn.line("."))
+  end, "Reset Hunk")
+  map("v", "<leader>hr", function()
+    local a, b = vim.fn.line("."), vim.fn.line("v")
+    vim.cmd.normal { "\27", bang = true }
+    reset(math.min(a, b), math.max(a, b))
+  end, "Reset Hunk (Visual)")
+  map("n", "<leader>hR", function()
+    diff.do_hunks(buf, "reset")
+  end, "Reset Buffer")
+  map("n", "<leader>hp", function()
+    diff.toggle_overlay(buf)
+  end, "Preview Hunks (Overlay)")
+  map("n", "<leader>hd", M.diff_this, "Diff This (BASE)")
+
+  -- Quickfix
+  map("n", "<leader>hq", function()
+    vim.fn.setqflist(diff.export("qf", { scope = "current" }))
+    vim.cmd.copen()
+  end, "Buffer Hunks to Quickfix")
+  map("n", "<leader>hQ", function()
+    vim.fn.setqflist(diff.export("qf", { scope = "all" }))
+    vim.cmd.copen()
+  end, "All Hunks to Quickfix")
+
+  -- Text object
+  map({ "o", "x" }, "ih", diff.textobject, "Inner Hunk")
+end
+
+--- `<leader>hd`: the current buffer beside its BASE text in diff mode, BASE on the left as gitsigns' diffthis puts
+--- the index. The BASE buffer is a scratch buffer that goes when its window closes.
+function M.diff_this()
+  local buf = vim.api.nvim_get_current_buf()
+  local data = require("mini.diff").get_buf_data(buf)
+  if not (data and data.ref_text) then
+    return vim.notify("No SVN BASE text for this buffer", vim.log.levels.WARN)
+  end
+  local lines = vim.split(data.ref_text, "\n", { plain = true })
+  if lines[#lines] == "" then
+    table.remove(lines)
+  end
+  local filetype = vim.bo[buf].filetype
+  vim.cmd.diffthis()
+  vim.cmd("leftabove vnew")
+  local base = vim.api.nvim_get_current_buf()
+  vim.api.nvim_buf_set_lines(base, 0, -1, false, lines)
+  vim.bo[base].buftype = "nofile"
+  vim.bo[base].bufhidden = "wipe"
+  vim.bo[base].modifiable = false
+  vim.bo[base].filetype = filetype
+  -- A second split of the same file would clash on the name; the first keeps it.
+  pcall(vim.api.nvim_buf_set_name, base, "svn://BASE/" .. vim.fn.fnamemodify(vim.api.nvim_buf_get_name(buf), ":t"))
+  vim.cmd.diffthis()
+  vim.cmd.wincmd("p")
+end
+
 --- The source's attach: `svn info` on the file's folder, then the watcher and the reference text, or
 --- MiniDiff.fail_attach when the folder is not in a working copy. false when there is nothing to ask about.
 ---@param buf integer
@@ -214,6 +290,7 @@ local function attach(buf)
     vim.b[buf].svn_root = info.root
     vim.b[buf].svn_branch = M.branch(info.url)
     watch(info.root, buf)
+    M.on_attach(buf)
     M.refresh(buf)
   end)
 end
