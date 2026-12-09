@@ -93,6 +93,10 @@ Focus mode |config-focus|   `config-focus`          Fading the code outside
 Cheat sheet                 `config-cheatsheet`     `<leader>sk`: a float of
 |config-cheatsheet|                                 keymap cards, one per
                                                     which-key group
+SVN |config-svn|            `config-svn`            gitsigns-like signs, hunk
+                                                    keys, statusline counts
+                                                    and blame for SVN working
+                                                    copies
 
 Installing the config, and the programs it needs, is in the repository's
 `README.md`.

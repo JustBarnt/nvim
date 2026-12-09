@@ -53,7 +53,7 @@ there.
 | coding | blink.cmp for completion, with blink.compat for Overseer's nvim-cmp source in task forms; overseer for tasks |
 | lsp | nvim-lspconfig, mason, lazydev, rustaceanvim and crates.nvim, easy-dotnet, SchemaStore, classlayout |
 | formatting | conform |
-| git | neogit with diffview, codediff, gitsigns |
+| git | neogit with diffview, codediff, gitsigns; mini.diff for SVN ([SVN](features/svn.md)) |
 | dap | nvim-dap with nvim-dap-view |
 | (top level) | nvim-treesitter and its textobjects, in `lua/plugins/treesitter.lua` |
 

@@ -927,6 +927,11 @@ config-solution-view-snacks-updates	config-solution-view.txt	/*config-solution-v
 config-solution-view-staying-current	config-solution-view.txt	/*config-solution-view-staying-current*
 config-solution-view-what-it-remembers	config-solution-view.txt	/*config-solution-view-what-it-remembers*
 config-solution-view-what-it-shows	config-solution-view.txt	/*config-solution-view-what-it-shows*
+config-svn	config-svn.txt	/*config-svn*
+config-svn-blame	config-svn.txt	/*config-svn-blame*
+config-svn-keys	config-svn.txt	/*config-svn-keys*
+config-svn-signs	config-svn.txt	/*config-svn-signs*
+config-svn-statusline	config-svn.txt	/*config-svn-statusline*
 config-tasks	config-tasks.txt	/*config-tasks*
 config-tasks-cakephp	config-tasks.txt	/*config-tasks-cakephp*
 config-tasks-cmake	config-tasks.txt	/*config-tasks-cmake*
