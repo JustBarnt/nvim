@@ -118,7 +118,9 @@ Module                                  What it is
                                         curl.
 `utils.ui` |config-api-ui|              Icons shared by the UI plugins (signs,
                                         diagnostics, completion kinds, mason),
-                                        so every place shows the same ones.
+                                        so every place shows the same ones,
+                                        and the window bufferline switches
+                                        buffers in.
 `utils.vcxproj` |config-api-vcxproj|    compile_commands.json for Visual
                                         Studio C++ projects (.vcxproj), so
                                         clangd works on them.

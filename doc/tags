@@ -728,9 +728,13 @@ config-api-treesitter-use_fetched_grammars	config-api-treesitter.txt	/*config-ap
 config-api-treesitter-utilstreesitter	config-api-treesitter.txt	/*config-api-treesitter-utilstreesitter*
 config-api-treesitter-xml_indent	config-api-treesitter.txt	/*config-api-treesitter-xml_indent*
 config-api-ui	config-api-ui.txt	/*config-api-ui*
+config-api-ui-can_switch	config-api-ui.txt	/*config-api-ui-can_switch*
 config-api-ui-icons	config-api-ui.txt	/*config-api-ui-icons*
+config-api-ui-in_main_window	config-api-ui.txt	/*config-api-ui-in_main_window*
+config-api-ui-internal-functions	config-api-ui.txt	/*config-api-ui-internal-functions*
 config-api-ui-key_groups	config-api-ui.txt	/*config-api-ui-key_groups*
 config-api-ui-kind_filter	config-api-ui.txt	/*config-api-ui-kind_filter*
+config-api-ui-public-functions	config-api-ui.txt	/*config-api-ui-public-functions*
 config-api-ui-settings-and-values	config-api-ui.txt	/*config-api-ui-settings-and-values*
 config-api-ui-types	config-api-ui.txt	/*config-api-ui-types*
 config-api-ui-utilsui	config-api-ui.txt	/*config-api-ui-utilsui*
