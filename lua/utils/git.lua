@@ -3,17 +3,18 @@
 ---@class utils.git
 local M = {}
 
---- A hunk motion: gitsigns' next or previous hunk, except in diff mode, where Vim's own ]c / [c move between
---- changes. main had these reversed (`]c` went to the previous hunk) and on ]c/[c, which step 3 gave to
---- Treesitter class moves.
+--- A hunk motion: the next or previous hunk, except in diff mode, where Vim's own ]c / [c move between changes.
+--- main had these reversed (`]c` went to the previous hunk) and on ]c/[c, which step 3 gave to Treesitter class
+--- moves. SVN buffers pass mini.diff's motion as `nav` (lua/utils/svn.lua).
 ---@param direction "next"|"prev"
+---@param nav? fun(direction: "next"|"prev") moves to the hunk; gitsigns' nav_hunk when nil
 ---@return fun()
-function M.hunk_motion(direction)
+function M.hunk_motion(direction, nav)
   return function()
     if vim.wo.diff then
       vim.cmd.normal { direction == "next" and "]c" or "[c", bang = true }
     else
-      require("gitsigns").nav_hunk(direction)
+      (nav or require("gitsigns").nav_hunk)(direction)
     end
   end
 end

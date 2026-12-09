@@ -32,6 +32,7 @@ One page per module in `lua/utils/`, generated from the code's comments: what ea
 | [`utils.solution_view`](api/solution_view.md) | The solution view: Snacks' explorer in a second mode, showing a Visual Studio solution as Solution Explorer does. |
 | [`utils.statusline-icons`](api/statusline-icons.md) | Icons for the statusline, each with its own highlight group coloured from the theme. |
 | [`utils.statusline`](api/statusline.md) | The statusline (terminal only: VSNeo would draw it inside Visual Studio). |
+| [`utils.svn`](api/svn.md) | SVN signs for working copies at work: a mini.diff source (lua/plugins/git/svn.lua) whose reference text is the file's BASE copy, the pristine text svn keeps under .svn. |
 | [`utils.treesitter`](api/treesitter.md) | Treesitter helpers: whether a parser or query exists, foldexpr and indentexpr that fall back when one doesn't, and grammar sources fetched with git so parsers compile without curl. |
 | [`utils.ui`](api/ui.md) | Icons shared by the UI plugins (signs, diagnostics, completion kinds, mason), so every place shows the same ones. |
 | [`utils.vcxproj`](api/vcxproj.md) | compile_commands.json for Visual Studio C++ projects (.vcxproj), so clangd works on them. |
