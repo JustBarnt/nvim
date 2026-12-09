@@ -20,6 +20,7 @@
 ---@field solution_files utils.solution_files
 ---@field solution_view utils.solution_view
 ---@field statuslines utils.statusline
+---@field svn utils.svn
 ---@field treesitter utils.treesitter
 ---@field ui utils.ui
 ---@field vcxproj utils.vcxproj

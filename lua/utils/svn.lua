@@ -1,0 +1,261 @@
+-- SVN signs for working copies at work: a mini.diff source (lua/plugins/git/svn.lua) whose reference text is the
+-- file's BASE copy, the pristine text svn keeps under .svn. Reading it needs no server, so signs work offline. Git
+-- files fail to attach here and stay with gitsigns.
+
+---@class utils.svn
+local M = {}
+
+---@class utils.svn.Buf
+---@field root? string the working copy root, set once `svn info` answered
+---@field failed? boolean not in a working copy: never asked again until the buffer is unloaded
+
+-- Buffers the source has tried. An entry stops mini.diff, which enables on every BufEnter, from running `svn info`
+-- again for a file outside a working copy, as its Git source does.
+---@type table<integer, utils.svn.Buf>
+local bufs = {}
+
+---@class utils.svn.Watch
+---@field event uv.uv_fs_event_t
+---@field timer uv.uv_timer_t
+---@field bufs table<integer, true>
+
+-- One .svn watcher per working copy, shared by its buffers.
+---@type table<string, utils.svn.Watch>
+local watches = {}
+
+--- Runs svn with `args` in `cwd` and calls `on_done` on the main loop. Every svn call goes through here, so tests can
+--- replace it. --non-interactive: a credential prompt would wait forever on a hidden stdin. text: \r\n becomes \n.
+---@param args string[]
+---@param cwd string
+---@param on_done fun(result: { code: integer, stdout: string })
+function M.run(args, cwd, on_done)
+  local cmd = vim.list_extend({ "svn", "--non-interactive" }, args)
+  local ok = pcall(vim.system, cmd, { cwd = cwd, text = true }, function(result)
+    vim.schedule(function()
+      on_done { code = result.code, stdout = result.stdout or "" }
+    end)
+  end)
+  if not ok then
+    vim.schedule(function()
+      on_done { code = -1, stdout = "" }
+    end)
+  end
+end
+
+--- A path as svn reads it: a trailing @ is an empty peg revision, so an @ in the name stays part of the name.
+---@param path string
+---@return string
+local function peg(path)
+  return path .. "@"
+end
+
+local entities = { amp = "&", lt = "<", gt = ">", quot = '"', apos = "'" }
+
+--- XML text with its five entities turned back into characters: a path may hold &.
+---@param text string
+---@return string
+local function unescape(text)
+  return (text:gsub("&(%a+);", entities))
+end
+
+--- The working copy root and repository-relative URL from `svn info --xml`, or nil when either is missing.
+---@param xml string
+---@return { root: string, url: string }?
+function M.parse_info(xml)
+  local root = xml:match("<wcroot%-abspath>(.-)</wcroot%-abspath>")
+  local url = xml:match("<relative%-url>(.-)</relative%-url>")
+  if not (root and url) then
+    return nil
+  end
+  return { root = vim.fs.normalize(unescape(root)), url = vim.uri_decode(unescape(url)) }
+end
+
+--- What the statusline shows for a repository-relative URL. Work repos lay out `^/<Project>/trunk`,
+--- `branches/<name>` and `tags/<name>`, in any case: trunk, the branch name alone as Git shows one, or tags/<name>.
+--- Any other layout: the URL without ^/.
+---@param url string
+---@return string
+function M.branch(url)
+  local path = url:gsub("^%^/", "")
+  local parts = vim.split(path, "/", { trimempty = true })
+  for i, part in ipairs(parts) do
+    local name = part:lower()
+    if name == "trunk" then
+      return "trunk"
+    elseif name == "branches" and parts[i + 1] then
+      return parts[i + 1]
+    elseif name == "tags" and parts[i + 1] then
+      return "tags/" .. parts[i + 1]
+    end
+  end
+  return path
+end
+
+--- The buffer's file, or "" when it has none. A new file not yet on disk keeps its name, so it shows as added.
+---@param buf integer
+---@return string
+local function buf_path(buf)
+  local name = vim.api.nvim_buf_get_name(buf)
+  if name == "" then
+    return ""
+  end
+  return vim.fs.normalize(vim.uv.fs_realpath(name) or name)
+end
+
+--- Sets mini.diff's reference text; pcall, as the buffer may have been disabled while svn ran.
+---@param buf integer
+---@param text string?
+local function set_ref(buf, text)
+  pcall(require("mini.diff").set_ref_text, buf, text)
+end
+
+--- Sets the buffer's reference text: its BASE copy (`svn cat` reads a working-copy path at BASE, offline). A file
+--- svn can't cat: '' when it is unversioned (?) or scheduled for addition (A), so every line shows as added, as
+--- gitsigns' attach_to_untracked does; nothing for anything else (ignored, missing).
+---@param buf integer
+function M.refresh(buf)
+  local state = bufs[buf]
+  if not (state and state.root) then
+    return
+  end
+  local path = buf_path(buf)
+  local dir = vim.fs.dirname(path)
+  M.run({ "cat", "--", peg(path) }, dir, function(cat)
+    if bufs[buf] ~= state or not vim.api.nvim_buf_is_valid(buf) then
+      return
+    end
+    if cat.code == 0 then
+      return set_ref(buf, cat.stdout)
+    end
+    M.run({ "status", "--depth", "empty", "--", peg(path) }, dir, function(status)
+      if bufs[buf] ~= state or not vim.api.nvim_buf_is_valid(buf) then
+        return
+      end
+      local flag = status.code == 0 and status.stdout:sub(1, 1) or ""
+      set_ref(buf, (flag == "?" or flag == "A") and "" or nil)
+    end)
+  end)
+end
+
+--- Watches <root>/.svn for wc.db: svn update, commit and revert all write it, and BASE may have changed. SQLite
+--- writes wc.db-journal beside it, so either name counts. Debounced: one update writes many times.
+---@param root string
+---@param buf integer
+local function watch(root, buf)
+  local w = watches[root]
+  if not w then
+    local event, timer = vim.uv.new_fs_event(), vim.uv.new_timer()
+    if not (event and timer) then
+      return
+    end
+    w = { event = event, timer = timer, bufs = {} }
+    watches[root] = w
+    event:start(root .. "/.svn", {}, function(err, filename)
+      if err or not (filename == "wc.db" or filename == "wc.db-journal") then
+        return
+      end
+      timer:stop()
+      timer:start(200, 0, function()
+        vim.schedule(function()
+          for b in pairs(w.bufs) do
+            M.refresh(b)
+          end
+        end)
+      end)
+    end)
+  end
+  w.bufs[buf] = true
+end
+
+--- Drops the buffer from its working copy's watcher, and stops the watcher when no buffer is left.
+---@param root string
+---@param buf integer
+local function unwatch(root, buf)
+  local w = watches[root]
+  if not w then
+    return
+  end
+  w.bufs[buf] = nil
+  if next(w.bufs) == nil then
+    w.event:stop()
+    w.event:close()
+    w.timer:stop()
+    w.timer:close()
+    watches[root] = nil
+  end
+end
+
+--- The source's attach: `svn info` on the file's folder, then the watcher and the reference text, or
+--- MiniDiff.fail_attach when the folder is not in a working copy. false when there is nothing to ask about.
+---@param buf integer
+---@return false?
+local function attach(buf)
+  if bufs[buf] ~= nil then
+    return false
+  end
+  local path = buf_path(buf)
+  if path == "" then
+    return false
+  end
+  local state = {} ---@type utils.svn.Buf
+  bufs[buf] = state
+  -- The folder, not the file: it is versioned even when the file is not.
+  local dir = vim.fs.dirname(path)
+  M.run({ "info", "--xml", "--", peg(dir) }, dir, function(result)
+    if bufs[buf] ~= state or not vim.api.nvim_buf_is_valid(buf) then
+      return
+    end
+    local info = result.code == 0 and M.parse_info(result.stdout) or nil
+    if not info then
+      state.failed = true
+      return require("mini.diff").fail_attach(buf)
+    end
+    state.root = info.root
+    vim.b[buf].svn_root = info.root
+    vim.b[buf].svn_branch = M.branch(info.url)
+    watch(info.root, buf)
+    M.refresh(buf)
+  end)
+end
+
+--- The source's detach, called when mini.diff disables the buffer (:edit, unload).
+---@param buf integer
+local function detach(buf)
+  local state = bufs[buf]
+  bufs[buf] = nil
+  if state and state.root then
+    unwatch(state.root, buf)
+  end
+  if vim.api.nvim_buf_is_valid(buf) then
+    vim.b[buf].svn_root, vim.b[buf].svn_branch = nil, nil
+  end
+end
+
+--- The mini.diff source. No apply_hunks: SVN has nothing to stage.
+---@return table
+function M.source()
+  local group = vim.api.nvim_create_augroup("barnt/svn", { clear = true })
+  -- mini.diff disables on unload, but a buffer that never attached has no source to detach; forget it so :edit
+  -- asks again.
+  vim.api.nvim_create_autocmd("BufUnload", {
+    group = group,
+    desc = "Forget the buffer's SVN state",
+    callback = function(ev)
+      bufs[ev.buf] = nil
+    end,
+  })
+  -- A new file has no status until it is written; ask again then.
+  vim.api.nvim_create_autocmd("BufWritePost", {
+    group = group,
+    desc = "SVN status of a newly written file",
+    callback = function(ev)
+      local data = bufs[ev.buf] and bufs[ev.buf].root and require("mini.diff").get_buf_data(ev.buf)
+      if data and data.ref_text == nil then
+        M.refresh(ev.buf)
+      end
+    end,
+  })
+  return { name = "svn", attach = attach, detach = detach }
+end
+
+return M

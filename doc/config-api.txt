@@ -104,6 +104,12 @@ Module                                  What it is
                                         the theme.
 `utils.statusline`                      The statusline (terminal only: VSNeo
 |config-api-statusline|                 would draw it inside Visual Studio).
+`utils.svn` |config-api-svn|            SVN signs for working copies at work:
+                                        a mini.diff source
+                                        (lua/plugins/git/svn.lua) whose
+                                        reference text is the file's BASE
+                                        copy, the pristine text svn keeps
+                                        under .svn.
 `utils.treesitter`                      Treesitter helpers: whether a parser
 |config-api-treesitter|                 or query exists, foldexpr and
                                         indentexpr that fall back when one
