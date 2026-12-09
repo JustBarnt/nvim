@@ -1,4 +1,5 @@
--- Icons shared by the UI plugins (signs, diagnostics, completion kinds, mason), so every place shows the same ones.
+-- Icons shared by the UI plugins (signs, diagnostics, completion kinds, mason), so every place shows the same ones,
+-- and the window bufferline switches buffers in.
 
 ---@class utils.ui
 local M = {}
@@ -152,5 +153,36 @@ M.kind_filter = {
     "Trait",
   },
 }
+
+--- Whether a file buffer should open in the window: a normal window (not floating), without 'winfixbuf', showing a
+--- file (buftype ""). Panels fail one of these: nvim-dap-view and Snacks' explorer set 'winfixbuf' (a switch fails
+--- with E1513); nvim-dap-ui's elements, the REPL and help are nofile or help buffers, which a switch would replace.
+---@param win integer
+---@return boolean
+local function can_switch(win)
+  if not vim.api.nvim_win_is_valid(win) or vim.api.nvim_win_get_config(win).relative ~= "" then
+    return false
+  end
+  return not vim.wo[win].winfixbuf and vim.bo[vim.api.nvim_win_get_buf(win)].buftype == ""
+end
+
+--- Runs `fn` in a window that shows files: the current one when it does, else the previous window, else the first
+--- such window of the tab. A bufferline click or <S-h>/<S-l> from a debugger panel opens the buffer in the code
+--- window instead of failing (E1513) or replacing the panel.
+---@param fn fun()
+function M.in_main_window(fn)
+  if can_switch(vim.api.nvim_get_current_win()) then
+    return fn()
+  end
+  local candidates = { vim.fn.win_getid(vim.fn.winnr("#")) }
+  vim.list_extend(candidates, vim.api.nvim_tabpage_list_wins(0))
+  for _, win in ipairs(candidates) do
+    if win ~= 0 and can_switch(win) then
+      vim.api.nvim_set_current_win(win)
+      return fn()
+    end
+  end
+  vim.notify("No window here can show another buffer", vim.log.levels.WARN)
+end
 
 return M

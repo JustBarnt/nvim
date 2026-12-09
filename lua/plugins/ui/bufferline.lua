@@ -1,3 +1,14 @@
+-- Buffer switches run in a window that shows files (Utils.ui.in_main_window): from a debugger panel they failed
+-- with E1513 ('winfixbuf') or replaced the panel.
+---@param command string
+local function cycle(command)
+  return function()
+    Utils.ui.in_main_window(function()
+      vim.cmd(command)
+    end)
+  end
+end
+
 return {
   "akinsho/bufferline.nvim",
   event = "VeryLazy",
@@ -6,10 +17,10 @@ return {
     { "<leader>bP", "<Cmd>BufferLineGroupClose ungrouped<CR>", desc = "Delete Non-Pinned Buffers" },
     { "<leader>br", "<Cmd>BufferLineCloseRight<CR>", desc = "Delete Buffers to the Right" },
     { "<leader>bl", "<Cmd>BufferLineCloseLeft<CR>", desc = "Delete Buffers to the Left" },
-    { "<S-h>", "<cmd>BufferLineCyclePrev<cr>", desc = "Prev Buffer" },
-    { "<S-l>", "<cmd>BufferLineCycleNext<cr>", desc = "Next Buffer" },
-    { "[b", "<cmd>BufferLineCyclePrev<cr>", desc = "Prev Buffer" },
-    { "]b", "<cmd>BufferLineCycleNext<cr>", desc = "Next Buffer" },
+    { "<S-h>", cycle("BufferLineCyclePrev"), desc = "Prev Buffer" },
+    { "<S-l>", cycle("BufferLineCycleNext"), desc = "Next Buffer" },
+    { "[b", cycle("BufferLineCyclePrev"), desc = "Prev Buffer" },
+    { "]b", cycle("BufferLineCycleNext"), desc = "Next Buffer" },
     { "[B", "<cmd>BufferLineMovePrev<cr>", desc = "Move buffer prev" },
     { "]B", "<cmd>BufferLineMoveNext<cr>", desc = "Move buffer next" },
   },
@@ -20,6 +31,15 @@ return {
         close_command = function(n) Snacks.bufdelete(n) end,
         -- stylua: ignore
         right_mouse_command = function(n) Snacks.bufdelete(n) end,
+      -- bufferline's default is the string "buffer %d", run scheduled so the tabline refreshes (its issue #574).
+      left_mouse_command = function(n)
+        vim.schedule(function()
+          Utils.ui.in_main_window(function()
+            vim.cmd.buffer(n)
+          end)
+          vim.cmd.redrawtabline()
+        end)
+      end,
       diagnostics = "nvim_lsp",
       always_show_bufferline = true,
       diagnostics_indicator = function(_, _, diag)
