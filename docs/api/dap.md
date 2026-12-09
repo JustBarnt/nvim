@@ -21,15 +21,15 @@ Defined at line 23.
 
 ### `show`
 
-`dap.show(view)`
+`dap.show(element)`
 
-Opens nvim-dap-view on one of its views. jump_to_view only works while the panel is open, and open() rebuilds the panel, so it opens only when no window in this tab shows it.
+Goes to one nvim-dap-ui element: its window in the layout, opening the layout first when it's closed. An element the layout doesn't hold opens in a float.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `view` | `dapview.Section` |  |
+| `element` | `"scopes"\|"watches"\|"stacks"\|"breakpoints"\|"repl"\|"console"` |  |
 
-Defined at line 42.
+Defined at line 55.
 
 ### `conditional_breakpoint`
 
@@ -37,7 +37,7 @@ Defined at line 42.
 
 Asks for a condition, then sets a conditional breakpoint on the cursor line. An empty answer sets nothing.
 
-Defined at line 54.
+Defined at line 69.
 
 ### `codelldb_adapter`
 
@@ -47,7 +47,7 @@ Mason's codelldb, started as a server on a free port. The executable itself, not
 
 - Returns `dap.ServerAdapter`
 
-Defined at line 65.
+Defined at line 80.
 
 ### `cmake_targets`
 
@@ -62,7 +62,7 @@ The executables of every configure preset's build of the project around `dir`, f
 - Returns `utils.dap.Target[]`: targets
 - Returns `string?`: root
 
-Defined at line 86.
+Defined at line 101.
 
 ### `target_label`
 
@@ -76,7 +76,7 @@ Defined at line 86.
 
 - Returns `string`
 
-Defined at line 106.
+Defined at line 121.
 
 ### `cmake_program`
 
@@ -86,7 +86,7 @@ The CMake target config's `program`: pick a target, build it in an overseer task
 
 - Returns `thread`
 
-Defined at line 115.
+Defined at line 130.
 
 ### `cpp_configurations`
 
@@ -96,7 +96,7 @@ Launch configs for C and C++, both under codelldb.
 
 - Returns `dap.Configuration[]`
 
-Defined at line 157.
+Defined at line 172.
 
 ### `php_ini_args`
 
@@ -106,7 +106,7 @@ Defined at line 157.
 
 - Returns `string[]`
 
-Defined at line 183.
+Defined at line 198.
 
 ### `php_adapter`
 
@@ -116,7 +116,7 @@ Mason's php-debug-adapter (vscode-php-debug), run with node directly rather than
 
 - Returns `dap.ExecutableAdapter`
 
-Defined at line 191.
+Defined at line 206.
 
 ### `serve_port`
 
@@ -126,7 +126,7 @@ Defined at line 191.
 
 - Returns `integer`
 
-Defined at line 212.
+Defined at line 227.
 
 ### `php_configurations`
 
@@ -136,17 +136,47 @@ PHP configs. The cake server task turns the debugger on for every request it ser
 
 - Returns `dap.Configuration[]`
 
-Defined at line 235.
+Defined at line 250.
 
 ### `setup`
 
 `dap.setup()`
 
-Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, and the session listener for the step keys. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua).
+Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, the session listener for the step keys, and the listeners that open and close nvim-dap-ui. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua).
 
-Defined at line 262.
+Defined at line 278.
+
+### `open_ui`
+
+`dap.open_ui()`
+
+nvim-dap's listener when a session attaches or launches: opens nvim-dap-ui.
+
+Defined at line 305.
+
+### `close_ui`
+
+`dap.close_ui()`
+
+nvim-dap's listener when a session ends: closes nvim-dap-ui.
+
+Defined at line 310.
 
 ## Internal functions
+
+### `element_window`
+
+`element_window(element)`
+
+The window in this tab showing an nvim-dap-ui element, found by filetype: dapui_\<element>, except the REPL, which is nvim-dap's own dap-repl buffer.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `element` | `string` |  |
+
+- Returns `integer?`
+
+Defined at line 43.
 
 ### `executable_path`
 
@@ -156,7 +186,7 @@ Asks for an executable, as main's only config did.
 
 - Returns `string|dap.Abort`
 
-Defined at line 150.
+Defined at line 165.
 
 ## Settings and values
 
@@ -172,7 +202,7 @@ Xdebug connects here: xdebug.client_port in php.ini must match.
 
 Default: `9003`
 
-Defined at line 177.
+Defined at line 192.
 
 ## Types
 
@@ -186,4 +216,4 @@ Defined at line 6.
 | --- | --- | --- |
 | `preset` | `string` | configure preset whose build folder makes it |
 
-Defined at line 81.
+Defined at line 96.
