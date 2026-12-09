@@ -213,6 +213,11 @@ return {
           filename_first = true,
         },
       },
+      icons = {
+        ui = {
+          live = " (Live)"
+        }
+      },
       previewers = {
         diff = { cmd = "delta" },
         file = {
