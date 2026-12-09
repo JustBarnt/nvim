@@ -215,8 +215,8 @@ return {
       },
       icons = {
         ui = {
-          live = " (Live)"
-        }
+          live = " (Live)",
+        },
       },
       previewers = {
         diff = { cmd = "delta" },
