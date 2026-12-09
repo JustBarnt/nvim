@@ -179,15 +179,20 @@ function components.mode()
   return { { text = " " .. name .. " ", hl = "StatusLineMode" .. family } }
 end
 
---- The git branch and the buffer's added, changed and removed counts, from gitsigns' buffer variables: no git
---- call of its own, and nothing outside a repository. A count of 0 is left out.
+--- The branch and the buffer's added, changed and removed counts, from buffer variables: gitsigns' in a git
+--- repository, else the SVN source's branch and mini.diff's summary (lua/utils/svn.lua). No call of its own, and
+--- nothing outside a repository or working copy. A count of 0 is left out.
 function components.branch()
-  local head = vim.b.gitsigns_head
+  local head, diff = vim.b.gitsigns_head, vim.b.gitsigns_status_dict or {}
+  if not head or head == "" then
+    head = vim.b.svn_branch
+    local summary = vim.b.minidiff_summary or {}
+    diff = { added = summary.add, changed = summary.change, removed = summary.delete }
+  end
   if not head or head == "" then
     return nil
   end
   local segments = { icon(icons.misc.branch), { text = head } }
-  local diff = vim.b.gitsigns_status_dict or {}
   for _, part in ipairs { { "added", "+", "Added" }, { "changed", "~", "Changed" }, { "removed", "-", "Removed" } } do
     local count = diff[part[1]]
     if count and count > 0 then
@@ -433,8 +438,8 @@ function M.setup()
   vim.api.nvim_create_autocmd("ColorScheme", { group = group, desc = "Statusline colors", callback = set_highlights })
   vim.api.nvim_create_autocmd("User", {
     group = group,
-    pattern = "GitSignsUpdate",
-    desc = "Redraw the statusline for git changes",
+    pattern = { "GitSignsUpdate", "MiniDiffUpdated" },
+    desc = "Redraw the statusline for git and SVN changes",
     command = "redrawstatus",
   })
   vim.api.nvim_create_autocmd("RecordingEnter", {

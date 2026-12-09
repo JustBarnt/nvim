@@ -88,6 +88,14 @@ T["components"]["macro only while recording"] = function()
   eq(component("macro"), vim.NIL)
 end
 
+T["components"]["branch: gitsigns' in git, the SVN branch and mini.diff's counts in SVN, nothing elsewhere"] = function()
+  eq(component("branch"), vim.NIL)
+  child.lua([[vim.b.svn_branch = "feature-x"; vim.b.minidiff_summary = { add = 2, change = 0, delete = 1 }]])
+  eq(component("branch"):match("feature%-x.*$"), "feature-x +2 -1")
+  child.lua([[vim.b.gitsigns_head = "main"; vim.b.gitsigns_status_dict = { added = 1, changed = 3, removed = 0 }]])
+  eq(component("branch"):match("main.*$"), "main +1 ~3")
+end
+
 T["components"]["selection only in visual mode"] = function()
   -- unix: wordcount() counts a line break by fileformat, so on Windows' default dos it would be two characters.
   child.lua([[vim.bo.fileformat = "unix"; vim.api.nvim_buf_set_lines(0, 0, -1, false, { "one", "two", "three" })]])

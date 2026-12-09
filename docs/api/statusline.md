@@ -29,7 +29,7 @@ Defined at line 49.
 
 The whole line, as 'statusline' evaluates it: every component built and measured, M.fit choosing what fits the window's width by score, then the sections joined with %= between them. A component that errors shows nothing (pcall), so one broken component never takes the statusline down.
 
-Defined at line 401.
+Defined at line 406.
 
 ### `setup`
 
@@ -37,7 +37,7 @@ Defined at line 401.
 
 Highlights, and the redraws Neovim doesn't do on its own: after git signs update, when a macro starts or stops, and on LSP progress. Terminal only; lua/user/options.lua points 'statusline' at M.render.
 
-Defined at line 430.
+Defined at line 435.
 
 ## Internal functions
 
@@ -100,9 +100,9 @@ Defined at line 177.
 
 `components.branch()`
 
-The git branch and the buffer's added, changed and removed counts, from gitsigns' buffer variables: no git call of its own, and nothing outside a repository. A count of 0 is left out.
+The branch and the buffer's added, changed and removed counts, from buffer variables: gitsigns' in a git repository, else the SVN source's branch and mini.diff's summary (lua/utils/svn.lua). No call of its own, and nothing outside a repository or working copy. A count of 0 is left out.
 
-Defined at line 184.
+Defined at line 185.
 
 ### `components.file`
 
@@ -110,7 +110,7 @@ Defined at line 184.
 
 The file's path relative to the cwd (~ for home), [+] when modified and [RO] when it can't be changed.
 
-Defined at line 201.
+Defined at line 206.
 
 ### `components.macro`
 
@@ -118,7 +118,7 @@ Defined at line 201.
 
 The register while a macro records, in the error colour: easy to forget otherwise. RecordingEnter and RecordingLeave redraw the line (see setup), so it shows and goes the moment recording starts and stops.
 
-Defined at line 215.
+Defined at line 220.
 
 ### `components.dap`
 
@@ -126,7 +126,7 @@ Defined at line 215.
 
 The debug session's status while one runs. Only when nvim-dap is already loaded: requiring it here would load the debugger on the first redraw of every session.
 
-Defined at line 225.
+Defined at line 230.
 
 ### `components.lsp_progress`
 
@@ -134,7 +134,7 @@ Defined at line 225.
 
 A language server's current progress title (indexing, loading the workspace), from the LspProgress autocmd in setup. Hidden in insert mode.
 
-Defined at line 238.
+Defined at line 243.
 
 ### `components.diagnostics`
 
@@ -142,7 +142,7 @@ Defined at line 238.
 
 The buffer's error and warning counts. Hints and information are left out, to keep the line to what needs attention.
 
-Defined at line 251.
+Defined at line 256.
 
 ### `components.selection`
 
@@ -150,7 +150,7 @@ Defined at line 251.
 
 In visual mode, the lines and characters selected; nothing otherwise.
 
-Defined at line 268.
+Defined at line 273.
 
 ### `components.wordcount`
 
@@ -158,7 +158,7 @@ Defined at line 268.
 
 The word count, in Markdown only, cached per buffer by changedtick: wordcount() walks the whole buffer, and the statusline redraws on every cursor move.
 
-Defined at line 280.
+Defined at line 285.
 
 ### `components.format`
 
@@ -166,7 +166,7 @@ Defined at line 280.
 
 Shown only when unusual: anything but unix line endings in utf-8 without a BOM.
 
-Defined at line 295.
+Defined at line 300.
 
 ### `components.indent`
 
@@ -174,7 +174,7 @@ Defined at line 295.
 
 Spaces or tabs and their width, so a file indented differently from the usual shows it at a glance.
 
-Defined at line 315.
+Defined at line 320.
 
 ### `components.lsp_clients`
 
@@ -182,7 +182,7 @@ Defined at line 315.
 
 The language servers attached to the buffer, by name.
 
-Defined at line 322.
+Defined at line 327.
 
 ### `components.build`
 
@@ -190,7 +190,7 @@ Defined at line 322.
 
 What a build of the buffer uses. C and C++: the Configuration|Platform :VcxprojDatabase built clangd's database with (lua/utils/vcxproj.lua); a click picks another. C#: easy-dotnet's active project and launch profile, from its server's activeProject/changed notification: server 3.4 sends it once a run or debug sets the startup project, and again at each start (3.0 never did). Empty until then. easy-dotnet keeps no build configuration (Debug or Release is an argument to each command) and has no call to switch the project, so that one has no click.
 
-Defined at line 337.
+Defined at line 342.
 
 ### `components.npp`
 
@@ -198,7 +198,7 @@ Defined at line 337.
 
 The cursor's Notepad++ line in a log whose line numbers differ from Notepad++'s (lua/utils/npp.lua).
 
-Defined at line 349.
+Defined at line 354.
 
 ### `components.position`
 
@@ -206,7 +206,7 @@ Defined at line 349.
 
 Where the cursor is: TOP, BOT or a percentage, then line:column. The column is the screen column (virtcol), so a tab or a wide character counts as wide as it looks.
 
-Defined at line 356.
+Defined at line 361.
 
 ### `components.clock`
 
@@ -214,7 +214,7 @@ Defined at line 356.
 
 The time, in the mode's colour so the right end matches the mode block on the left.
 
-Defined at line 363.
+Defined at line 368.
 
 ### `serialize`
 
@@ -228,7 +228,7 @@ Segments as a statusline string: each in its highlight group (%#Group#), with % 
 
 - Returns `string`
 
-Defined at line 379.
+Defined at line 384.
 
 ### `width`
 
@@ -242,7 +242,7 @@ Display width of a statusline string: highlight codes count 0, icons and wide ch
 
 - Returns `integer`
 
-Defined at line 394.
+Defined at line 399.
 
 ## Settings and values
 
@@ -256,7 +256,7 @@ Defined at line 13.
 
 Default: `components`
 
-Defined at line 368.
+Defined at line 373.
 
 ## Types
 
