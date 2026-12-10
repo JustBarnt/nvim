@@ -91,7 +91,7 @@ M.signature = {
 M.sources = {
   -- easy-dotnet completes NuGet packages and versions in project files, so it is listed only there: blink loads every
   -- listed source's module before asking whether it's enabled, and loading easy-dotnet's would load easy-dotnet,
-  -- nvim-dap and nvim-dap-ui (lua/plugins/lsp/easy-dotnet.lua keeps them out of other folders).
+  -- nvim-dap and nvim-dap-view (lua/plugins/lsp/easy-dotnet.lua keeps them out of other folders).
   default = function()
     local ext = vim.fn.expand("%:e"):lower()
     if ext == "csproj" or ext == "fsproj" then

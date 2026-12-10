@@ -1,40 +1,47 @@
--- Debugger setup: signs, the stopped-line highlight, step keys that exist only while the debugger is stopped, and
+-- Debugger setup: signs, the stopped-line highlight, K as the debugger's hover while it is stopped, the breakpoint
+-- margin click, and
 -- the adapters and launch configs per language (C, C++ and PHP here). C# is easy-dotnet's own
 -- (lua/plugins/lsp/easy-dotnet.lua).
 
 ---@class utils.dap
 local M = {}
 
--- On the arrows while a thread is stopped; otherwise the arrows move the cursor.
----@type { [1]: string, [2]: string, [3]: string }[] lhs, nvim-dap function, description
-M.session_keys = {
-  { "<Down>", "step_over", "Step Over" },
-  { "<Right>", "step_into", "Step Into" },
-  { "<Left>", "step_out", "Step Out" },
-  { "<Up>", "restart_frame", "Restart Frame" },
-}
+-- Whether a thread is stopped, kept by M.update_stopped. K shows the debugger's hover only then.
+M.stopped = false
 
-local mapped = false
+--- nvim-dap-view's hover: the value of the word under the cursor, or of the selection in visual mode.
+function M.hover()
+  require("dap-view").hover()
+end
 
---- Maps the step keys, or removes them.
----@param on boolean
-function M.set_step_keys(on)
-  if on and not mapped then
-    for _, key in ipairs(M.session_keys) do
-      vim.keymap.set("n", key[1], function()
-        require("dap")[key[2]]()
-      end, { desc = key[3] })
+--- `fallback` wrapped to show the debugger's hover instead while a thread is stopped. For the LSP's K, which is
+--- buffer-local and so wins over the global K mapped while stopped.
+---@param fallback function
+---@return function
+function M.hover_or(fallback)
+  return function(...)
+    if M.stopped then
+      return M.hover()
     end
-    mapped = true
-  elseif not on and mapped then
-    for _, key in ipairs(M.session_keys) do
-      pcall(vim.keymap.del, "n", key[1])
-    end
-    mapped = false
+    return fallback(...)
   end
 end
 
---- Whether any of the sessions, or their child sessions, has a stopped thread: the only time stepping works.
+--- Sets M.stopped, and maps K to the debugger's hover while it holds (for buffers without an LSP), or removes it.
+---@param on boolean
+function M.set_stopped(on)
+  if on == M.stopped then
+    return
+  end
+  M.stopped = on
+  if on then
+    vim.keymap.set("n", "K", M.hover, { desc = "Debug Hover" })
+  else
+    pcall(vim.keymap.del, "n", "K")
+  end
+end
+
+--- Whether any of the sessions, or their child sessions, has a stopped thread: the only time values can be read.
 ---@param sessions table<integer, dap.Session>
 ---@return boolean
 function M.any_stopped(sessions)
@@ -46,47 +53,198 @@ function M.any_stopped(sessions)
   return false
 end
 
---- Maps the step keys while a thread is stopped and removes them otherwise. Keyed to a session being open, they
---- outlived the stop: PHP's "Listen for Xdebug" session stays open between requests, and a step with nothing
---- stopped failed. nvim-dap sets stopped_thread_id on a stop and clears it on continue, a step, or
---- event_continued; the listeners in M.setup call this after each.
-function M.update_step_keys()
-  M.set_step_keys(M.any_stopped(require("dap").sessions()))
+--- Updates M.stopped (and K) from the sessions. Keyed to a stopped thread, not to an open session: PHP's "Listen for
+--- Xdebug" session stays open between requests, with nothing to read. nvim-dap sets stopped_thread_id on a stop and
+--- clears it on continue, a step, or event_continued; the listeners in M.setup call this after each.
+function M.update_stopped()
+  M.set_stopped(M.any_stopped(require("dap").sessions()))
 end
 
 --- nvim-dap's on_session listener, which also fires when the last session ends.
 ---@param _ dap.Session?
 ---@param _new dap.Session?
 function M.on_session(_, _new)
-  M.update_step_keys()
+  M.update_stopped()
 end
 
---- The window in this tab showing an nvim-dap-ui element, found by filetype: dapui_<element>, except the REPL,
---- which is nvim-dap's own dap-repl buffer.
----@param element string
----@return integer?
-local function element_window(element)
-  local filetype = element == "repl" and "dap-repl" or "dapui_" .. element
-  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-    if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == filetype then
-      return win
+--- Whether a mouse click landed in the status column left of the line number, Visual Studio's breakpoint margin.
+--- Found from the column as drawn for the clicked line, so the number's padding counts and the layout (Snacks'
+--- statuscolumn) isn't copied here. Lines without a number (wrapped, virtual) have no margin.
+---@param pos vim.fn.getmousepos.ret
+---@return boolean
+function M.in_margin(pos)
+  if pos.winid == 0 or pos.line == 0 or pos.wincol < 1 then
+    return false
+  end
+  local buf = vim.api.nvim_win_get_buf(pos.winid)
+  local column = vim.wo[pos.winid].statuscolumn
+  if vim.bo[buf].buftype ~= "" or column == "" then
+    return false
+  end
+  local drawn = vim.api.nvim_eval_statusline(column, { winid = pos.winid, use_statuscol_lnum = pos.line }).str
+  local digit = drawn:find("%d")
+  return digit ~= nil and pos.wincol <= vim.fn.strdisplaywidth(drawn:sub(1, digit - 1))
+end
+
+--- Toggles a breakpoint on `line` of `win` without moving its cursor, as a margin click does in Visual Studio.
+---@param win integer
+---@param line integer
+function M.toggle_breakpoint_at(win, line)
+  vim.api.nvim_win_call(win, function()
+    local cursor = vim.api.nvim_win_get_cursor(0)
+    vim.api.nvim_win_set_cursor(0, { line, 0 })
+    require("dap").toggle_breakpoint()
+    vim.api.nvim_win_set_cursor(0, cursor)
+  end)
+end
+
+--- Snacks' status column click function, replaced (M.install_column_click). Left of the number toggles a breakpoint
+--- on that line; elsewhere in the column the click only moves to the line, where Snacks' also toggled a fold. Other
+--- buttons do nothing. Neovim has already moved the cursor to the clicked line when this runs, so a margin click
+--- moves it too (Visual Studio's doesn't). Scheduled, so nvim-dap loads outside the click's evaluation.
+---@param _minwid integer
+---@param _clicks integer
+---@param button string "l", "r", "m"
+function M.column_click(_minwid, _clicks, button)
+  if button ~= "l" then
+    return
+  end
+  local pos = vim.fn.getmousepos()
+  if pos.winid == 0 or pos.line == 0 then
+    return
+  end
+  local margin = M.in_margin(pos)
+  vim.schedule(function()
+    if margin then
+      M.toggle_breakpoint_at(pos.winid, pos.line)
+    else
+      vim.api.nvim_set_current_win(pos.winid)
+      vim.api.nvim_win_set_cursor(pos.winid, { pos.line, 0 })
     end
-  end
+  end)
 end
 
---- Goes to one nvim-dap-ui element: its window in the layout, opening the layout first when it's closed. An element
---- the layout doesn't hold opens in a float.
----@param element "scopes"|"watches"|"stacks"|"breakpoints"|"repl"|"console"
-function M.show(element)
-  local dapui = require("dapui")
-  if not element_window(element) then
-    dapui.open()
+--- Makes a status column click run M.column_click. Snacks' column draws `%@v:lua.require'snacks.statuscolumn'
+--- .click_fold@` around itself, and Neovim calls that on the press whatever <LeftMouse> is mapped to, so the
+--- function itself is replaced: click_fold is Snacks' module field, not a documented API, so a Snacks update can
+--- rename it (then clicks toggle folds again). Snacks has no option for its click.
+function M.install_column_click()
+  require("snacks.statuscolumn").click_fold = M.column_click
+end
+
+--- Opens nvim-dap-view on one of its views. jump_to_view only works while the panel is open, and open() rebuilds
+--- the panel, so it opens only when no window in this tab shows it.
+---@param view dapview.Section
+function M.show(view)
+  local dap_view = require("dap-view")
+  local open = vim.iter(vim.api.nvim_tabpage_list_wins(0)):any(function(win)
+    return vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "dap-view"
+  end)
+  if not open then
+    dap_view.open()
   end
-  local win = element_window(element)
-  if win then
-    vim.api.nvim_set_current_win(win)
-  else
-    dapui.float_element(element, { enter = true })
+  dap_view.jump_to_view(view)
+end
+
+-- nvim-dap-view's windows: the panel and the hover float.
+local view_filetypes = { ["dap-view"] = true, ["dap-view-hover"] = true }
+
+--- Omnifunc for M.inline_input's buffer: hands the input's `customlist` completion what the command line would.
+--- Like the command line, the word completed starts after the last blank, and the matches replace that word.
+---@param findstart integer
+---@param base string
+---@return integer|string[]
+function M.input_omnifunc(findstart, base)
+  local before = vim.api.nvim_get_current_line():sub(1, vim.api.nvim_win_get_cursor(0)[2])
+  if findstart == 1 then
+    return #before - #before:match("%S*$")
+  end
+  local cmdline = before .. base
+  -- Evaluated as an expression: call() takes no v:lua name, and dap-view's is one.
+  local call = ("%s(%s, %s, %d)"):format(
+    vim.b.user_input_complete,
+    vim.fn.string(base),
+    vim.fn.string(cmdline),
+    #cmdline
+  )
+  return vim.fn.eval(call)
+end
+
+--- vim.ui.input in place: a one-line buffer over the cursor line, the prompt shown before the text. Enter confirms,
+--- Esc in normal mode, <C-c> or leaving the window cancels. A buffer rather than a prompt, so motions, text objects
+--- and undo work as in any buffer, as they did in nvim-dap-ui's watches.
+---@param opts { prompt?: string, default?: string, completion?: string }
+---@param on_confirm fun(input: string?)
+function M.inline_input(opts, on_confirm)
+  local parent = vim.api.nvim_get_current_win()
+  local info = vim.fn.getwininfo(parent)[1]
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.bo[buf].bufhidden = "wipe"
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { opts.default or "" })
+  -- right_gravity false: text typed at column 0 goes after the prompt, not before it.
+  vim.api.nvim_buf_set_extmark(buf, vim.api.nvim_create_namespace("user.dap.input"), 0, 0, {
+    virt_text = { { opts.prompt or "", "Comment" } },
+    virt_text_pos = "inline",
+    right_gravity = false,
+  })
+  local complete = opts.completion and opts.completion:match("^customlist,(.+)$")
+  if complete then
+    vim.b[buf].user_input_complete = complete
+    vim.bo[buf].omnifunc = "v:lua.Utils.dap.input_omnifunc"
+  end
+  local win = vim.api.nvim_open_win(buf, true, {
+    relative = "win",
+    win = parent,
+    bufpos = { vim.api.nvim_win_get_cursor(parent)[1] - 1, 0 },
+    row = 0,
+    col = 0,
+    width = math.max(info.width - info.textoff, 1),
+    height = 1,
+    style = "minimal",
+  })
+  vim.wo[win].winhighlight = "NormalFloat:CursorLine"
+
+  local done = false
+  ---@param value string?
+  local function finish(value)
+    if done then
+      return
+    end
+    done = true
+    vim.cmd.stopinsert()
+    pcall(vim.api.nvim_win_close, win, true)
+    if vim.api.nvim_win_is_valid(parent) then
+      vim.api.nvim_set_current_win(parent)
+    end
+    -- After the mapping returns and insert mode ends, as an async vim.ui.input would.
+    vim.schedule(function()
+      on_confirm(value)
+    end)
+  end
+  local function confirm()
+    finish(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1])
+  end
+  local function cancel()
+    finish(nil)
+  end
+  vim.keymap.set({ "n", "i" }, "<CR>", confirm, { buffer = buf, desc = "Confirm" })
+  vim.keymap.set({ "n", "i" }, "<C-c>", cancel, { buffer = buf, desc = "Cancel" })
+  vim.keymap.set("n", "<Esc>", cancel, { buffer = buf, desc = "Cancel" })
+  vim.api.nvim_create_autocmd("WinLeave", { buffer = buf, once = true, callback = cancel })
+  vim.cmd.startinsert { bang = true }
+end
+
+--- Routes vim.ui.input to M.inline_input while an nvim-dap-view window is current (adding, editing and setting
+--- watches, setting a variable, the threads filter); everywhere else the input already in place (Snacks.input)
+--- answers. vim.ui.input is Neovim's hook for replacing prompts, and dap-view has no option of its own for this.
+function M.wrap_input()
+  local fallback = vim.ui.input
+  ---@diagnostic disable-next-line: duplicate-set-field
+  vim.ui.input = function(opts, on_confirm)
+    if view_filetypes[vim.bo.filetype] then
+      return M.inline_input(opts or {}, on_confirm)
+    end
+    return fallback(opts, on_confirm)
   end
 end
 
@@ -274,9 +432,9 @@ function M.php_configurations()
   }
 end
 
---- Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, the listeners for the
---- step keys, and the listeners that open and close nvim-dap-ui. Run from nvim-dap's config
---- (lua/plugins/dap/nvim-dap.lua).
+--- Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, and the listeners that
+--- keep M.stopped. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua). nvim-dap-view opens and closes itself
+--- with a session (its auto_toggle).
 function M.setup()
   local dap = require("dap")
   dap.adapters.codelldb = M.codelldb_adapter()
@@ -294,28 +452,11 @@ function M.setup()
     )
   end
   dap.listeners.on_session["user.dap"] = M.on_session
-  -- A step clears the stopped thread too, but the stop that follows maps the keys again; updating on steps would
-  -- only flicker them.
+  -- A step clears the stopped thread too, but the stop that follows sets it again; updating on steps would only
+  -- flicker K.
   for _, event in ipairs { "event_stopped", "event_continued", "event_terminated", "event_exited", "continue" } do
-    dap.listeners.after[event]["user.dap"] = M.update_step_keys
+    dap.listeners.after[event]["user.dap"] = M.update_stopped
   end
-
-  -- nvim-dap-ui opens with a session and closes when it ends, as its README sets it up.
-  local open, close = M.open_ui, M.close_ui
-  dap.listeners.before.attach["user.dapui"] = open
-  dap.listeners.before.launch["user.dapui"] = open
-  dap.listeners.before.event_terminated["user.dapui"] = close
-  dap.listeners.before.event_exited["user.dapui"] = close
-end
-
---- nvim-dap's listener when a session attaches or launches: opens nvim-dap-ui.
-function M.open_ui()
-  require("dapui").open()
-end
-
---- nvim-dap's listener when a session ends: closes nvim-dap-ui.
-function M.close_ui()
-  require("dapui").close()
 end
 
 return M

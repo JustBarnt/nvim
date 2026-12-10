@@ -24,11 +24,11 @@ Module                                  What it is
                                         from the files instead of parsing
                                         `cmake --list-presets` text.
 `utils.dap` |config-api-dap|            Debugger setup: signs, the
-                                        stopped-line highlight, step keys that
-                                        exist only while the debugger is
-                                        stopped, and the adapters and launch
-                                        configs per language (C, C++ and PHP
-                                        here).
+                                        stopped-line highlight, K as the
+                                        debugger's hover while it is stopped,
+                                        the breakpoint margin click, and the
+                                        adapters and launch configs per
+                                        language (C, C++ and PHP here).
 `utils.dataflow.core`                   The parts of pass 1 every language
 |config-api-dataflow.core|              shares: units, variables, occurrences,
                                         writes, and the helpers the language

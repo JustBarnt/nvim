@@ -1,7 +1,6 @@
--- Debugger: nvim-dap, with nvim-dap-ui for its windows and nvim-dap-virtual-text for values next to the code.
--- Terminal only: in VSNeo the same <leader>d letters drive Visual Studio's debugger (lua/user/keymaps_vsneo.lua).
--- Loads on its keys, or with easy-dotnet in a .NET folder, which registers its C# adapter
--- (lua/plugins/lsp/easy-dotnet.lua).
+-- Debugger: nvim-dap, with nvim-dap-view for its windows and inline values. Terminal only: in VSNeo the same
+-- <leader>d letters drive Visual Studio's debugger (lua/user/keymaps_vsneo.lua). Loads on its keys, or with
+-- easy-dotnet in a .NET folder, which registers its C# adapter (lua/plugins/lsp/easy-dotnet.lua).
 
 ---@param method string
 local function dap(method)
@@ -10,18 +9,34 @@ local function dap(method)
   end
 end
 
----@param element string nvim-dap-ui element
-local function show(element)
+---@param view dapview.Section
+local function show(view)
   return function()
-    Utils.dap.show(element)
+    Utils.dap.show(view)
   end
 end
 
 return {
   {
     "mfussenegger/nvim-dap",
-    dependencies = { "rcarriga/nvim-dap-ui", "theHamsta/nvim-dap-virtual-text" },
+    dependencies = { "igorlfs/nvim-dap-view" },
+    init = function()
+      -- A click left of a line number sets a breakpoint, as Visual Studio's margin. At startup rather than in keys, so
+      -- nvim-dap loads only on the first margin click.
+      Utils.dap.install_column_click()
+    end,
     keys = {
+      -- Visual Studio's keys. Windows Terminal takes F11 (full screen) unless it is unbound there.
+      { "<F5>", dap("continue"), desc = "Continue / Start" },
+      { "<S-F5>", dap("terminate"), desc = "Terminate" },
+      { "<C-S-F5>", dap("restart"), desc = "Restart" },
+      { "<F9>", dap("toggle_breakpoint"), desc = "Toggle Breakpoint" },
+      { "<F10>", dap("step_over"), desc = "Step Over" },
+      { "<C-F10>", dap("run_to_cursor"), desc = "Run to Cursor" },
+      { "<F11>", dap("step_into"), desc = "Step Into" },
+      { "<S-F11>", dap("step_out"), desc = "Step Out" },
+      -- Visual Studio has no key for this; next to the step keys.
+      { "<C-S-F11>", dap("restart_frame"), desc = "Restart Frame" },
       { "<leader>db", dap("toggle_breakpoint"), desc = "Toggle Breakpoint" },
       -- VSNeo's <leader>dB enables/disables a breakpoint; nvim-dap has no disabled state.
       { "<leader>dB", Utils.dap.conditional_breakpoint, desc = "Conditional Breakpoint" },
@@ -33,24 +48,11 @@ return {
       { "<leader>dr", dap("restart"), desc = "Restart" },
       { "<leader>dt", dap("terminate"), desc = "Terminate" },
       { "<leader>dp", dap("pause"), desc = "Pause" },
-      {
-        "<leader>dq",
-        function()
-          require("dapui").eval()
-        end,
-        mode = { "n", "x" },
-        desc = "Quick Watch",
-      },
-      {
-        "<leader>du",
-        function()
-          require("dapui").toggle()
-        end,
-        desc = "Toggle Debug UI",
-      },
+      -- In visual mode, the selection's value. While stopped, K shows the same (lua/utils/dap.lua).
+      { "<leader>dq", Utils.dap.hover, mode = { "n", "x" }, desc = "Quick Watch" },
       { "<leader>dw", show("watches"), desc = "Watches" },
       { "<leader>dl", show("scopes"), desc = "Locals" },
-      { "<leader>dk", show("stacks"), desc = "Call Stack" },
+      { "<leader>dk", show("threads"), desc = "Call Stack" },
       { "<leader>dD", show("breakpoints"), desc = "Breakpoints" },
       { "<leader>dR", show("repl"), desc = "REPL" },
     },
@@ -59,15 +61,23 @@ return {
     end,
   },
   {
-    "rcarriga/nvim-dap-ui",
+    "igorlfs/nvim-dap-view",
+    version = "1.*",
     lazy = true,
-    dependencies = { "nvim-neotest/nvim-nio" },
-    -- The default layout: scopes, breakpoints, stacks and watches on the left, the REPL and console below.
-    opts = {},
-  },
-  {
-    "theHamsta/nvim-dap-virtual-text",
-    lazy = true,
-    opts = {},
+    ---@module 'dap-view'
+    ---@type dapview.Config
+    opts = {
+      winbar = { controls = { enabled = true } },
+      -- Opens with a session and closes when it ends.
+      auto_toggle = true,
+      follow_tab = true,
+      -- Values next to the code, in place of nvim-dap-virtual-text.
+      virtual_text = { enabled = true },
+    },
+    config = function(_, opts)
+      require("dap-view").setup(opts)
+      -- Its prompts edit in place, over the line, rather than in Snacks.input.
+      Utils.dap.wrap_input()
+    end,
   },
 }

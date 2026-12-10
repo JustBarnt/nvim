@@ -12,23 +12,35 @@ local T = MiniTest.new_set {
   },
 }
 
-local arrows = { "<Down>", "<Right>", "<Left>", "<Up>" }
-
----@return string[] descriptions of the arrow mappings, "" where an arrow has none
-local function arrow_maps()
-  return child.lua_get(
-    [[vim.tbl_map(function(lhs)
-      return vim.fn.maparg(lhs, "n", false, true).desc or ""
-    end, ...)]],
-    { arrows }
-  )
+---@return string description of the global K mapping, "" when there is none
+local function k_map()
+  return child.lua_get([[vim.fn.maparg("K", "n", false, true).desc or ""]])
 end
 
-local stepping = { "Step Over", "Step Into", "Step Out", "Restart Frame" }
-local none = { "", "", "", "" }
+T["K is not mapped after startup"] = function()
+  eq(k_map(), "")
+end
 
-T["the arrows are not mapped after startup"] = function()
-  eq(arrow_maps(), none)
+T["Visual Studio's debugger keys are mapped"] = function()
+  local keys = { "<F5>", "<S-F5>", "<C-S-F5>", "<F9>", "<F10>", "<C-F10>", "<F11>", "<S-F11>", "<C-S-F11>" }
+  local descs = child.lua_get(
+    [[vim.tbl_map(function(lhs) return vim.fn.maparg(lhs, "n", false, true).desc or "" end, ...)]],
+    { keys }
+  )
+  eq(descs, {
+    "Continue / Start",
+    "Terminate",
+    "Restart",
+    "Toggle Breakpoint",
+    "Step Over",
+    "Run to Cursor",
+    "Step Into",
+    "Step Out",
+    "Restart Frame",
+  })
+  -- The arrows move the cursor again, stopped or not.
+  eq(child.lua_get([[vim.fn.maparg("<Down>", "n")]]), "")
+  eq(child.lua_get([[vim.fn.maparg("<leader>dq", "x", false, true).desc]]), "Quick Watch")
 end
 
 -- easy-dotnet registers its adapter at startup, which loads nvim-dap with it (5e-3, option A).
@@ -49,34 +61,49 @@ end
 --- the update the listeners run.
 ---@param sessions table
 local function with_sessions(sessions)
-  child.lua("local s = ...; require('dap').sessions = function() return s end; Utils.dap.update_step_keys()", {
+  child.lua("local s = ...; require('dap').sessions = function() return s end; Utils.dap.update_stopped()", {
     sessions,
   })
 end
 
-T["the arrows step only while a thread is stopped"] = function()
+T["K is the debugger's hover only while a thread is stopped"] = function()
   with_sessions { [1] = { stopped_thread_id = 7 } }
-  eq(arrow_maps(), stepping)
+  eq(k_map(), "Debug Hover")
+  eq(child.lua_get("Utils.dap.stopped"), true)
   -- PHP's Listen for Xdebug: the request ran on, the session stays open.
   with_sessions { [1] = {} }
-  eq(arrow_maps(), none)
+  eq(k_map(), "")
+  eq(child.lua_get("Utils.dap.stopped"), false)
   with_sessions {}
-  eq(arrow_maps(), none)
+  eq(k_map(), "")
 end
 
 T["a stopped child session or a second session counts"] = function()
   with_sessions { [1] = { children = { [1] = { stopped_thread_id = 1 } } } }
-  eq(arrow_maps(), stepping)
+  eq(k_map(), "Debug Hover")
   with_sessions { [1] = {}, [2] = { stopped_thread_id = 2 } }
-  eq(arrow_maps(), stepping)
+  eq(k_map(), "Debug Hover")
 end
 
-T["the listeners that update the arrows are registered"] = function()
+T["the LSP's K hands over to the debugger's hover while stopped"] = function()
+  local result = child.lua([[
+    local calls = {}
+    Utils.dap.hover = function() table.insert(calls, "debug") end
+    local k = Utils.dap.hover_or(function() table.insert(calls, "lsp") end)
+    k()
+    Utils.dap.stopped = true
+    k()
+    return calls
+  ]])
+  eq(result, { "lsp", "debug" })
+end
+
+T["the listeners that update K are registered"] = function()
   local result = child.lua([[
     local dap = require("dap")
     local ok = {}
     for _, event in ipairs { "event_stopped", "event_continued", "event_terminated", "event_exited", "continue" } do
-      ok[event] = dap.listeners.after[event]["user.dap"] == Utils.dap.update_step_keys
+      ok[event] = dap.listeners.after[event]["user.dap"] == Utils.dap.update_stopped
     end
     return ok
   ]])
@@ -87,6 +114,69 @@ T["the listeners that update the arrows are registered"] = function()
     event_exited = true,
     continue = true,
   })
+end
+
+--- Opens a 30-line file with the cursor on line 1, then clicks screen cell `col` (1-based, from the window's left
+--- edge) on buffer line 5. Returns the breakpoint lines nvim-dap placed, the cursor line after the click, and the
+--- margin's width (the cells left of line 5's number as drawn).
+---@param col integer
+---@return { breakpoints: integer[], cursor: integer, margin: integer }
+local function click_line_5(col)
+  local at = child.lua(
+    [[
+    local file = vim.fn.tempname() .. ".lua"
+    -- Line 5 opens a function, so it has a fold for a click to (wrongly) toggle.
+    local lines = vim.tbl_map(function(i) return "local a" .. i .. " = " .. i end, vim.fn.range(1, 30))
+    lines[5], lines[7] = "local function f()", "end"
+    vim.fn.writefile(lines, file)
+    vim.cmd.edit(file)
+    -- Click functions are recorded when the column is drawn: without a redraw the click finds none, and the test
+    -- missed Snacks' fold toggle.
+    vim.cmd.redraw()
+    local win = vim.api.nvim_get_current_win()
+    return { row = vim.fn.screenpos(win, 5, 1).row - 1, col = vim.fn.win_screenpos(win)[2] - 1 + ... - 1 }
+  ]],
+    { col }
+  )
+  -- Requests of their own: typed input is only read between requests.
+  child.api.nvim_input_mouse("left", "press", "", 0, at.row, at.col)
+  child.api.nvim_input_mouse("left", "release", "", 0, at.row, at.col)
+  return child.lua([[
+    local function lines()
+      if not package.loaded.dap then return {} end
+      local placed = vim.fn.sign_getplaced(0, { group = "dap_breakpoints" })[1].signs
+      return vim.tbl_map(function(s) return s.lnum end, placed)
+    end
+    vim.wait(300, function() return #lines() > 0 end)
+    local drawn = vim.api.nvim_eval_statusline(vim.wo.statuscolumn, { use_statuscol_lnum = 5 }).str
+    return {
+      breakpoints = lines(),
+      cursor = vim.fn.line("."),
+      margin = drawn:find("%d") - 1,
+      textoff = vim.fn.getwininfo(vim.api.nvim_get_current_win())[1].textoff,
+      fold = { level = vim.fn.foldlevel(5), closed = vim.fn.foldclosed(5) ~= -1 },
+    }
+  ]])
+end
+
+-- The cursor goes to the line: Neovim moves it there before it calls the column's click function.
+T["a click left of the line number toggles a breakpoint there, without toggling the fold"] = function()
+  local result = click_line_5(1)
+  eq(result.margin >= 2, true)
+  eq({ result.breakpoints, result.cursor, result.fold.closed }, { { 5 }, 5, false })
+  eq(result.fold.level > 0, true)
+end
+
+T["a click elsewhere in the column only moves the cursor, without toggling the fold"] = function()
+  local first = click_line_5(1)
+  -- Back to a file without breakpoints, then a click on the number's first digit, then on the column's last cell
+  -- (the fold icon's side).
+  for _, col in ipairs { first.margin + 1, first.textoff } do
+    H.start(child)
+    local result = click_line_5(col)
+    eq({ result.breakpoints, result.cursor, result.fold.closed }, { {}, 5, false })
+    eq(result.fold.level > 0, true)
+  end
 end
 
 T["<leader>db is mapped, and loading nvim-dap registers the listener and signs"] = function()
@@ -207,45 +297,89 @@ T["the CMake target config aborts with a notification when nothing is configured
   eq(result.notes[1]:find("<leader>or", 1, true) ~= nil, true)
 end
 
-T["loading nvim-dap sets up nvim-dap-ui and its open and close listeners"] = function()
-  local result = child.lua([[
-    local dap = require("dap")
-    return {
-      dapui = package.loaded.dapui ~= nil,
-      attach = dap.listeners.before.attach["user.dapui"] == Utils.dap.open_ui,
-      launch = dap.listeners.before.launch["user.dapui"] == Utils.dap.open_ui,
-      terminated = dap.listeners.before.event_terminated["user.dapui"] == Utils.dap.close_ui,
-      exited = dap.listeners.before.event_exited["user.dapui"] == Utils.dap.close_ui,
-    }
-  ]])
-  eq(result, { dapui = true, attach = true, launch = true, terminated = true, exited = true })
+--- Loads nvim-dap-view (its config wraps vim.ui.input), opens a three-line buffer with `filetype` and the cursor on
+--- line 2, then asks vim.ui.input with `opts`. The answer lands in _G.answer: { value = input } once confirmed.
+---@param filetype string
+---@param opts table
+local function ask_in(filetype, opts)
+  child.lua(
+    [[
+    local filetype, opts = ...
+    require("lazy").load { plugins = { "nvim-dap-view" } }
+    vim.bo.filetype = filetype
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { "one", "two", "three" })
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    _G.parent = vim.api.nvim_get_current_win()
+    vim.ui.input(opts, function(input) _G.answer = { value = input } end)
+  ]],
+    { filetype, opts }
+  )
 end
 
--- nvim-dap-ui's layout opens without a session, its elements empty.
-T["<leader>dl, <leader>dk and <leader>dR open the layout and go to that element"] = function()
-  child.lua([[require("dap")]])
-  for lhs, filetype in pairs {
-    ["<leader>dl"] = "dapui_scopes",
-    ["<leader>dk"] = "dapui_stacks",
-    ["<leader>dR"] = "dap-repl",
-  } do
-    child.lua("vim.fn.maparg(..., 'n', false, true).callback()", { lhs })
-    child.lua("local ft = ...; vim.wait(1000, function() return vim.bo.filetype == ft end)", { filetype })
-    eq({ lhs, child.lua_get("vim.bo.filetype") }, { lhs, filetype })
-  end
-  -- The layout stayed open: one window per element, not a new layout per key.
-  local count = child.lua_get([[#vim.tbl_filter(function(w)
-    return vim.bo[vim.api.nvim_win_get_buf(w)].filetype == "dapui_scopes"
-  end, vim.api.nvim_tabpage_list_wins(0))]])
-  eq(count, 1)
+---@return { value: string? }?
+local function answer()
+  return child.lua("vim.wait(1000, function() return _G.answer ~= nil end); return _G.answer")
+end
+
+T["a dap-view prompt edits in place over the cursor line"] = function()
+  ask_in("dap-view", { prompt = "Expression: ", default = "count" })
+  local float = child.lua([[
+    local win = vim.api.nvim_get_current_win()
+    return {
+      relative = vim.api.nvim_win_get_config(win).relative,
+      row = vim.fn.win_screenpos(win)[1],
+      line_row = vim.fn.screenpos(_G.parent, 2, 1).row,
+      text = vim.api.nvim_get_current_line(),
+      mode = vim.api.nvim_get_mode().mode,
+    }
+  ]])
+  eq(float.row, float.line_row)
+  float.row, float.line_row = nil, nil
+  eq(float, { relative = "win", text = "count", mode = "i" })
+  child.type_keys("<BS><BS>", "<CR>")
+  eq(answer(), { value = "cou" })
+  eq(child.lua_get("vim.api.nvim_get_current_win() == _G.parent"), true)
+  eq(child.lua_get("vim.api.nvim_get_mode().mode"), "n")
+end
+
+T["Esc in normal mode cancels a dap-view prompt"] = function()
+  ask_in("dap-view", { prompt = "Expression: " })
+  child.type_keys("abc", "<Esc>", "<Esc>")
+  eq(answer(), {})
+  eq(child.lua_get("vim.api.nvim_get_current_win() == _G.parent"), true)
+end
+
+T["prompts outside dap-view go to the input in place before"] = function()
+  child.lua([[
+    _G.asked = {}
+    vim.ui.input = function(opts) table.insert(_G.asked, opts.prompt) end
+    Utils.dap.wrap_input()
+    vim.ui.input({ prompt = "Name: " }, function() end)
+  ]])
+  eq(child.lua_get("_G.asked"), { "Name: " })
+  eq(child.lua_get("#vim.api.nvim_list_wins()"), 1)
+end
+
+T["the inline prompt completes with the input's customlist"] = function()
+  child.lua([[
+    _G.fake_complete = function(arglead, cmdline, pos) return { arglead .. "|" .. cmdline .. "|" .. pos } end
+  ]])
+  ask_in("dap-view", { prompt = "Expression: ", default = "foo ba", completion = "customlist,v:lua.fake_complete" })
+  -- The second call runs with the word removed, as complete() does.
+  local result = child.lua([[
+    local start = Utils.dap.input_omnifunc(1, "")
+    vim.api.nvim_set_current_line("foo ")
+    vim.api.nvim_win_set_cursor(0, { 1, 4 })
+    return { omnifunc = vim.bo.omnifunc, start = start, matches = Utils.dap.input_omnifunc(0, "ba") }
+  ]])
+  eq(result, { omnifunc = "v:lua.Utils.dap.input_omnifunc", start = 4, matches = { "ba|foo ba|6" } })
 end
 
 T["VSNeo loads no debugger plugin"] = function()
   H.start(child, { vsneo = true })
   local loaded = H.loaded_plugins(child)
-  for _, name in ipairs { "nvim-dap", "nvim-dap-ui", "nvim-nio", "nvim-dap-virtual-text" } do
-    eq({ name, vim.tbl_contains(loaded, name) }, { name, false })
-  end
+  eq(vim.tbl_contains(loaded, "nvim-dap"), false)
+  eq(vim.tbl_contains(loaded, "nvim-dap-view"), false)
   eq(child.lua_get("package.loaded.dap == nil"), true)
 end
 

@@ -19,6 +19,15 @@ Set in `lua/plugins/dap/nvim-dap.lua`:
 
 | Key | What it does |
 | --- | --- |
+| `<C-F10>` | Run to Cursor |
+| `<C-S-F11>` | Restart Frame |
+| `<C-S-F5>` | Restart |
+| `<F10>` | Step Over |
+| `<F11>` | Step Into |
+| `<F5>` | Continue / Start |
+| `<F9>` | Toggle Breakpoint |
+| `<S-F11>` | Step Out |
+| `<S-F5>` | Terminate |
 | `<leader>dB` | Conditional Breakpoint |
 | `<leader>dC` | Run to Cursor |
 | `<leader>dD` | Breakpoints |
@@ -34,7 +43,6 @@ Set in `lua/plugins/dap/nvim-dap.lua`:
 | `<leader>dq` | Quick Watch |
 | `<leader>dr` | Restart |
 | `<leader>dt` | Terminate |
-| `<leader>du` | Toggle Debug UI |
 | `<leader>dw` | Watches |
 
 Set in `lua/plugins/editing/flash.lua`:
