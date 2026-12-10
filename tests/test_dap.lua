@@ -179,8 +179,26 @@ T["a click elsewhere in the column only moves the cursor, without toggling the f
   end
 end
 
-T["<leader>db is mapped, and loading nvim-dap registers the listener and signs"] = function()
-  eq(child.lua_get([[vim.fn.maparg("<leader>db", "n", false, true).desc]]), "Toggle Breakpoint")
+T["<leader>d keeps only what has no F-key, with <leader>du for the view"] = function()
+  local replaced = { "<leader>db", "<leader>dc", "<leader>dC", "<leader>di", "<leader>do", "<leader>dO" }
+  vim.list_extend(replaced, { "<leader>dr", "<leader>dt" })
+  local get = [[vim.tbl_map(function(lhs) return vim.fn.maparg(lhs, "n", false, true).desc or "" end, ...)]]
+  eq(child.lua_get(get, { replaced }), { "", "", "", "", "", "", "", "" })
+  eq(child.lua_get([[vim.fn.maparg("<leader>du", "n", false, true).desc]]), "Toggle Debug View")
+  eq(child.lua_get([[vim.fn.maparg("<leader>dB", "n", false, true).desc]]), "Conditional Breakpoint")
+end
+
+T["VSNeo leaves the F-keys' jobs to Visual Studio too"] = function()
+  H.start(child, { vsneo = true })
+  local replaced = { "<leader>db", "<leader>dc", "<leader>dC", "<leader>di", "<leader>do", "<leader>dO" }
+  vim.list_extend(replaced, { "<leader>dr", "<leader>dt" })
+  local get = [[vim.tbl_map(function(lhs) return vim.fn.maparg(lhs, "n") end, ...)]]
+  eq(child.lua_get(get, { replaced }), { "", "", "", "", "", "", "", "" })
+  eq(#H.vsneo_calls_for(child, "n", "<leader>dp") > 0, true)
+end
+
+T["<F9> is mapped, and loading nvim-dap registers the listener and signs"] = function()
+  eq(child.lua_get([[vim.fn.maparg("<F9>", "n", false, true).desc]]), "Toggle Breakpoint")
   child.lua([[require("dap")]])
   eq(child.lua_get([[require("dap").listeners.on_session["user.dap"] == Utils.dap.on_session]]), true)
   eq(child.lua_get([[vim.fn.sign_getdefined("DapBreakpoint")[1].text == Utils.ui.icons.dap.Breakpoint]]), true)

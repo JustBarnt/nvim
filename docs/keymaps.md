@@ -29,20 +29,13 @@ Set in `lua/plugins/dap/nvim-dap.lua`:
 | `<S-F11>` | Step Out |
 | `<S-F5>` | Terminate |
 | `<leader>dB` | Conditional Breakpoint |
-| `<leader>dC` | Run to Cursor |
 | `<leader>dD` | Breakpoints |
-| `<leader>dO` | Step Over |
 | `<leader>dR` | REPL |
-| `<leader>db` | Toggle Breakpoint |
-| `<leader>dc` | Continue / Start |
-| `<leader>di` | Step Into |
 | `<leader>dk` | Call Stack |
 | `<leader>dl` | Locals |
-| `<leader>do` | Step Out |
 | `<leader>dp` | Pause |
 | `<leader>dq` | Quick Watch |
-| `<leader>dr` | Restart |
-| `<leader>dt` | Terminate |
+| `<leader>du` | Toggle Debug View |
 | `<leader>dw` | Watches |
 
 Set in `lua/plugins/editing/flash.lua`:
@@ -348,16 +341,8 @@ Set in `lua/user/keymaps_vsneo.lua`:
 | `<leader>bs` | Build project |
 | `<leader>bc` | Cancel build |
 | `<leader>be` | Error list |
-| `<leader>db` | Toggle breakpoint |
 | `<leader>dB` | Enable/disable breakpoint |
-| `<leader>dc` | Continue / start debugging |
-| `<leader>dC` | Run to cursor |
 | `<leader>dn` | Run without debugging |
-| `<leader>di` | Step into |
-| `<leader>do` | Step out |
-| `<leader>dO` | Step over |
-| `<leader>dr` | Restart debugging |
-| `<leader>dt` | Terminate |
 | `<leader>dp` | Pause |
 | `<leader>dq` | Quick watch |
 | `<leader>dw` | Watch window |

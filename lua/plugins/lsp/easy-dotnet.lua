@@ -46,7 +46,7 @@ return {
       bin_path = nil,
       console = "integratedTerminal", -- Controls where the target app runs: "integratedTerminal" (Neovim buffer) or "externalTerminal" (OS window)
       apply_value_converters = true,
-      -- In a .cs file, <leader>dc offers easy-dotnet's config, which opens its project picker (:Dotnet debug
+      -- In a .cs file, F5 offers easy-dotnet's config, which opens its project picker (:Dotnet debug
       -- profile). nvim-dap reports "Run aborted" each time: the config cancels nvim-dap's run to hand over.
       auto_register_dap = true,
       -- Samples CPU and memory for two nvim-dap-ui widgets; dap-view can't show them.

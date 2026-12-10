@@ -215,7 +215,7 @@ Defined at line 296.
 
 `dap.cmake_program()`
 
-The CMake target config's `program`: pick a target, build it in an overseer task, then hand nvim-dap its path. Runs as a coroutine that resumes nvim-dap's, the async form nvim-dap documents for config functions; dap.ABORT cancels the launch. nvim-dap keeps the resolved path, so a restart (\<leader>dr) reuses it without building.
+The CMake target config's `program`: pick a target, build it in an overseer task, then hand nvim-dap its path. Runs as a coroutine that resumes nvim-dap's, the async form nvim-dap documents for config functions; dap.ABORT cancels the launch. nvim-dap keeps the resolved path, so a restart (Ctrl+Shift+F5) reuses it without building.
 
 - Returns `thread`
 
