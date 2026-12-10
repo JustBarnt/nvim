@@ -143,8 +143,8 @@ entries with only `mason`.
    fires `FileType` in the current buffer 100 ms later, so its server starts
    without opening another file.
 2. nvim-lspconfig's config gives every server the same capabilities
-   (`capabilities` |config-api-lsp-capabilities|: Neovim's, line folding
-   ranges, multiline semantic tokens, snippets and blink.cmp's), sets up
+   (`capabilities` |config-api-lsp-capabilities|: Neovim's, folding ranges
+   among them, multiline semantic tokens, snippets and blink.cmp's), sets up
    `:ClangdDatabase`, and calls `vim.lsp.enable` for each `lsp` in the table.
    Neovim merges each server's `after/lsp/<server>.lua` over lspconfig's
    `lsp/<server>.lua`.

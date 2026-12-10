@@ -93,9 +93,9 @@ nvim-lspconfig in `lua/plugins/lsp/`, which both load at start-up. Each entry of
    ([`wants_install`](api/lsp.md#wants_install)). A tool with `only_if_missing` installs only when no such executable
    is on `PATH`, so clangd from LLVM or Visual Studio wins over Mason's. A finished install fires `FileType` in the
    current buffer 100 ms later, so its server starts without opening another file.
-2. nvim-lspconfig's config gives every server the same capabilities
-   ([`capabilities`](api/lsp.md#capabilities): Neovim's, line folding ranges, multiline semantic tokens, snippets and
-   blink.cmp's), sets up `:ClangdDatabase`, and calls `vim.lsp.enable` for each `lsp` in the table. Neovim merges each
+2. nvim-lspconfig's config gives every server the same capabilities ([`capabilities`](api/lsp.md#capabilities):
+   Neovim's, folding ranges among them, multiline semantic tokens, snippets and blink.cmp's), sets up
+   `:ClangdDatabase`, and calls `vim.lsp.enable` for each `lsp` in the table. Neovim merges each
    server's `after/lsp/<server>.lua` over lspconfig's `lsp/<server>.lua`.
 3. On `LspAttach`, [`enable_features`](api/lsp.md#enable_features) turns on what the server supports (omnifunc,
    tagfunc, document colours, code lens; snacks' `words` highlights the symbol under the cursor) and

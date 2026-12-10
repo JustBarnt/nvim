@@ -1,7 +1,11 @@
+-- Only what differs from nvim-lspconfig's lsp/tailwindcss.lua; the rest (its cmd, which prefers a project's own
+-- node_modules/.bin server, the lint settings, tabSize) comes from there.
 local util = require("lspconfig.util")
----@class vim.lsp.Config
+
+---@type vim.lsp.Config
 return {
-  cmd = { "tailwindcss-language-server", "--stdio" },
+  -- Projects that use Tailwind only. lspconfig's root_dir falls back to .git (for Tailwind v4, which needs no config
+  -- file), which would start the server in every repository for every file type below.
   root_dir = function(bufnr, on_dir)
     local root_files = {
       "tailwind.config.js",
@@ -17,36 +21,7 @@ return {
     root_files = util.insert_package_json(root_files, "tailwindcss", fname)
     on_dir(vim.fs.dirname(vim.fs.find(root_files, { path = fname, upward = true })[1]))
   end,
-  capabilities = {
-    workspace = {
-      didChangeWatchedFiles = {
-        dynamicRegistration = true,
-      },
-    },
-  },
-  settings = {
-    tailwindCSS = {
-      validate = true,
-      emmetCompletions = true,
-      lint = {
-        cssConflict = "warning",
-        invalidApply = "error",
-        invalidScreen = "error",
-        invalidVariant = "error",
-        invalidConfigPath = "error",
-        invalidTailwindDirective = "error",
-        recommendedVariantOrder = "warning",
-      },
-      classAttributes = {
-        "class",
-        "className",
-        "class:list",
-        "classList",
-        "ngClass",
-        "classes",
-      },
-    },
-  },
+  -- A list replaces lspconfig's (about 50 file types) rather than adding to it.
   filetypes = {
     "blade",
     "html",
@@ -66,16 +41,11 @@ return {
     -- mixed
     "svelte",
   },
-  before_init = function(_, config)
-    if not config.settings then
-      config.settings = {}
-    end
-    if not config.settings.editor then
-      config.settings.editor = {}
-    end
-    if not config.settings.editor.tabSize then
-      config.settings.editor.tabSize = vim.lsp.util.get_effective_tabstop()
-    end
-  end,
-  workspace_required = true,
+  settings = {
+    tailwindCSS = {
+      emmetCompletions = true,
+      -- lspconfig's list plus "classes".
+      classAttributes = { "class", "className", "class:list", "classList", "ngClass", "classes" },
+    },
+  },
 }

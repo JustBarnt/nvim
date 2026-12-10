@@ -109,11 +109,11 @@ Defined at line 252.
 
 `lsp.capabilities()`
 
-Client capabilities for every server: Neovim's, folding ranges, and blink.cmp's completion support.
+Client capabilities for every server: Neovim's (folding ranges included), multiline semantic tokens, snippets, and blink.cmp's completion support.
 
 - Returns `lsp.ClientCapabilities`
 
-Defined at line 261.
+Defined at line 262.
 
 ### `enable_features`
 
@@ -126,7 +126,7 @@ Turns on what each server supports, for one buffer.
 | `client` | `vim.lsp.Client` |  |
 | `buf` | `integer` |  |
 
-Defined at line 280.
+Defined at line 277.
 
 ### `set_keymaps`
 
@@ -139,7 +139,7 @@ LSP keys for one buffer. Goto and symbol keys open snacks pickers; gra opens tin
 | `buf` | `integer` |  |
 | `client_name` | `string` |  |
 
-Defined at line 302.
+Defined at line 299.
 
 ## Internal functions
 

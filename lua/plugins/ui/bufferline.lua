@@ -64,8 +64,12 @@ return {
   },
   config = function(_, opts)
     require("bufferline").setup(opts)
-    -- Fix bufferline when restoring a session
+    -- bufferline rebuilds its buffer list only when it draws the tabline, and <S-l>/<S-h> cycle through that list:
+    -- a buffer added since the last redraw was skipped. Rebuilt on every add and delete instead (a test without a
+    -- redraw failed now and then without this).
     vim.api.nvim_create_autocmd({ "BufAdd", "BufDelete" }, {
+      group = vim.api.nvim_create_augroup("barnt/bufferline_refresh", { clear = true }),
+      desc = "Rebuild bufferline's buffer list",
       callback = function()
         vim.schedule(function()
           pcall(nvim_bufferline)
