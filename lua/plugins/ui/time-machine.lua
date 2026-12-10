@@ -10,11 +10,13 @@ return {
     "TimeMachineLogShow",
     "TimeMachineLogClear",
   },
+  -- A function, so the PATH search for delta (14 ms or more on Windows) runs when the plugin loads, not at every start:
+  -- lazy.nvim reads every spec at startup.
   ---@module "time-machine"
-  ---@type TimeMachine.Config
-  opts = {
-    diff_tool = vim.fn.executable("delta") == 1 and "delta" or "native",
-  },
+  ---@return TimeMachine.Config
+  opts = function()
+    return { diff_tool = vim.fn.executable("delta") == 1 and "delta" or "native" }
+  end,
   keys = {
     { "<leader>tm", "<CMD>TimeMachineToggle<CR>", desc = "Toggle Time-Machine" },
   },

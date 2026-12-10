@@ -189,7 +189,6 @@ return {
     explorer = { enabled = true, replace_netrw = true, trash = true },
     input = { enabled = true },
     image = { enabled = true },
-    lazygit = { enabled = vim.fn.executable("lazygit") == 1 },
     -- Top right, bordered with the level as a coloured title, so a notification stands out from the code; wide and
     -- wrapped (styles.notification below), so a long message shows whole. <leader>sn lists them afterwards.
     notifier = {

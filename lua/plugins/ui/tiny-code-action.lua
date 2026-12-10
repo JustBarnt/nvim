@@ -6,9 +6,12 @@ return {
     "folke/snacks.nvim",
   },
   event = "LspAttach",
-  opts = {
-    -- main checked executable("delte"), so the delta preview was never used.
-    backend = vim.fn.executable("delta") == 1 and "delta" or "vim",
-    picker = "snacks",
-  },
+  -- A function, so the PATH search for delta (14 ms or more on Windows) runs on the first LspAttach, not at every
+  -- start: lazy.nvim reads every spec at startup.
+  opts = function()
+    return {
+      backend = vim.fn.executable("delta") == 1 and "delta" or "vim",
+      picker = "snacks",
+    }
+  end,
 }
