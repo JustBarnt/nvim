@@ -3,10 +3,10 @@
 `utils.clangd`                                             *config-api-clangd*
 
 Gives clangd the right compile_commands.json and toolchain for a project, with
-no symlink or manual step. Everything except vcvars_env only reads files, so
-tests can run it on fixture folders without a compiler. Manual test projects
-for every layout: D:\clangd-tests (setup.ps1 rebuilds them, README.md lists
-the checks).
+no symlink or manual step. Everything but vcvars_env and prepare only reads
+files, so tests run it on fixture folders without a compiler. Manual test
+projects for every layout: D:\clangd-tests (setup.ps1 rebuilds them, README.md
+lists the checks).
 
 Source: `lua/utils/clangd.lua`. Generated from its comments by
 `scripts/docs/api.lua`.
@@ -161,22 +161,25 @@ Defined at line 284.
 ------------------------------------------------------------------------------
 `vcvars_env`                                    *config-api-clangd-vcvars_env*
 
-`clangd.vcvars_env(arch, toolchain)`
+`clangd.vcvars_env(arch, toolchain, get_env)`
 
 The toolchain variables of vcvarsall.bat's environment (lua/utils/msvc.lua),
 for running clangd against an MSVC build. Uses the compiler's own install and
 toolset when given. If that toolset or install is gone (removed since the
 build), it falls back to the install's newest toolset, then the newest Visual
-Studio, and says so.
+Studio, and says so. `get_env` is msvc.env by default; M.prepare passes
+msvc.env_async, which makes this async too.
 
-Parameter     Type               Description
-------------  -----------------  ----------------------------------------
-`arch`        `string`           vcvarsall.bat argument, from vcvars_arch
-`toolchain?`  `utils.msvc.Opts`  from msvc_toolchain
+Parameter     Type                             Description
+------------  -------------------------------  -------------------------------
+`arch`        `string`                         vcvarsall.bat argument, from
+                                               vcvars_arch
+`toolchain?`  `utils.msvc.Opts`                from msvc_toolchain
+`get_env?`    `fun(arg: string, opts: utils.msvc.Opts): table<string, string>?`
 
 - Returns `table<string, string>?`
 
-Defined at line 302.
+Defined at line 304.
 
 ------------------------------------------------------------------------------
 `has_clangd_database_setting`  *config-api-clangd-has_clangd_database_setting*
@@ -192,7 +195,7 @@ Parameter  Type      Description
 
 - Returns `boolean`
 
-Defined at line 338.
+Defined at line 340.
 
 ------------------------------------------------------------------------------
 `root`                                                *config-api-clangd-root*
@@ -212,7 +215,7 @@ Parameter  Type              Description
 
 - Returns `string?`
 
-Defined at line 417.
+Defined at line 419.
 
 ------------------------------------------------------------------------------
 `solution`                                        *config-api-clangd-solution*
@@ -230,7 +233,7 @@ Parameter  Type      Description
 
 - Returns `string?`
 
-Defined at line 446.
+Defined at line 448.
 
 ------------------------------------------------------------------------------
 `check_dir`                                      *config-api-clangd-check_dir*
@@ -249,7 +252,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `dir`      `string`
 
-Defined at line 497.
+Defined at line 499.
 
 ------------------------------------------------------------------------------
 `command`                                          *config-api-clangd-command*
@@ -267,7 +270,24 @@ Parameter  Type        Description
 
 - Returns `string[]`: cmd, table<string, string>? env
 
-Defined at line 518.
+Defined at line 520.
+
+------------------------------------------------------------------------------
+`prepare`                                          *config-api-clangd-prepare*
+
+`clangd.prepare(root)`
+
+The slow part of M.command for `root`, without blocking Neovim: vcvarsall.bat
+for an MSVC toolchain, about 2 s the first time and cached after. Async: after
+it, M.command finds the environment cached and returns at once.
+after/lsp/clangd.lua's root_dir waits for it before clangd starts, since its
+cmd can't wait without blocking.
+
+Parameter  Type      Description
+---------  --------  -----------
+`root`     `string`
+
+Defined at line 570.
 
 ------------------------------------------------------------------------------
 `use`                                                  *config-api-clangd-use*
@@ -283,7 +303,7 @@ Parameter  Type      Description
 `root`     `string`
 `dir`      `string`
 
-Defined at line 599.
+Defined at line 618.
 
 ------------------------------------------------------------------------------
 `fold_templates`                            *config-api-clangd-fold_templates*
@@ -302,7 +322,7 @@ Parameter  Type      Description
 
 - Returns `string`
 
-Defined at line 624.
+Defined at line 643.
 
 ------------------------------------------------------------------------------
 `inline_diagnostic`                      *config-api-clangd-inline_diagnostic*
@@ -321,7 +341,7 @@ Parameter     Type              Description
 
 - Returns `string?`
 
-Defined at line 672.
+Defined at line 691.
 
 ------------------------------------------------------------------------------
 `parse_check`                                  *config-api-clangd-parse_check*
@@ -343,7 +363,7 @@ Parameter  Type      Description
 
 - Returns `vim.quickfix.entry[]`
 
-Defined at line 695.
+Defined at line 714.
 
 ------------------------------------------------------------------------------
 `database_files`                            *config-api-clangd-database_files*
@@ -359,7 +379,7 @@ Parameter  Type      Description
 
 - Returns `string[]`
 
-Defined at line 714.
+Defined at line 733.
 
 ------------------------------------------------------------------------------
 `duration`                                        *config-api-clangd-duration*
@@ -375,7 +395,7 @@ Parameter  Type      Description
 
 - Returns `string`
 
-Defined at line 748.
+Defined at line 767.
 
 ------------------------------------------------------------------------------
 `check_estimate`                            *config-api-clangd-check_estimate*
@@ -394,7 +414,7 @@ Parameter  Type       Description
 - Returns `number`: seconds
 - Returns `boolean`: measured false for the first run's guess
 
-Defined at line 771.
+Defined at line 790.
 
 ------------------------------------------------------------------------------
 `check`                                              *config-api-clangd-check*
@@ -411,7 +431,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `root`     `string`
 
-Defined at line 793.
+Defined at line 812.
 
 ------------------------------------------------------------------------------
 `setup`                                              *config-api-clangd-setup*
@@ -422,7 +442,7 @@ Defined at line 793.
 folder for the current project. Without a folder, prompts with folder
 completion, starting at the project root.
 
-Defined at line 901.
+Defined at line 920.
 
 ==============================================================================
 Internal functions                      *config-api-clangd-internal-functions*
@@ -551,7 +571,7 @@ Parameter  Type      Description
 `root`     `string`
 `message`  `string`
 
-Defined at line 354.
+Defined at line 356.
 
 ------------------------------------------------------------------------------
 `database_keys`                              *config-api-clangd-database_keys*
@@ -567,7 +587,7 @@ Parameter  Type      Description
 
 - Returns `string[]`
 
-Defined at line 373.
+Defined at line 375.
 
 ------------------------------------------------------------------------------
 `covering_root`                              *config-api-clangd-covering_root*
@@ -586,7 +606,7 @@ Parameter  Type      Description
 
 - Returns `string?`
 
-Defined at line 392.
+Defined at line 394.
 
 ------------------------------------------------------------------------------
 `first_cpp`                                      *config-api-clangd-first_cpp*
@@ -602,7 +622,7 @@ Parameter     Type        Description
 
 - Returns `string?`
 
-Defined at line 432.
+Defined at line 434.
 
 ------------------------------------------------------------------------------
 `missing_database`                        *config-api-clangd-missing_database*
@@ -617,7 +637,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `root`     `string`
 
-Defined at line 462.
+Defined at line 464.
 
 ------------------------------------------------------------------------------
 `has_dotnet`                                    *config-api-clangd-has_dotnet*
@@ -634,7 +654,7 @@ Parameter   Type      Description
 
 - Returns `boolean`
 
-Defined at line 482.
+Defined at line 484.
 
 ------------------------------------------------------------------------------
 `current_root`                                *config-api-clangd-current_root*
@@ -646,7 +666,7 @@ nearest root marker, else the cwd.
 
 - Returns `string`
 
-Defined at line 565.
+Defined at line 584.
 
 ------------------------------------------------------------------------------
 `restart`                                          *config-api-clangd-restart*
@@ -663,7 +683,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `root`     `string`
 
-Defined at line 577.
+Defined at line 596.
 
 ------------------------------------------------------------------------------
 `read_check_times`                        *config-api-clangd-read_check_times*
@@ -675,7 +695,7 @@ reads as no runs yet.
 
 - Returns `table<string, number>`
 
-Defined at line 757.
+Defined at line 776.
 
 ------------------------------------------------------------------------------
 `save_check_time`                          *config-api-clangd-save_check_time*
@@ -690,7 +710,7 @@ Parameter   Type      Description
 `root`      `string`
 `per_file`  `number`  seconds
 
-Defined at line 782.
+Defined at line 801.
 
 ------------------------------------------------------------------------------
 `choose`                                            *config-api-clangd-choose*
@@ -704,7 +724,7 @@ Parameter  Type      Description
 ---------  --------  -----------
 `dir`      `string`
 
-Defined at line 895.
+Defined at line 914.
 
 ==============================================================================
 Settings and values                    *config-api-clangd-settings-and-values*
@@ -739,7 +759,7 @@ Defined at line 259.
 ------------------------------------------------------------------------------
 `root_markers`                                *config-api-clangd-root_markers*
 
-Defined at line 363.
+Defined at line 365.
 
 ------------------------------------------------------------------------------
 `template_fold_length`                *config-api-clangd-template_fold_length*
@@ -751,7 +771,7 @@ every argument's type and run to hundreds.
 
 Default: `24`
 
-Defined at line 616.
+Defined at line 635.
 
 ------------------------------------------------------------------------------
 `check_jobs`                                    *config-api-clangd-check_jobs*
@@ -762,7 +782,7 @@ while it runs.
 
 Default: `math.max(1, math.min(8, #vim.uv.cpu_info() - 1))`
 
-Defined at line 735.
+Defined at line 754.
 
 ------------------------------------------------------------------------------
 `check_times_file`                        *config-api-clangd-check_times_file*
@@ -773,7 +793,7 @@ different speed on another one. Wall time with M.check_jobs at once, so it
 holds while the machine and the job count stay the same. A field so tests can
 point it elsewhere.
 
-Defined at line 743.
+Defined at line 762.
 
 ------------------------------------------------------------------------------
 `check_seconds_per_file`            *config-api-clangd-check_seconds_per_file*
@@ -784,7 +804,7 @@ about 4 at work, on a solution whose files include windows.h, the STL and fmt
 
 Default: `4`
 
-Defined at line 764.
+Defined at line 783.
 
 ==============================================================================
 Types                                                *config-api-clangd-types*

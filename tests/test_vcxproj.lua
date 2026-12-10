@@ -331,6 +331,8 @@ T["root: the solution's marker, else its folder; clangd's root_dir agrees"] = fu
     vim.cmd.edit(...)
     local found
     vim.lsp.config.clangd.root_dir(vim.api.nvim_get_current_buf(), function(r) found = r end)
+    -- root_dir gives the root once Utils.clangd.prepare is done, on a later turn of the event loop.
+    vim.wait(2000, function() return found ~= nil end)
     return found
   ]],
     { dir .. "/loose/main.cpp" }

@@ -79,6 +79,7 @@ config-api-clangd-newest	config-api-clangd.txt	/*config-api-clangd-newest*
 config-api-clangd-notify_once	config-api-clangd.txt	/*config-api-clangd-notify_once*
 config-api-clangd-parse_check	config-api-clangd.txt	/*config-api-clangd-parse_check*
 config-api-clangd-parse_set	config-api-clangd.txt	/*config-api-clangd-parse_set*
+config-api-clangd-prepare	config-api-clangd.txt	/*config-api-clangd-prepare*
 config-api-clangd-public-functions	config-api-clangd.txt	/*config-api-clangd-public-functions*
 config-api-clangd-read_check_times	config-api-clangd.txt	/*config-api-clangd-read_check_times*
 config-api-clangd-read_json	config-api-clangd.txt	/*config-api-clangd-read_json*
@@ -438,11 +439,14 @@ config-api-msvc	config-api-msvc.txt	/*config-api-msvc*
 config-api-msvc-arg	config-api-msvc.txt	/*config-api-msvc-arg*
 config-api-msvc-call_line	config-api-msvc.txt	/*config-api-msvc-call_line*
 config-api-msvc-env	config-api-msvc.txt	/*config-api-msvc-env*
+config-api-msvc-env_async	config-api-msvc.txt	/*config-api-msvc-env_async*
+config-api-msvc-env_key	config-api-msvc.txt	/*config-api-msvc-env_key*
 config-api-msvc-install_vcvarsall	config-api-msvc.txt	/*config-api-msvc-install_vcvarsall*
 config-api-msvc-internal-functions	config-api-msvc.txt	/*config-api-msvc-internal-functions*
 config-api-msvc-parse_set	config-api-msvc.txt	/*config-api-msvc-parse_set*
 config-api-msvc-public-functions	config-api-msvc.txt	/*config-api-msvc-public-functions*
 config-api-msvc-quote	config-api-msvc.txt	/*config-api-msvc-quote*
+config-api-msvc-run_env	config-api-msvc.txt	/*config-api-msvc-run_env*
 config-api-msvc-types	config-api-msvc.txt	/*config-api-msvc-types*
 config-api-msvc-utilsmsvc	config-api-msvc.txt	/*config-api-msvc-utilsmsvc*
 config-api-msvc-utilsmsvcopts	config-api-msvc.txt	/*config-api-msvc-utilsmsvcopts*

@@ -78,7 +78,7 @@ Defined at line 96.
 
 `msvc.env(arg, opts)`
 
-The whole environment vcvarsall.bat sets up for `arg`. Cached per argument, install and toolset. Runs a temporary batch file rather than `cmd /c "...vcvarsall.bat" x64 && set`, because cmd's rules for quotes inside /c break on the path's spaces.
+The whole environment vcvarsall.bat sets up for `arg`, cached per argument, install and toolset. vcvarsall.bat takes about 2 s, and this waits for it: M.env_async doesn't.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -87,7 +87,22 @@ The whole environment vcvarsall.bat sets up for `arg`. Cached per argument, inst
 
 - Returns `table<string, string>?`
 
-Defined at line 116.
+Defined at line 150.
+
+### `env_async`
+
+`msvc.env_async(arg, opts)`
+
+M.env without blocking Neovim: async, so call it inside a vim.async task, which waits here while vcvarsall.bat runs. Shares M.env's cache.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `arg` | `string` | vcvarsall.bat argument (see M.arg) |
+| `opts?` | `utils.msvc.Opts` |  |
+
+- Returns `table<string, string>?`
+
+Defined at line 172.
 
 ### `wrap`
 
@@ -103,7 +118,7 @@ A command that runs `cmd` inside vcvarsall.bat's environment, as a Developer Com
 
 - Returns `string[]?`: cmd nil when Visual Studio is not found
 
-Defined at line 155.
+Defined at line 212.
 
 ## Internal functions
 
@@ -121,6 +136,37 @@ vcvarsall.bat's path in an install, with backslashes, for the cmd.exe command li
 
 Defined at line 18.
 
+### `env_key`
+
+`env_key(arg, opts)`
+
+The cache key of one vcvarsall.bat environment: its argument, install and toolset.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `arg` | `string` |  |
+| `opts` | `utils.msvc.Opts` |  |
+
+- Returns `string`
+
+Defined at line 119.
+
+### `run_env`
+
+`run_env(arg, opts, run)`
+
+Runs vcvarsall.bat for `arg` and parses the environment it leaves, or nil when it fails. A temporary batch file rather than `cmd /c "...vcvarsall.bat" x64 && set`, because cmd's rules for quotes inside /c break on the path's spaces. `run` starts the process and waits for it: synchronously for M.env, through vim.async for M.env_async.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `arg` | `string` |  |
+| `opts` | `utils.msvc.Opts` |  |
+| `run` | `fun(cmd: string[]): vim.SystemCompleted?` |  |
+
+- Returns `table<string, string>?`
+
+Defined at line 130.
+
 ### `quote`
 
 `quote(word)`
@@ -133,7 +179,7 @@ A word quoted for cmd.exe when it holds a space, quote or a character cmd.exe tr
 
 - Returns `string`
 
-Defined at line 143.
+Defined at line 200.
 
 ## Types
 

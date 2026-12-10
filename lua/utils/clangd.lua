@@ -1,5 +1,5 @@
 -- Gives clangd the right compile_commands.json and toolchain for a project, with no symlink or manual step.
--- Everything except vcvars_env only reads files, so tests can run it on fixture folders without a compiler.
+-- Everything but vcvars_env and prepare only reads files, so tests run it on fixture folders without a compiler.
 -- Manual test projects for every layout: D:\clangd-tests (setup.ps1 rebuilds them, README.md lists the checks).
 
 ---@class utils.clangd
@@ -296,11 +296,13 @@ end
 --- The toolchain variables of vcvarsall.bat's environment (lua/utils/msvc.lua), for running clangd against an
 --- MSVC build. Uses the compiler's own install and toolset when given. If that toolset or install is gone (removed
 --- since the build), it falls back to the install's newest toolset, then the newest Visual Studio, and says so.
+--- `get_env` is msvc.env by default; M.prepare passes msvc.env_async, which makes this async too.
 ---@param arch string vcvarsall.bat argument, from vcvars_arch
 ---@param toolchain? utils.msvc.Opts from msvc_toolchain
+---@param get_env? fun(arg: string, opts: utils.msvc.Opts): table<string, string>?
 ---@return table<string, string>?
-function M.vcvars_env(arch, toolchain)
-  local msvc = require("utils.msvc")
+function M.vcvars_env(arch, toolchain, get_env)
+  get_env = get_env or require("utils.msvc").env
   toolchain = toolchain or {}
   local tries = {
     toolchain,
@@ -311,7 +313,7 @@ function M.vcvars_env(arch, toolchain)
     -- Skip a try that is the same as the one before it (no toolset, or no install).
     local same = i > 1 and opts.install == tries[i - 1].install and opts.toolset == tries[i - 1].toolset
     if not same then
-      local env = msvc.env(arch, opts)
+      local env = get_env(arch, opts)
       if env then
         if i > 1 then
           -- Once per message: every clangd start for this compiler takes the same fallback.
@@ -558,6 +560,23 @@ function M.command(root, base)
   end
   cmd[1] = M.msvc_clangd(toolchain.compiler) or cmd[1]
   return cmd, M.vcvars_env(M.vcvars_arch(toolchain.compiler), M.msvc_toolchain(toolchain.compiler))
+end
+
+--- The slow part of M.command for `root`, without blocking Neovim: vcvarsall.bat for an MSVC toolchain, about 2 s the
+--- first time and cached after. Async: after it, M.command finds the environment cached and returns at once.
+--- after/lsp/clangd.lua's root_dir waits for it before clangd starts, since its cmd can't wait without blocking.
+---@async
+---@param root string
+function M.prepare(root)
+  local dir = M.find_database(root)
+  local toolchain = dir and M.detect_toolchain(dir)
+  if toolchain and toolchain.kind == "msvc" then
+    M.vcvars_env(
+      M.vcvars_arch(toolchain.compiler),
+      M.msvc_toolchain(toolchain.compiler),
+      require("utils.msvc").env_async
+    )
+  end
 end
 
 --- The project root for the current buffer: its clangd client's root, else the nearest root marker, else the cwd.

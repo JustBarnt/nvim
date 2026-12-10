@@ -1,6 +1,6 @@
 # `utils.clangd`
 
-Gives clangd the right compile_commands.json and toolchain for a project, with no symlink or manual step. Everything except vcvars_env only reads files, so tests can run it on fixture folders without a compiler. Manual test projects for every layout: D:\clangd-tests (setup.ps1 rebuilds them, README.md lists the checks).
+Gives clangd the right compile_commands.json and toolchain for a project, with no symlink or manual step. Everything but vcvars_env and prepare only reads files, so tests run it on fixture folders without a compiler. Manual test projects for every layout: D:\clangd-tests (setup.ps1 rebuilds them, README.md lists the checks).
 
 Source: `lua/utils/clangd.lua`. Generated from its comments by `scripts/docs/api.lua`.
 
@@ -131,18 +131,19 @@ Defined at line 284.
 
 ### `vcvars_env`
 
-`clangd.vcvars_env(arch, toolchain)`
+`clangd.vcvars_env(arch, toolchain, get_env)`
 
-The toolchain variables of vcvarsall.bat's environment (lua/utils/msvc.lua), for running clangd against an MSVC build. Uses the compiler's own install and toolset when given. If that toolset or install is gone (removed since the build), it falls back to the install's newest toolset, then the newest Visual Studio, and says so.
+The toolchain variables of vcvarsall.bat's environment (lua/utils/msvc.lua), for running clangd against an MSVC build. Uses the compiler's own install and toolset when given. If that toolset or install is gone (removed since the build), it falls back to the install's newest toolset, then the newest Visual Studio, and says so. `get_env` is msvc.env by default; M.prepare passes msvc.env_async, which makes this async too.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `arch` | `string` | vcvarsall.bat argument, from vcvars_arch |
 | `toolchain?` | `utils.msvc.Opts` | from msvc_toolchain |
+| `get_env?` | `fun(arg: string, opts: utils.msvc.Opts): table<string, string>?` |  |
 
 - Returns `table<string, string>?`
 
-Defined at line 302.
+Defined at line 304.
 
 ### `has_clangd_database_setting`
 
@@ -156,7 +157,7 @@ Whether the project's .clangd already names a compilation database, which then w
 
 - Returns `boolean`
 
-Defined at line 338.
+Defined at line 340.
 
 ### `root`
 
@@ -170,7 +171,7 @@ clangd's project root for a buffer or file: the nearest root marker, else the fo
 
 - Returns `string?`
 
-Defined at line 417.
+Defined at line 419.
 
 ### `solution`
 
@@ -184,7 +185,7 @@ The Visual Studio solution (or .vcxproj) with C++ projects for a root: at or abo
 
 - Returns `string?`
 
-Defined at line 446.
+Defined at line 448.
 
 ### `check_dir`
 
@@ -196,7 +197,7 @@ The same notice for the project in `dir` without opening a file, for Neovim star
 | --- | --- | --- |
 | `dir` | `string` |  |
 
-Defined at line 497.
+Defined at line 499.
 
 ### `command`
 
@@ -211,7 +212,19 @@ clangd's arguments and environment for a project root. When the database or the 
 
 - Returns `string[]`: cmd, table\<string, string>? env
 
-Defined at line 518.
+Defined at line 520.
+
+### `prepare`
+
+`clangd.prepare(root)`
+
+The slow part of M.command for `root`, without blocking Neovim: vcvarsall.bat for an MSVC toolchain, about 2 s the first time and cached after. Async: after it, M.command finds the environment cached and returns at once. after/lsp/clangd.lua's root_dir waits for it before clangd starts, since its cmd can't wait without blocking.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `root` | `string` |  |
+
+Defined at line 570.
 
 ### `use`
 
@@ -224,7 +237,7 @@ Saves `dir` as the database folder for a project root and restarts clangd for it
 | `root` | `string` |  |
 | `dir` | `string` |  |
 
-Defined at line 599.
+Defined at line 618.
 
 ### `fold_templates`
 
@@ -238,7 +251,7 @@ A C++ message with its long template argument lists folded to `<…>`: `fmt::bas
 
 - Returns `string`
 
-Defined at line 624.
+Defined at line 643.
 
 ### `inline_diagnostic`
 
@@ -252,7 +265,7 @@ tiny-inline-diagnostic's `format` (lua/plugins/ui/tiny-inline-diagnostic.lua): f
 
 - Returns `string?`
 
-Defined at line 672.
+Defined at line 691.
 
 ### `parse_check`
 
@@ -267,7 +280,7 @@ The errors in `clangd --check` output, as quickfix items for `file`. clangd prin
 
 - Returns `vim.quickfix.entry[]`
 
-Defined at line 695.
+Defined at line 714.
 
 ### `database_files`
 
@@ -281,7 +294,7 @@ The source files of a compile_commands.json, each once, in the database's order.
 
 - Returns `string[]`
 
-Defined at line 714.
+Defined at line 733.
 
 ### `duration`
 
@@ -295,7 +308,7 @@ A duration as the notices say it: seconds under two minutes, else whole minutes.
 
 - Returns `string`
 
-Defined at line 748.
+Defined at line 767.
 
 ### `check_estimate`
 
@@ -311,7 +324,7 @@ How long checking `count` files of `root` should take, in seconds: its last run'
 - Returns `number`: seconds
 - Returns `boolean`: measured false for the first run's guess
 
-Defined at line 771.
+Defined at line 790.
 
 ### `check`
 
@@ -323,7 +336,7 @@ Runs `clangd --check` on every file in a root's database, M.check_jobs at a time
 | --- | --- | --- |
 | `root` | `string` |  |
 
-Defined at line 793.
+Defined at line 812.
 
 ### `setup`
 
@@ -331,7 +344,7 @@ Defined at line 793.
 
 :ClangdDatabase [folder] and \<leader>cD: choose the compile_commands.json folder for the current project. Without a folder, prompts with folder completion, starting at the project root.
 
-Defined at line 901.
+Defined at line 920.
 
 ## Internal functions
 
@@ -440,7 +453,7 @@ One notification per root and session, so opening ten files of a project does no
 | `root` | `string` |  |
 | `message` | `string` |  |
 
-Defined at line 354.
+Defined at line 356.
 
 ### `database_keys`
 
@@ -454,7 +467,7 @@ The source files of the database in `dir`, as store keys (normalized, lower case
 
 - Returns `string[]`
 
-Defined at line 373.
+Defined at line 375.
 
 ### `covering_root`
 
@@ -468,7 +481,7 @@ The nearest root above `near` whose saved database lists a source file inside `n
 
 - Returns `string?`
 
-Defined at line 392.
+Defined at line 394.
 
 ### `first_cpp`
 
@@ -482,7 +495,7 @@ The first of `candidates` (solutions or .vcxproj files) with a C++ project. A C#
 
 - Returns `string?`
 
-Defined at line 432.
+Defined at line 434.
 
 ### `missing_database`
 
@@ -494,7 +507,7 @@ Says, once per root, that clangd has no database there and how to give it one. A
 | --- | --- | --- |
 | `root` | `string` |  |
 
-Defined at line 462.
+Defined at line 464.
 
 ### `has_dotnet`
 
@@ -508,7 +521,7 @@ Whether a solution also has .NET projects (C#, VB, F#). Its C++ projects are the
 
 - Returns `boolean`
 
-Defined at line 482.
+Defined at line 484.
 
 ### `current_root`
 
@@ -518,7 +531,7 @@ The project root for the current buffer: its clangd client's root, else the near
 
 - Returns `string`
 
-Defined at line 565.
+Defined at line 584.
 
 ### `restart`
 
@@ -530,7 +543,7 @@ Restarts clangd for a root and for the roots inside it, so a newly saved databas
 | --- | --- | --- |
 | `root` | `string` |  |
 
-Defined at line 577.
+Defined at line 596.
 
 ### `read_check_times`
 
@@ -540,7 +553,7 @@ The saved seconds per file, by root (store_key). A missing or damaged file reads
 
 - Returns `table<string, number>`
 
-Defined at line 757.
+Defined at line 776.
 
 ### `save_check_time`
 
@@ -553,7 +566,7 @@ Saves a run's seconds per file for its root, for the next run's estimate (M.chec
 | `root` | `string` |  |
 | `per_file` | `number` | seconds |
 
-Defined at line 782.
+Defined at line 801.
 
 ### `choose`
 
@@ -565,7 +578,7 @@ Saves `dir` as the database folder for the current project and restarts clangd f
 | --- | --- | --- |
 | `dir` | `string` |  |
 
-Defined at line 895.
+Defined at line 914.
 
 ## Settings and values
 
@@ -591,7 +604,7 @@ Defined at line 259.
 
 ### `root_markers`
 
-Defined at line 363.
+Defined at line 365.
 
 ### `template_fold_length`
 
@@ -599,7 +612,7 @@ Template argument lists longer than this many characters fold to <…> in the sh
 
 Default: `24`
 
-Defined at line 616.
+Defined at line 635.
 
 ### `check_jobs`
 
@@ -607,13 +620,13 @@ How many clangd --check processes run at once. Each parses one translation unit 
 
 Default: `math.max(1, math.min(8, #vim.uv.cpu_info() - 1))`
 
-Defined at line 735.
+Defined at line 754.
 
 ### `check_times_file`
 
 The last :ClangdCheck's seconds per file, per project root, for the next run's estimate. In the state folder, so per machine: the same project checks at a different speed on another one. Wall time with M.check_jobs at once, so it holds while the machine and the job count stay the same. A field so tests can point it elsewhere.
 
-Defined at line 743.
+Defined at line 762.
 
 ### `check_seconds_per_file`
 
@@ -621,7 +634,7 @@ Seconds one `clangd --check` of a file takes, for the first run's guess: about 4
 
 Default: `4`
 
-Defined at line 764.
+Defined at line 783.
 
 ## Types
 

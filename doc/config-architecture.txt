@@ -234,6 +234,15 @@ and environment:
    `vcvars_env` falls back to the install's newest toolset, then to the newest
    Visual Studio, and warns once.
 
+Step 7 runs `vcvarsall.bat`, about 2 s the first time per toolset. `command`
+runs in `after/lsp/clangd.lua`'s `cmd`, which must return the started client
+and so can't wait without freezing Neovim. So `root_dir` first runs `prepare`
+|config-api-clangd-prepare| in a `vim.async` task: it detects the toolchain
+and fills the environment cache through `msvc.env_async`, and only then calls
+`on_dir`, which is when Neovim starts clangd. `cmd` then finds the environment
+cached. Opening an MSVC project's file stalled Neovim's main loop for 1.8 s
+before; with `prepare`, the longest stall is the `:edit` itself (about 0.2 s).
+
 Of `vcvarsall.bat`'s environment, `toolchain_env`
 |config-api-clangd-toolchain_env| keeps 14 variables, the ones clang's MSVC
 support reads: `INCLUDE`, `EXTERNAL_INCLUDE`, `LIB`, `LIBPATH`, where Visual
@@ -283,6 +292,10 @@ and environment                         `--check` parses one file as the
                                         `--check-locations=false` skips its
                                         per-token hover and completion tests,
                                         most of its run time
+`vcvarsall.bat` awaited in `root_dir`,  `root_dir`'s `on_dir` is the one place
+not in `cmd`                            Neovim waits for before starting a
+                                        server; a `cmd` function must return
+                                        the client at once
 `:ClangdCheck` runs one fewer job than  Each check parses one translation unit
 cores, at most 8                        on about one core; the free core keeps
                                         the editor responsive
@@ -304,7 +317,11 @@ environment, Overseer's CMake tasks run inside the whole of it.
 - `env` |config-api-msvc-env|: writes a temporary batch file of `@echo off`,
   the call line and `set`, runs it with `cmd.exe /d /c`, and parses the
   output (`parse_set` |config-api-msvc-parse_set|). Cached per argument,
-  install and toolset; a failure is cached too.
+  install and toolset; a failure is cached too. It waits for `vcvarsall.bat`,
+  about 2 s.
+- `env_async` |config-api-msvc-env_async|: the same through `vim.async`, so
+  Neovim keeps running meanwhile. Callers that ask while a run is going await
+  that run; `env` waits for it too. Same cache.
 - `wrap` |config-api-msvc-wrap|: a batch file of the call line, the command
   (quoted for `cmd.exe`) and `exit /b %errorlevel%`, kept in
   `stdpath("cache")/msvc` and named after the first 16 characters of its

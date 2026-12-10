@@ -104,36 +104,93 @@ function M.parse_set(output)
   return env
 end
 
+-- vcvarsall.bat environments by argument, install and toolset; false when vcvarsall.bat failed.
 ---@type table<string, table<string, string>|false>
 local env_cache = {}
 
---- The whole environment vcvarsall.bat sets up for `arg`. Cached per argument, install and toolset. Runs a
---- temporary batch file rather than `cmd /c "...vcvarsall.bat" x64 && set`, because cmd's rules for quotes inside /c
---- break on the path's spaces.
----@param arg string vcvarsall.bat argument (see M.arg)
----@param opts? utils.msvc.Opts
+-- Runs of M.env_async by the same key, so callers that ask while one runs wait for it instead of starting another.
+---@type table<string, vim.async.Task>
+local env_tasks = {}
+
+--- The cache key of one vcvarsall.bat environment: its argument, install and toolset.
+---@param arg string
+---@param opts utils.msvc.Opts
+---@return string
+local function env_key(arg, opts)
+  return table.concat({ arg, opts.install or "", opts.toolset or "" }, "|")
+end
+
+--- Runs vcvarsall.bat for `arg` and parses the environment it leaves, or nil when it fails. A temporary batch file
+--- rather than `cmd /c "...vcvarsall.bat" x64 && set`, because cmd's rules for quotes inside /c break on the path's
+--- spaces. `run` starts the process and waits for it: synchronously for M.env, through vim.async for M.env_async.
+---@param arg string
+---@param opts utils.msvc.Opts
+---@param run fun(cmd: string[]): vim.SystemCompleted?
 ---@return table<string, string>?
-function M.env(arg, opts)
-  opts = opts or {}
-  local key = table.concat({ arg, opts.install or "", opts.toolset or "" }, "|")
-  if env_cache[key] ~= nil then
-    return env_cache[key] or nil
-  end
-  env_cache[key] = false
+local function run_env(arg, opts, run)
   local call = M.call_line(arg, opts)
   if not call then
     return nil
   end
   local script = vim.fn.tempname() .. ".bat"
   vim.fn.writefile({ "@echo off", call, "set" }, script)
-  local result = vim.system({ "cmd.exe", "/d", "/c", script }, { text = true }):wait()
+  local result = run { "cmd.exe", "/d", "/c", script }
   os.remove(script)
-  if result.code ~= 0 then
+  if not (result and result.code == 0) then
     return nil
   end
-  local env = M.parse_set(result.stdout or "")
-  env_cache[key] = env
-  return env
+  return M.parse_set(result.stdout or "")
+end
+
+--- The whole environment vcvarsall.bat sets up for `arg`, cached per argument, install and toolset. vcvarsall.bat
+--- takes about 2 s, and this waits for it: M.env_async doesn't.
+---@param arg string vcvarsall.bat argument (see M.arg)
+---@param opts? utils.msvc.Opts
+---@return table<string, string>?
+function M.env(arg, opts)
+  opts = opts or {}
+  local key = env_key(arg, opts)
+  if env_cache[key] == nil then
+    if env_tasks[key] then
+      -- M.env_async is already running it.
+      env_tasks[key]:wait()
+    else
+      env_cache[key] = run_env(arg, opts, function(cmd)
+        return vim.system(cmd, { text = true }):wait()
+      end) or false
+    end
+  end
+  return env_cache[key] or nil
+end
+
+--- M.env without blocking Neovim: async, so call it inside a vim.async task, which waits here while vcvarsall.bat
+--- runs. Shares M.env's cache.
+---@async
+---@param arg string vcvarsall.bat argument (see M.arg)
+---@param opts? utils.msvc.Opts
+---@return table<string, string>?
+function M.env_async(arg, opts)
+  opts = opts or {}
+  local key = env_key(arg, opts)
+  if env_cache[key] == nil then
+    if not env_tasks[key] then
+      -- Detached: a caller closed while waiting (clangd stopped) must not cancel a run others wait for. The finished
+      -- task stays in env_tasks; the cache, checked first, answers from then on.
+      env_tasks[key] = vim.async
+        .run(function()
+          env_cache[key] = run_env(arg, opts, function(cmd)
+            -- pawait: vim.system throws when it can't start cmd.exe.
+            local ok, result = vim.async.pawait(3, vim.system, cmd, { text = true })
+            -- Back from vim.system's callback, a fast context, so callers can use any API when they resume.
+            vim.async.await(1, vim.schedule)
+            return ok and result or nil
+          end) or false
+        end)
+        :detach()
+    end
+    vim.async.await(env_tasks[key])
+  end
+  return env_cache[key] or nil
 end
 
 --- A word quoted for cmd.exe when it holds a space, quote or a character cmd.exe treats specially (& | < > ^).
