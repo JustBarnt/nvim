@@ -120,6 +120,9 @@ The compiler is the first entry's in the database, else `CMAKE_CXX_COMPILER` fro
 When the compiler's toolset or install is gone, the environment comes from the install's newest toolset, then from the
 newest Visual Studio, and a warning says which. When `vcvarsall.bat` fails, clangd runs without it.
 
+`vcvarsall.bat` takes about 2 s the first time a session meets a toolset, and runs in the background: Neovim stays
+usable, and clangd attaches once it is done. After that the environment is cached, and clangd starts at once.
+
 ## Notices
 
 The first three come once per root and session, so ten files of one project don't repeat them; the two MSVC ones

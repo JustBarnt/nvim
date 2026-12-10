@@ -468,6 +468,66 @@ T[":ClangdDatabase"] = function()
   child.stop()
 end
 
+-- vcvarsall.bat takes about 2 s. Here a batch line that waits about a second (ping) stands in for it, so no Visual
+-- Studio is needed.
+T["prepare"] = MiniTest.new_set()
+
+--- A fresh msvc module whose vcvarsall.bat line waits about a second, sets MSVC_TEST and counts its runs.
+---@return utils.msvc msvc, fun(): integer runs
+local function slow_msvc()
+  local msvc = dofile("lua/utils/msvc.lua")
+  local runs = 0
+  msvc.call_line = function()
+    runs = runs + 1
+    return "ping -n 2 127.0.0.1 >nul && set MSVC_TEST=1"
+  end
+  return msvc, function()
+    return runs
+  end
+end
+
+T["prepare"]["env_async: returns at once, runs vcvarsall once for callers at the same time, and fills env's cache"] = function()
+  local msvc, runs = slow_msvc()
+  local start = vim.uv.hrtime()
+  local a = vim.async.run(msvc.env_async, "x64")
+  local b = vim.async.run(msvc.env_async, "x64")
+  local returned_ms = (vim.uv.hrtime() - start) / 1e6
+  local env_a, env_b = a:wait(10000), b:wait(10000)
+  eq(returned_ms < 300, true)
+  eq({ env_a.MSVC_TEST, env_b.MSVC_TEST, runs() }, { "1", "1", 1 })
+  eq({ msvc.env("x64").MSVC_TEST, runs() }, { "1", 1 })
+end
+
+T["prepare"]["env while env_async runs: waits for that run instead of starting another"] = function()
+  local msvc, runs = slow_msvc()
+  local task = vim.async.run(msvc.env_async, "x64")
+  eq({ msvc.env("x64").MSVC_TEST, runs() }, { "1", 1 })
+  eq(task:wait(10000).MSVC_TEST, "1")
+end
+
+-- In a child: after/lsp/clangd.lua's root_dir with the real config loaded, prepare stubbed to take 300 ms.
+T["prepare"]["root_dir: returns at once and gives the root once prepare is done"] = function()
+  local H = dofile("tests/helpers.lua")
+  local child = MiniTest.new_child_neovim()
+  H.start(child)
+  local result = child.lua(
+    [[
+    Utils.clangd.root = function() return "C:/project" end
+    Utils.clangd.prepare = function() vim.async.sleep(300) end
+    local config = dofile(... .. "/after/lsp/clangd.lua")
+    local start = vim.uv.hrtime()
+    local got
+    config.root_dir(0, function(dir) got = { dir = dir, ms = (vim.uv.hrtime() - start) / 1e6 } end)
+    local returned_ms = (vim.uv.hrtime() - start) / 1e6
+    vim.wait(3000, function() return got ~= nil end)
+    return { returned_fast = returned_ms < 100, dir = got and got.dir, after_prepare = got and got.ms >= 300 }
+  ]],
+    { H.root }
+  )
+  eq(result, { returned_fast = true, dir = "C:/project", after_prepare = true })
+  child.stop()
+end
+
 T["check"] = MiniTest.new_set()
 
 -- Real clangd 23.1 --check output, shortened: log lines, an error with no [code] (clangd's own log), an error in a

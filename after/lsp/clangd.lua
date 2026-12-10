@@ -17,8 +17,19 @@ return {
   -- marker, the folder of a Visual Studio solution (Utils.clangd.root, shared with the startup notice).
   root_dir = function(buf, on_dir)
     local root = Utils.clangd.root(buf)
-    if root then
-      on_dir(root)
+    if not root then
+      return
     end
+    -- clangd starts once vcvarsall.bat's environment is ready (about 2 s the first time per toolchain), and Neovim
+    -- stays usable meanwhile: cmd above can't wait without freezing it, so it gets the environment from the cache.
+    vim.async.run(function()
+      local ok, err = vim.async.pawait(vim.async.run(Utils.clangd.prepare, root))
+      vim.async.await(1, vim.schedule)
+      if not ok then
+        -- cmd runs vcvarsall.bat itself then, blocking as before.
+        vim.notify("clangd: preparing the MSVC environment failed: " .. tostring(err), vim.log.levels.WARN)
+      end
+      on_dir(root)
+    end)
   end,
 }

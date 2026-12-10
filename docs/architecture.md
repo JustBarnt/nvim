@@ -156,6 +156,13 @@ For each root, [`command`](api/clangd.md#command) builds clangd's command and en
    `vcvarsall.bat`'s environment ([`vcvars_env`](api/clangd.md#vcvars_env)). When the toolset or install is gone,
    `vcvars_env` falls back to the install's newest toolset, then to the newest Visual Studio, and warns once.
 
+Step 7 runs `vcvarsall.bat`, about 2 s the first time per toolset. `command` runs in `after/lsp/clangd.lua`'s `cmd`,
+which must return the started client and so can't wait without freezing Neovim. So `root_dir` first runs
+[`prepare`](api/clangd.md#prepare) in a `vim.async` task: it detects the toolchain and fills the environment cache
+through `msvc.env_async`, and only then calls `on_dir`, which is when Neovim starts clangd. `cmd` then finds the
+environment cached. Opening an MSVC project's file stalled Neovim's main loop for 1.8 s before; with `prepare`, the
+longest stall is the `:edit` itself (about 0.2 s).
+
 Of `vcvarsall.bat`'s environment, [`toolchain_env`](api/clangd.md#toolchain_env) keeps 14 variables, the ones clang's
 MSVC support reads: `INCLUDE`, `EXTERNAL_INCLUDE`, `LIB`, `LIBPATH`, where Visual Studio and the Windows SDK live, and
 their versions.
@@ -180,6 +187,7 @@ Decisions:
 | The compiler's long path, for MSVC only | CMake can write 8.3 short names (`MSVC/1451~1.362/`), which hide the toolset version. `--query-driver` must keep the database's own spelling, so gcc and clang paths stay as written |
 | The notice at start-up and on `:cd` | Neovim is mostly started with no file, so a notice that waits for a C++ buffer comes late |
 | `:ClangdCheck` runs `clangd --check` per file, with `M.command`'s command and environment | clangd diagnoses only open files and has no workspace diagnostics. `--check` parses one file as the server would; the same command, `base` flags and vcvars environment keep its errors the editor's. `--check-locations=false` skips its per-token hover and completion tests, most of its run time |
+| `vcvarsall.bat` awaited in `root_dir`, not in `cmd` | `root_dir`'s `on_dir` is the one place Neovim waits for before starting a server; a `cmd` function must return the client at once |
 | `:ClangdCheck` runs one fewer job than cores, at most 8 | Each check parses one translation unit on about one core; the free core keeps the editor responsive |
 
 ## MSVC environments
@@ -194,7 +202,9 @@ takes a few variables of the environment, Overseer's CMake tasks run inside the 
   the next line half set up.
 - [`env`](api/msvc.md#env): writes a temporary batch file of `@echo off`, the call line and `set`, runs it with
   `cmd.exe /d /c`, and parses the output ([`parse_set`](api/msvc.md#parse_set)). Cached per argument, install and
-  toolset; a failure is cached too.
+  toolset; a failure is cached too. It waits for `vcvarsall.bat`, about 2 s.
+- [`env_async`](api/msvc.md#env_async): the same through `vim.async`, so Neovim keeps running meanwhile. Callers
+  that ask while a run is going await that run; `env` waits for it too. Same cache.
 - [`wrap`](api/msvc.md#wrap): a batch file of the call line, the command (quoted for `cmd.exe`) and
   `exit /b %errorlevel%`, kept in `stdpath("cache")/msvc` and named after the first 16 characters of its content's
   SHA-256. The task runs `cmd.exe /d /c <file>`.
