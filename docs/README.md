@@ -31,7 +31,7 @@ Visual Studio has its own Solution Explorer.
 | [vcxproj](features/vcxproj.md) | `config-vcxproj` | `:VcxprojDatabase`: a compilation database from a `.vcxproj`'s configuration |
 | [clangd](features/clangd.md) | `config-clangd` | How clangd finds its database and toolchain, and `:ClangdDatabase` |
 | [C#](features/csharp.md) | `config-csharp` | Roslyn through easy-dotnet: the MSBuild it builds with, `SolutionDir` and C++/CLI references |
-| [Tasks](features/tasks.md) | `config-tasks` | Overseer templates: CMake presets, MSBuild build, rebuild and clean, git checkout, the cake server |
+| [Tasks](features/tasks.md) | `config-tasks` | Overseer templates: CMake presets, MSBuild build, rebuild and clean, git checkout |
 | [XML](features/xml.md) | `config-xml` | lemminx's schema catalog, `:XmlSchemaAdd`, MSBuild files' validation, large files |
 | [QML](features/qml.md) | `config-qml` | qmlls from the Qt installation, its modules and warnings |
 | [Notepad++ lines](features/npp.md) | `config-npp` | Line numbers in logs: `:NppLine`, `gL` and the statusline item |

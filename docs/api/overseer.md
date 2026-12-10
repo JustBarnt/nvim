@@ -52,49 +52,6 @@ A task that builds one target in a configure preset's build folder, for the debu
 
 Defined at line 108.
 
-### `cake_app`
-
-`overseer.cake_app(dir)`
-
-A CakePHP 2 app under `dir`, one folder down, known by its `Console\cake.bat`, whatever the app folder is called (Brent's is `Application`). Returns the app folder.
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `dir` | `string` |  |
-
-- Returns `string?`
-
-Defined at line 129.
-
-### `cake_server_task`
-
-`overseer.cake_server_task(dir, app)`
-
-CakePHP's built-in server with Xdebug's debugger on, for every request. `cake server` only runs this same command (ServerShell::main), but as a second PHP process under the cake shell: -d flags can't reach it, and with the debugger on through php.ini the shell connects as well. Run directly, it is one process and the flags apply to it alone, so php.ini can keep `xdebug.mode = off` for every other PHP run. With a php-debug.ini next to php, it runs with that instead of php.ini (Utils.dap.php_ini_args).
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `dir` | `string` | the project root, where the task runs |
-| `app` | `string` |  |
-
-- Returns `overseer.TaskDefinition`
-
-Defined at line 146.
-
-### `cake_tasks`
-
-`overseer.cake_tasks(dir)`
-
-The CakePHP tasks for `dir`'s app. With no app, a string instead: overseer shows it as the provider's message, saying why there are no Cake tasks.
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `dir` | `string` |  |
-
-- Returns `overseer.TemplateDefinition[]|string`
-
-Defined at line 175.
-
 ### `msbuild_tasks`
 
 `overseer.msbuild_tasks(dir)`
@@ -107,7 +64,7 @@ MSBuild for the current buffer's solution (vcxproj.solution_for: the one the sta
 
 - Returns `overseer.TemplateDefinition[]|string`
 
-Defined at line 198.
+Defined at line 131.
 
 ### `checkout_tasks`
 
@@ -121,7 +78,7 @@ One entry per local branch, as for CMake presets: the picker lists them all. Bra
 
 - Returns `overseer.TemplateDefinition[]|string`
 
-Defined at line 247.
+Defined at line 180.
 
 ### `setup`
 
@@ -129,7 +86,7 @@ Defined at line 247.
 
 Registers M.templates with overseer. Run from overseer's config, after overseer.setup.
 
-Defined at line 303.
+Defined at line 230.
 
 ## Internal functions
 
@@ -153,15 +110,9 @@ Defined at line 39.
 
 ## Settings and values
 
-### `CAKE_SERVER`
-
-Default: `"cake server (debug)"`
-
-Defined at line 123.
-
 ### `templates`
 
-Defined at line 275.
+Defined at line 208.
 
 ## Types
 

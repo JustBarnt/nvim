@@ -225,7 +225,7 @@ T["overseer"]["the cmake generator and Git Checkout are registered"] = function(
     for _, t in ipairs(require("utils.overseer").templates) do table.insert(names, t.name) end
     return names
   end)()]])
-  eq(names, { "cmake", "git checkout", "msbuild", "cake" })
+  eq(names, { "cmake", "git checkout", "msbuild" })
   eq(child.lua_get("vim.v.errmsg"), "")
 end
 
@@ -349,56 +349,6 @@ T["overseer"]["msbuild: a library inside a bigger solution builds the bigger one
     "msbuild build ConTCP.sln (Debug|x86)",
     "msbuild rebuild ConTCP.sln (Debug|x86)",
     "msbuild clean ConTCP.sln (Debug|x86)",
-  })
-end
-
-T["overseer"]["the cake server is offered when <app>\\Console\\cake.bat exists, as php -S with xdebug on"] = function()
-  local dir = vim.fs.normalize(vim.fn.tempname())
-  vim.fn.mkdir(vim.fs.joinpath(dir, "Application", "Console"), "p")
-  vim.fn.mkdir(vim.fs.joinpath(dir, "Vendor"), "p")
-  vim.fn.writefile({ "@echo off" }, vim.fs.joinpath(dir, "Application", "Console", "cake.bat"))
-  local result = child.lua(
-    [[
-    local dir = ...
-    local o = require("utils.overseer")
-    -- As at work, where php-debug.ini (php.ini without ionCube) sits next to php.exe.
-    Utils.dap.php_ini_args = function() return { "-c", "C:/PHP/php-debug.ini" } end
-    local tasks = o.cake_tasks(dir)
-    local def = tasks[1].builder()
-    return {
-      names = vim.tbl_map(function(t) return t.name end, tasks),
-      cmd = def.cmd,
-      cwd = def.cwd,
-      none = o.cake_tasks(vim.fs.joinpath(dir, "Vendor")),
-    }
-  ]],
-    { dir }
-  )
-  vim.fn.delete(dir, "rf")
-  local webroot = dir .. "/Application/webroot"
-  eq(result, {
-    names = { "cake server (debug)" },
-    -- The command `cake server` runs (ServerShell::main), with the debugger on for this one process.
-    cmd = {
-      "php",
-      "-c",
-      "C:/PHP/php-debug.ini",
-      "-d",
-      "xdebug.mode=debug",
-      "-d",
-      "xdebug.start_with_request=yes",
-      "-d",
-      "xdebug.client_host=127.0.0.1",
-      "-d",
-      "xdebug.client_port=9003",
-      "-S",
-      "127.0.0.1:80",
-      "-t",
-      webroot,
-      webroot .. "/index.php",
-    },
-    cwd = dir,
-    none = "No <app>\\Console\\cake.bat",
   })
 end
 

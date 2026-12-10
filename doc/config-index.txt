@@ -73,7 +73,7 @@ C# |config-csharp|          `config-csharp`         Roslyn through
 Tasks |config-tasks|        `config-tasks`          Overseer templates: CMake
                                                     presets, MSBuild build,
                                                     rebuild and clean, git
-                                                    checkout, the cake server
+                                                    checkout
 XML |config-xml|            `config-xml`            lemminx's schema catalog,
                                                     `:XmlSchemaAdd`, MSBuild
                                                     files' validation, large

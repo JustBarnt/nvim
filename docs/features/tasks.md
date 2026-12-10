@@ -1,8 +1,7 @@
 # Tasks
 
 Tasks are builds and other commands that run inside Neovim with Overseer, their errors landing in the quickfix list.
-Use them to configure and build a CMake or Visual Studio project, switch git branches, or start CakePHP's debug server
-without leaving the editor.
+Use them to configure and build a CMake or Visual Studio project, or switch git branches, without leaving the editor.
 
 The terminal only: VSNeo has Visual Studio's own build. Overseer finds `package.json` scripts, cargo, just and make
 tasks itself; this page covers what the config adds.
@@ -27,7 +26,6 @@ why in the picker, as "No CMakePresets.json or CMakeUserPresets.json".
 | cmake | `cmake configure (<preset>)`, `cmake configure --fresh (<preset>)` and `cmake build (<preset>)`, one set per preset | A `CMakePresets.json` or `CMakeUserPresets.json` at or above the working directory |
 | msbuild | `msbuild build`, `rebuild` and `clean <solution> (<configuration>)`, for the active configuration | A `.slnx`, `.sln` or `.vcxproj` and a Visual Studio with MSBuild |
 | git checkout | `git checkout <branch>`, one per local branch | A git repository |
-| cake | `cake server (debug)` | A CakePHP 2 app: `<app>\Console\cake.bat` one folder below the working directory |
 
 Each preset or configuration is its own entry, so the picker lists them all and filters as you type. MSBuild lists
 only the active configuration (below).
@@ -62,13 +60,6 @@ MSBuild <solution> -nologo -m -v:minimal -t:<Build|Rebuild|Clean> -p:Configurati
 ### Git checkout
 
 Branches that are checked out in any worktree are left out, as git refuses to check one out twice.
-
-### CakePHP
-
-PHP's built-in server with Xdebug on for every request, started directly instead of with `cake server`. That runs the
-same command as a second PHP process under the cake shell, where the flags can't reach it. Run directly, `php.ini` can
-keep `xdebug.mode = off` for all other PHP runs. With a `php-debug.ini` next to `php`, the server uses that instead of
-`php.ini`. It listens on `127.0.0.1:80` and connects to Xdebug's port as the debugger sets it.
 
 ## Errors and the quickfix list
 
