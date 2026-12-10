@@ -76,11 +76,11 @@ return {
           end
           -- XML gets Neovim's own indent instead: Treesitter's is too slow there (Utils.treesitter.xml_indent).
           if not Utils.treesitter.xml_indent(ev.buf, ev.match) and Utils.treesitter.have(ev.match, "indents") then
-            vim.bo[ev.buf].indentexpr = "v:lua.Utils.treesitter.indentexpr()"
+            vim.bo[ev.buf].indentexpr = Utils.treesitter.indentexpr
           end
           if Utils.treesitter.have(ev.match, "folds") then
             vim.wo.foldmethod = "expr"
-            vim.wo.foldexpr = "v:lua.Utils.treesitter.foldexpr()"
+            vim.wo.foldexpr = Utils.treesitter.foldexpr
           end
         end,
       })

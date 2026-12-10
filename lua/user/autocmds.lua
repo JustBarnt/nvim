@@ -43,16 +43,6 @@ autocmd("VimLeavePre", {
   end,
 })
 
-autocmd({ "FocusGained", "TermClose", "TermLeave" }, {
-  group = augroup("barnt/checktime", { clear = true }),
-  desc = "Reload the file if the content changed",
-  callback = function()
-    if vim.o.buftype ~= "nofile" then
-      vim.cmd("checktime")
-    end
-  end,
-})
-
 autocmd("TextYankPost", {
   group = augroup("barnt/yank", { clear = true }),
   desc = "Highlight yanked text",
