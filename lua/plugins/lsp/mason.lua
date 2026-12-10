@@ -27,7 +27,7 @@ return {
     -- Start the server for the current buffer once its package lands, instead of waiting for the next file.
     registry:on("package:install:success", function()
       vim.defer_fn(function()
-        vim.api.nvim_exec_autocmds("FileType", { buffer = vim.api.nvim_get_current_buf() })
+        vim.api.nvim_exec_autocmds("FileType", { buf = vim.api.nvim_get_current_buf() })
       end, 100)
     end)
 

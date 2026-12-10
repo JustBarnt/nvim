@@ -58,7 +58,7 @@ end
 T["a cursor move recomputes after the delay, not before"] = function()
   child.lua([[
     vim.api.nvim_win_set_cursor(0, { 2, 8 })
-    vim.api.nvim_exec_autocmds("CursorMoved", { buffer = 0 })
+    vim.api.nvim_exec_autocmds("CursorMoved", { buf = 0 })
   ]])
   eq(marks(), {})
   vim.uv.sleep(child.lua_get("Utils.focus.delay") + 150)

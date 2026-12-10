@@ -68,7 +68,7 @@ function M.parse_info(xml)
   if not (root and url) then
     return nil
   end
-  return { root = vim.fs.normalize(unescape(root)), url = vim.uri_decode(unescape(url)) }
+  return { root = vim.fs.normalize(unescape(root)), url = vim.uri.decode(unescape(url)) }
 end
 
 --- What the statusline shows for a repository-relative URL. Work repos lay out `^/<Project>/trunk`,
@@ -501,7 +501,7 @@ function M.on_attach(buf)
   local group = vim.api.nvim_create_augroup("barnt/svn_blame." .. buf, { clear = true })
   vim.api.nvim_create_autocmd("CursorHold", {
     group = group,
-    buffer = buf,
+    buf = buf,
     desc = "SVN current-line blame",
     callback = function()
       M.show_blame(buf)
@@ -509,7 +509,7 @@ function M.on_attach(buf)
   })
   vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI", "InsertEnter", "BufLeave" }, {
     group = group,
-    buffer = buf,
+    buf = buf,
     desc = "Clear the SVN current-line blame",
     callback = function()
       vim.api.nvim_buf_clear_namespace(buf, blame_ns, 0, -1)
