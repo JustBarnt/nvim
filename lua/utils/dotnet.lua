@@ -46,6 +46,23 @@ function M.is_framework_project(path)
   return text:find("<TargetFrameworkVersion>", 1, true) ~= nil
 end
 
+--- Whether `dir` itself holds a solution or project file (.sln, .slnx, .csproj, .fsproj, .vbproj): one read of the
+--- folder, no deeper. lua/plugins/lsp/easy-dotnet.lua loads easy-dotnet at startup, and on :cd, only where this holds.
+---@param dir string
+---@return boolean
+function M.is_dotnet_dir(dir)
+  for name, kind in vim.fs.dir(dir) do
+    if kind == "file" then
+      local ext = name:match("%.(%w+)$")
+      ext = ext and ext:lower()
+      if ext == "sln" or ext == "slnx" or ext == "csproj" or ext == "fsproj" or ext == "vbproj" then
+        return true
+      end
+    end
+  end
+  return false
+end
+
 --- The .csproj files of the projects in `dir`: those its .sln and .slnx files list, which are the ones easy-dotnet
 --- builds, or else every .csproj up to three folders deep.
 ---@param dir string

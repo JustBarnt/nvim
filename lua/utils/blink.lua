@@ -89,7 +89,16 @@ M.signature = {
 ---@type blink.cmp.SourceConfigPartial
 ---@diagnostic disable: missing-fields
 M.sources = {
-  default = { "lsp", "easy-dotnet", "path", "snippets", "buffer" },
+  -- easy-dotnet completes NuGet packages and versions in project files, so it is listed only there: blink loads every
+  -- listed source's module before asking whether it's enabled, and loading easy-dotnet's would load easy-dotnet,
+  -- nvim-dap and nvim-dap-ui (lua/plugins/lsp/easy-dotnet.lua keeps them out of other folders).
+  default = function()
+    local ext = vim.fn.expand("%:e"):lower()
+    if ext == "csproj" or ext == "fsproj" then
+      return { "lsp", "easy-dotnet", "path", "snippets", "buffer" }
+    end
+    return { "lsp", "path", "snippets", "buffer" }
+  end,
   per_filetype = {
     lua = { inherit_defaults = true, "lazydev" },
     -- overseer's task form: its argument values (presets, branches), as overseer itself configures for nvim-cmp.

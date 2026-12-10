@@ -2,9 +2,27 @@ return {
   "GustavEikaas/easy-dotnet.nvim",
   -- Starts Roslyn for C#, so Roslyn is not in lua/user/lsp.lua. Also debugs C#: it builds the project, starts its
   -- bundled netcoredbg and opens the nvim-dap session itself.
-  -- Its setup registers its debug adapter with nvim-dap, so nvim-dap loads at startup with it (about 14 ms, measured
+  -- Its setup registers its debug adapter with nvim-dap, so nvim-dap loads with it (about 14 ms, measured
   -- 2026-12-03); registering it ourselves on nvim-dap's first use would copy easy-dotnet's internals.
   dependencies = { "nvim-lua/plenary.nvim", "folke/snacks.nvim", "mfussenegger/nvim-dap" },
+  -- Loaded where .NET is: Neovim started in, or :cd into, a folder with a solution or project file (Roslyn then
+  -- preloads, as before), a .NET file, or :Dotnet. Loaded everywhere, it cost about 48 ms of every start with nvim-dap
+  -- and nvim-dap-ui, and its config scans the working folder for projects (Utils.dotnet.use_visual_studio).
+  ft = { "cs", "fsharp", "vb", "razor" },
+  cmd = "Dotnet",
+  init = function()
+    vim.api.nvim_create_autocmd({ "VimEnter", "DirChanged" }, {
+      group = vim.api.nvim_create_augroup("barnt/easy_dotnet_load", { clear = true }),
+      desc = "Load easy-dotnet in a .NET folder",
+      callback = function()
+        if Utils.dotnet.is_dotnet_dir(vim.fn.getcwd()) then
+          require("lazy").load { plugins = { "easy-dotnet.nvim" } }
+          -- Loaded for good: the autocmd goes.
+          return true
+        end
+      end,
+    })
+  end,
   opts = {
     managed_terminal = {
       auto_hide = true, -- auto hides terminal if exit code is 0

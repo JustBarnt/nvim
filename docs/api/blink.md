@@ -14,7 +14,7 @@ Switches the running blink to the Rust matcher, once the library for blink's cur
 
 - Returns `boolean`: switched
 
-Defined at line 140.
+Defined at line 149.
 
 ### `build`
 
@@ -22,7 +22,7 @@ Defined at line 140.
 
 blink.cmp's build hook. cargo takes 3-5 minutes, and waiting for it (the build's :pwait()) froze Neovim that long, so the build runs in the background: blink keeps the Lua matcher meanwhile and switches when the build is done. A session already on the Rust matcher (an update) can't load a second library for the same module, so it is told a restart is needed instead. blink reports the build's own progress and errors.
 
-Defined at line 171.
+Defined at line 180.
 
 ## Settings and values
 

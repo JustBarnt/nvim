@@ -362,6 +362,7 @@ config-api-dataflow.php-variable	config-api-dataflow.php.txt	/*config-api-datafl
 config-api-dotnet	config-api-dotnet.txt	/*config-api-dotnet*
 config-api-dotnet-cppcli_targets	config-api-dotnet.txt	/*config-api-dotnet-cppcli_targets*
 config-api-dotnet-internal-functions	config-api-dotnet.txt	/*config-api-dotnet-internal-functions*
+config-api-dotnet-is_dotnet_dir	config-api-dotnet.txt	/*config-api-dotnet-is_dotnet_dir*
 config-api-dotnet-is_framework_project	config-api-dotnet.txt	/*config-api-dotnet-is_framework_project*
 config-api-dotnet-preload_roslyn	config-api-dotnet.txt	/*config-api-dotnet-preload_roslyn*
 config-api-dotnet-projects	config-api-dotnet.txt	/*config-api-dotnet-projects*

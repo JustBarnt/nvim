@@ -22,6 +22,20 @@ True for an old-style (.NET Framework) project file: no Sdk on \<Project> or any
 
 Defined at line 37.
 
+### `is_dotnet_dir`
+
+`dotnet.is_dotnet_dir(dir)`
+
+Whether `dir` itself holds a solution or project file (.sln, .slnx, .csproj, .fsproj, .vbproj): one read of the folder, no deeper. lua/plugins/lsp/easy-dotnet.lua loads easy-dotnet at startup, and on :cd, only where this holds.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `dir` | `string` |  |
+
+- Returns `boolean`
+
+Defined at line 53.
+
 ### `projects`
 
 `dotnet.projects(dir)`
@@ -34,7 +48,7 @@ The .csproj files of the projects in `dir`: those its .sln and .slnx files list,
 
 - Returns `string[]`
 
-Defined at line 53.
+Defined at line 70.
 
 ### `use_visual_studio`
 
@@ -48,7 +62,7 @@ easy-dotnet's server.use_visual_studio for a project folder: the NVIM_DOTNET_MSB
 
 - Returns `boolean`
 
-Defined at line 90.
+Defined at line 107.
 
 ### `roslyn_env`
 
@@ -72,7 +86,7 @@ The environment Roslyn starts with for a root: `base` (the client's cmd_env) plu
 
 - Returns `table<string, string>`
 
-Defined at line 120.
+Defined at line 137.
 
 ### `wrap_roslyn`
 
@@ -86,7 +100,7 @@ Wraps the Roslyn client's command (vim.lsp.config[name].cmd, a list set by easy-
 
 - Returns `boolean`
 
-Defined at line 140.
+Defined at line 157.
 
 ### `preload_roslyn`
 
@@ -98,7 +112,7 @@ Starts Roslyn for the solution chosen for Neovim's folder, as easy-dotnet's own 
 | --- | --- | --- |
 | `lsp_opts` | `table` | easy-dotnet's `lsp` options |
 
-Defined at line 165.
+Defined at line 182.
 
 ## Internal functions
 
@@ -122,7 +136,7 @@ Defined at line 22.
 
 The MSBuild file that gives C# projects their C++/CLI references in Roslyn (its comment says how).
 
-Defined at line 108.
+Defined at line 125.
 
 ## Types
 
