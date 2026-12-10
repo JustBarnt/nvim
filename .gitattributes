@@ -1,0 +1,3 @@
+# Text files are LF in every checkout, whatever core.autocrlf says: stylua checks for LF (its default line_endings),
+# and a CRLF checkout (Git for Windows' autocrlf=true) made `stylua --check` reprint every file as changed.
+* text=auto eol=lf
