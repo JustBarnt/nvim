@@ -38,20 +38,13 @@ Key           What it does
 `<S-F11>`     Step Out
 `<S-F5>`      Terminate
 `<leader>dB`  Conditional Breakpoint
-`<leader>dC`  Run to Cursor
 `<leader>dD`  Breakpoints
-`<leader>dO`  Step Over
 `<leader>dR`  REPL
-`<leader>db`  Toggle Breakpoint
-`<leader>dc`  Continue / Start
-`<leader>di`  Step Into
 `<leader>dk`  Call Stack
 `<leader>dl`  Locals
-`<leader>do`  Step Out
 `<leader>dp`  Pause
 `<leader>dq`  Quick Watch
-`<leader>dr`  Restart
-`<leader>dt`  Terminate
+`<leader>du`  Toggle Debug View
 `<leader>dw`  Watches
 
 Set in `lua/plugins/editing/flash.lua`:

@@ -1,4 +1,4 @@
--- Debugger: nvim-dap, with nvim-dap-view for its windows and inline values. Terminal only: in VSNeo the same
+-- Debugger: nvim-dap, with nvim-dap-view for its windows and inline values. Terminal only: in VSNeo the
 -- <leader>d letters drive Visual Studio's debugger (lua/user/keymaps_vsneo.lua). Loads on its keys, or with
 -- easy-dotnet in a .NET folder, which registers its C# adapter (lua/plugins/lsp/easy-dotnet.lua).
 
@@ -37,17 +37,17 @@ return {
       { "<S-F11>", dap("step_out"), desc = "Step Out" },
       -- Visual Studio has no key for this; next to the step keys.
       { "<C-S-F11>", dap("restart_frame"), desc = "Restart Frame" },
-      { "<leader>db", dap("toggle_breakpoint"), desc = "Toggle Breakpoint" },
+      -- <leader>d: only what has no F-key.
       -- VSNeo's <leader>dB enables/disables a breakpoint; nvim-dap has no disabled state.
       { "<leader>dB", Utils.dap.conditional_breakpoint, desc = "Conditional Breakpoint" },
-      { "<leader>dc", dap("continue"), desc = "Continue / Start" },
-      { "<leader>dC", dap("run_to_cursor"), desc = "Run to Cursor" },
-      { "<leader>di", dap("step_into"), desc = "Step Into" },
-      { "<leader>do", dap("step_out"), desc = "Step Out" },
-      { "<leader>dO", dap("step_over"), desc = "Step Over" },
-      { "<leader>dr", dap("restart"), desc = "Restart" },
-      { "<leader>dt", dap("terminate"), desc = "Terminate" },
       { "<leader>dp", dap("pause"), desc = "Pause" },
+      {
+        "<leader>du",
+        function()
+          require("dap-view").toggle()
+        end,
+        desc = "Toggle Debug View",
+      },
       -- In visual mode, the selection's value. While stopped, K shows the same (lua/utils/dap.lua).
       { "<leader>dq", Utils.dap.hover, mode = { "n", "x" }, desc = "Quick Watch" },
       { "<leader>dw", show("watches"), desc = "Watches" },
