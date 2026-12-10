@@ -98,17 +98,34 @@ function M.toggle_breakpoint_at(win, line)
   end)
 end
 
---- The <LeftMouse> mapping: a click in the breakpoint margin toggles a breakpoint on that line; any other click is
---- the usual one (Snacks' column handler still moves to the line and toggles a fold there). An expr mapping, so the
---- toggle waits for vim.schedule: loading nvim-dap isn't allowed while the mapping is evaluated (textlock).
+--- Whether a mouse click landed in a drawn status column ('statuscolumn' set, so Snacks' and its click handler).
+---@param pos vim.fn.getmousepos.ret
+---@return boolean
+function M.in_column(pos)
+  if pos.winid == 0 or pos.line == 0 or pos.wincol < 1 or vim.wo[pos.winid].statuscolumn == "" then
+    return false
+  end
+  return pos.wincol <= vim.fn.getwininfo(pos.winid)[1].textoff
+end
+
+--- The <LeftMouse> mapping. In the status column: left of the number toggles a breakpoint on that line, elsewhere
+--- the click only moves to the line. Snacks' column handler, which also toggles a fold, never runs (it has no option
+--- to turn that off). Clicks outside the column are the usual ones. An expr mapping, so the work waits for
+--- vim.schedule: loading nvim-dap isn't allowed while the mapping is evaluated (textlock).
 ---@return string
 function M.margin_click()
   local pos = vim.fn.getmousepos()
-  if not M.in_margin(pos) then
+  if not M.in_column(pos) then
     return "<LeftMouse>"
   end
+  local margin = M.in_margin(pos)
   vim.schedule(function()
-    M.toggle_breakpoint_at(pos.winid, pos.line)
+    if margin then
+      M.toggle_breakpoint_at(pos.winid, pos.line)
+    else
+      vim.api.nvim_set_current_win(pos.winid)
+      vim.api.nvim_win_set_cursor(pos.winid, { pos.line, 0 })
+    end
   end)
   return ""
 end

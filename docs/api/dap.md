@@ -102,15 +102,29 @@ Toggles a breakpoint on `line` of `win` without moving its cursor, as a margin c
 
 Defined at line 92.
 
+### `in_column`
+
+`dap.in_column(pos)`
+
+Whether a mouse click landed in a drawn status column ('statuscolumn' set, so Snacks' and its click handler).
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `pos` | `vim.fn.getmousepos.ret` |  |
+
+- Returns `boolean`
+
+Defined at line 104.
+
 ### `margin_click`
 
 `dap.margin_click()`
 
-The \<LeftMouse> mapping: a click in the breakpoint margin toggles a breakpoint on that line; any other click is the usual one (Snacks' column handler still moves to the line and toggles a fold there). An expr mapping, so the toggle waits for vim.schedule: loading nvim-dap isn't allowed while the mapping is evaluated (textlock).
+The \<LeftMouse> mapping. In the status column: left of the number toggles a breakpoint on that line, elsewhere the click only moves to the line. Snacks' column handler, which also toggles a fold, never runs (it has no option to turn that off). Clicks outside the column are the usual ones. An expr mapping, so the work waits for vim.schedule: loading nvim-dap isn't allowed while the mapping is evaluated (textlock).
 
 - Returns `string`
 
-Defined at line 105.
+Defined at line 116.
 
 ### `show`
 
@@ -122,7 +136,7 @@ Opens nvim-dap-view on one of its views. jump_to_view only works while the panel
 | --- | --- | --- |
 | `view` | `dapview.Section` |  |
 
-Defined at line 119.
+Defined at line 136.
 
 ### `input_omnifunc`
 
@@ -137,7 +151,7 @@ Omnifunc for M.inline_input's buffer: hands the input's `customlist` completion 
 
 - Returns `integer|string[]`
 
-Defined at line 138.
+Defined at line 155.
 
 ### `inline_input`
 
@@ -150,7 +164,7 @@ vim.ui.input in place: a one-line buffer over the cursor line, the prompt shown 
 | `opts` | `{ prompt?: string, default?: string, completion?: string }` |  |
 | `on_confirm` | `fun(input: string?)` |  |
 
-Defined at line 159.
+Defined at line 176.
 
 ### `wrap_input`
 
@@ -158,7 +172,7 @@ Defined at line 159.
 
 Routes vim.ui.input to M.inline_input while an nvim-dap-view window is current (adding, editing and setting watches, setting a variable, the threads filter); everywhere else the input already in place (Snacks.input) answers. vim.ui.input is Neovim's hook for replacing prompts, and dap-view has no option of its own for this.
 
-Defined at line 221.
+Defined at line 238.
 
 ### `conditional_breakpoint`
 
@@ -166,7 +180,7 @@ Defined at line 221.
 
 Asks for a condition, then sets a conditional breakpoint on the cursor line. An empty answer sets nothing.
 
-Defined at line 233.
+Defined at line 250.
 
 ### `codelldb_adapter`
 
@@ -176,7 +190,7 @@ Mason's codelldb, started as a server on a free port. The executable itself, not
 
 - Returns `dap.ServerAdapter`
 
-Defined at line 244.
+Defined at line 261.
 
 ### `cmake_targets`
 
@@ -191,7 +205,7 @@ The executables of every configure preset's build of the project around `dir`, f
 - Returns `utils.dap.Target[]`: targets
 - Returns `string?`: root
 
-Defined at line 265.
+Defined at line 282.
 
 ### `target_label`
 
@@ -205,7 +219,7 @@ Defined at line 265.
 
 - Returns `string`
 
-Defined at line 285.
+Defined at line 302.
 
 ### `cmake_program`
 
@@ -215,7 +229,7 @@ The CMake target config's `program`: pick a target, build it in an overseer task
 
 - Returns `thread`
 
-Defined at line 294.
+Defined at line 311.
 
 ### `cpp_configurations`
 
@@ -225,7 +239,7 @@ Launch configs for C and C++, both under codelldb.
 
 - Returns `dap.Configuration[]`
 
-Defined at line 336.
+Defined at line 353.
 
 ### `php_ini_args`
 
@@ -235,7 +249,7 @@ Defined at line 336.
 
 - Returns `string[]`
 
-Defined at line 362.
+Defined at line 379.
 
 ### `php_adapter`
 
@@ -245,7 +259,7 @@ Mason's php-debug-adapter (vscode-php-debug), run with node directly rather than
 
 - Returns `dap.ExecutableAdapter`
 
-Defined at line 370.
+Defined at line 387.
 
 ### `php_configurations`
 
@@ -255,7 +269,7 @@ PHP configs. For the CakePHP app, start the server with cake.bat and the debug l
 
 - Returns `dap.Configuration[]`
 
-Defined at line 392.
+Defined at line 409.
 
 ### `setup`
 
@@ -263,7 +277,7 @@ Defined at line 392.
 
 Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, and the listeners that keep M.stopped. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua). nvim-dap-view opens and closes itself with a session (its auto_toggle).
 
-Defined at line 419.
+Defined at line 436.
 
 ## Internal functions
 
@@ -275,7 +289,7 @@ Asks for an executable, as main's only config did.
 
 - Returns `string|dap.Abort`
 
-Defined at line 329.
+Defined at line 346.
 
 ## Settings and values
 
@@ -293,7 +307,7 @@ Xdebug connects here: xdebug.client_port in php.ini must match.
 
 Default: `9003`
 
-Defined at line 356.
+Defined at line 373.
 
 ## Types
 
@@ -307,4 +321,4 @@ Defined at line 7.
 | --- | --- | --- |
 | `preset` | `string` | configure preset whose build folder makes it |
 
-Defined at line 260.
+Defined at line 277.

@@ -134,6 +134,7 @@ config-api-dap-cpp_configurations	config-api-dap.txt	/*config-api-dap-cpp_config
 config-api-dap-executable_path	config-api-dap.txt	/*config-api-dap-executable_path*
 config-api-dap-hover	config-api-dap.txt	/*config-api-dap-hover*
 config-api-dap-hover_or	config-api-dap.txt	/*config-api-dap-hover_or*
+config-api-dap-in_column	config-api-dap.txt	/*config-api-dap-in_column*
 config-api-dap-in_margin	config-api-dap.txt	/*config-api-dap-in_margin*
 config-api-dap-inline_input	config-api-dap.txt	/*config-api-dap-inline_input*
 config-api-dap-input_omnifunc	config-api-dap.txt	/*config-api-dap-input_omnifunc*

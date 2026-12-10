@@ -125,7 +125,10 @@ local function click_line_5(col)
   local at = child.lua(
     [[
     local file = vim.fn.tempname() .. ".lua"
-    vim.fn.writefile(vim.tbl_map(tostring, vim.fn.range(1, 30)), file)
+    -- Line 5 opens a function, so it has a fold for a click to (wrongly) toggle.
+    local lines = vim.tbl_map(function(i) return "local a" .. i .. " = " .. i end, vim.fn.range(1, 30))
+    lines[5], lines[7] = "local function f()", "end"
+    vim.fn.writefile(lines, file)
     vim.cmd.edit(file)
     local win = vim.api.nvim_get_current_win()
     return { row = vim.fn.screenpos(win, 5, 1).row - 1, col = vim.fn.win_screenpos(win)[2] - 1 + ... - 1 }
@@ -143,22 +146,33 @@ local function click_line_5(col)
     end
     vim.wait(300, function() return #lines() > 0 end)
     local drawn = vim.api.nvim_eval_statusline(vim.wo.statuscolumn, { use_statuscol_lnum = 5 }).str
-    return { breakpoints = lines(), cursor = vim.fn.line("."), margin = drawn:find("%d") - 1 }
+    return {
+      breakpoints = lines(),
+      cursor = vim.fn.line("."),
+      margin = drawn:find("%d") - 1,
+      textoff = vim.fn.getwininfo(vim.api.nvim_get_current_win())[1].textoff,
+      fold = { level = vim.fn.foldlevel(5), closed = vim.fn.foldclosed(5) ~= -1 },
+    }
   ]])
 end
 
 T["a click left of the line number toggles a breakpoint there, without moving the cursor"] = function()
   local result = click_line_5(1)
   eq(result.margin >= 2, true)
-  eq({ result.breakpoints, result.cursor }, { { 5 }, 1 })
+  eq({ result.breakpoints, result.cursor, result.fold.closed }, { { 5 }, 1, false })
+  eq(result.fold.level > 0, true)
 end
 
-T["a click on the line number only moves the cursor"] = function()
-  local margin = click_line_5(1).margin
-  -- Back to a file without breakpoints, then a click on the number's last digit.
-  H.start(child)
-  local result = click_line_5(margin + 1)
-  eq({ result.breakpoints, result.cursor }, { {}, 5 })
+T["a click elsewhere in the column only moves the cursor, without toggling the fold"] = function()
+  local first = click_line_5(1)
+  -- Back to a file without breakpoints, then a click on the number's first digit, then on the column's last cell
+  -- (the fold icon's side).
+  for _, col in ipairs { first.margin + 1, first.textoff } do
+    H.start(child)
+    local result = click_line_5(col)
+    eq({ result.breakpoints, result.cursor, result.fold.closed }, { {}, 5, false })
+    eq(result.fold.level > 0, true)
+  end
 end
 
 T["<leader>db is mapped, and loading nvim-dap registers the listener and signs"] = function()
