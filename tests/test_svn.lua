@@ -259,6 +259,31 @@ T["blame"]["comes after diagnostics, as gitsigns' does"] = function()
   eq(priority, 100)
 end
 
+T["blame"]["a line with a diagnostic has none, and gets it back when the diagnostic goes"] = function()
+  child.lua([[
+    _G.diag_ns = vim.api.nvim_create_namespace("test")
+    vim.diagnostic.set(_G.diag_ns, 0, { { lnum = 2, col = 0, message = "Undefined property", severity = 1 } })
+  ]])
+  eq(blame_at(3), vim.NIL)
+  -- Cleared while the cursor stays: DiagnosticChanged draws it, with no CursorHold.
+  local text = child.lua([[
+    vim.diagnostic.reset(_G.diag_ns, 0)
+    local ns = vim.api.nvim_get_namespaces()["barnt/svn_blame"]
+    local function text()
+      local marks = vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, { details = true })
+      return marks[1] and vim.trim(marks[1][4].virt_text[1][1]) or nil
+    end
+    vim.wait(2000, function() return text() ~= nil and text():find(" - ", 1, true) ~= nil end)
+    return text()
+  ]])
+  eq(text:match("^ann | ") ~= nil, true)
+  -- And a diagnostic arriving while the blame shows removes it.
+  child.lua([[vim.diagnostic.set(_G.diag_ns, 0, { { lnum = 2, col = 0, message = "again", severity = 1 } })]])
+  local ns_marks =
+    child.lua_get([[#vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_get_namespaces()["barnt/svn_blame"], 0, -1, {})]])
+  eq(ns_marks, 0)
+end
+
 T["blame"]["a changed line is not committed yet"] = function()
   eq(blame_at(2), "Not committed yet")
 end

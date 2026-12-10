@@ -381,8 +381,17 @@ local function blame_on(buf)
   return vim.b[buf].svn_blame ~= false
 end
 
+--- Whether `line` (1-based) has a diagnostic. tiny-inline-diagnostic draws its box at a window column over the line's
+--- end, so a blame drawn after the box sat under it, half hidden: the diagnostic gets the line to itself.
+---@param buf integer
+---@param line integer
+---@return boolean
+local function has_diagnostic(buf, line)
+  return #vim.diagnostic.get(buf, { lnum = line - 1 }) > 0
+end
+
 --- Current-line blame at the end of the cursor's line, formatted as gitsigns' current_line_blame_formatter in
---- lua/plugins/git/git.lua: `<author> | <relative time> - <summary>`.
+--- lua/plugins/git/git.lua: `<author> | <relative time> - <summary>`. None on a line with a diagnostic.
 ---@param buf integer
 function M.show_blame(buf)
   vim.api.nvim_buf_clear_namespace(buf, blame_ns, 0, -1)
@@ -395,9 +404,18 @@ function M.show_blame(buf)
     return
   end
   local line = vim.fn.line(".")
-  --- Draws `text` at the end of the line, unless the cursor moved or the buffer went while svn ran.
+  if has_diagnostic(buf, line) then
+    return
+  end
+  --- Draws `text` at the end of the line, unless the cursor moved, the buffer went or a diagnostic came while svn
+  --- ran.
   local function draw(text)
-    if vim.api.nvim_get_current_buf() ~= buf or vim.fn.line(".") ~= line or not blame_on(buf) then
+    if
+      vim.api.nvim_get_current_buf() ~= buf
+      or vim.fn.line(".") ~= line
+      or not blame_on(buf)
+      or has_diagnostic(buf, line)
+    then
       return
     end
     vim.api.nvim_buf_clear_namespace(buf, blame_ns, 0, -1)
@@ -538,6 +556,18 @@ function M.on_attach(buf)
     desc = "Clear the SVN current-line blame",
     callback = function()
       vim.api.nvim_buf_clear_namespace(buf, blame_ns, 0, -1)
+    end,
+  })
+  -- Diagnostics often arrive after the cursor rested (the server answers later): a new one on the line removes the
+  -- blame, a fixed one brings it back, without waiting for the next CursorHold.
+  vim.api.nvim_create_autocmd("DiagnosticChanged", {
+    group = group,
+    buf = buf,
+    desc = "SVN current-line blame after a diagnostic change",
+    callback = function()
+      if vim.api.nvim_get_current_buf() == buf and vim.fn.mode() == "n" then
+        M.show_blame(buf)
+      end
     end,
   })
 end

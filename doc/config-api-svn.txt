@@ -141,13 +141,14 @@ Defined at line 284.
 
 Current-line blame at the end of the cursor's line, formatted as gitsigns'
 current_line_blame_formatter in lua/plugins/git/git.lua:
-`<author> | <relative time> - <summary>`.
+`<author> | <relative time> - <summary>`. None on a line with a
+diagnostic.
 
 Parameter  Type       Description
 ---------  ---------  -----------
 `buf`      `integer`
 
-Defined at line 387.
+Defined at line 396.
 
 ------------------------------------------------------------------------------
 `blame_line`                                       *config-api-svn-blame_line*
@@ -161,7 +162,7 @@ Parameter  Type       Description
 ---------  ---------  -----------
 `buf`      `integer`
 
-Defined at line 434.
+Defined at line 452.
 
 ------------------------------------------------------------------------------
 `toggle_blame`                                   *config-api-svn-toggle_blame*
@@ -174,7 +175,7 @@ Parameter  Type       Description
 ---------  ---------  -----------
 `buf`      `integer`
 
-Defined at line 463.
+Defined at line 481.
 
 ------------------------------------------------------------------------------
 `on_attach`                                         *config-api-svn-on_attach*
@@ -188,7 +189,7 @@ Parameter  Type       Description
 ---------  ---------  -----------
 `buf`      `integer`
 
-Defined at line 470.
+Defined at line 488.
 
 ------------------------------------------------------------------------------
 `diff_this`                                         *config-api-svn-diff_this*
@@ -199,7 +200,7 @@ Defined at line 470.
 the left as gitsigns' diffthis puts the index. The BASE buffer is a scratch
 buffer that goes when its window closes.
 
-Defined at line 547.
+Defined at line 577.
 
 ------------------------------------------------------------------------------
 `source`                                               *config-api-svn-source*
@@ -210,7 +211,7 @@ The mini.diff source. No apply_hunks: SVN has nothing to stage.
 
 - Returns `table`
 
-Defined at line 628.
+Defined at line 658.
 
 ==============================================================================
 Internal functions                         *config-api-svn-internal-functions*
@@ -450,6 +451,24 @@ Parameter  Type       Description
 Defined at line 380.
 
 ------------------------------------------------------------------------------
+`has_diagnostic`                               *config-api-svn-has_diagnostic*
+
+`has_diagnostic(buf, line)`
+
+Whether `line` (1-based) has a diagnostic. tiny-inline-diagnostic draws its
+box at a window column over the line's end, so a blame drawn after the box sat
+under it, half hidden: the diagnostic gets the line to itself.
+
+Parameter  Type       Description
+---------  ---------  -----------
+`buf`      `integer`
+`line`     `integer`
+
+- Returns `boolean`
+
+Defined at line 389.
+
+------------------------------------------------------------------------------
 `attach`                                               *config-api-svn-attach*
 
 `attach(buf)`
@@ -464,7 +483,7 @@ Parameter  Type       Description
 
 - Returns `false?`
 
-Defined at line 576.
+Defined at line 606.
 
 ------------------------------------------------------------------------------
 `detach`                                               *config-api-svn-detach*
@@ -478,7 +497,7 @@ Parameter  Type       Description
 ---------  ---------  -----------
 `buf`      `integer`
 
-Defined at line 609.
+Defined at line 639.
 
 ==============================================================================
 Types                                                   *config-api-svn-types*

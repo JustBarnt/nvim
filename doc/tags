@@ -709,6 +709,7 @@ config-api-svn-diff_this	config-api-svn.txt	/*config-api-svn-diff_this*
 config-api-svn-epoch	config-api-svn.txt	/*config-api-svn-epoch*
 config-api-svn-get_blame	config-api-svn.txt	/*config-api-svn-get_blame*
 config-api-svn-get_message	config-api-svn.txt	/*config-api-svn-get_message*
+config-api-svn-has_diagnostic	config-api-svn.txt	/*config-api-svn-has_diagnostic*
 config-api-svn-internal-functions	config-api-svn.txt	/*config-api-svn-internal-functions*
 config-api-svn-line_info	config-api-svn.txt	/*config-api-svn-line_info*
 config-api-svn-live	config-api-svn.txt	/*config-api-svn-live*
