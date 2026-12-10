@@ -103,6 +103,9 @@ Module                                  What it is
 `utils.solution_view`                   The solution view: Snacks' explorer in
 |config-api-solution_view|              a second mode, showing a Visual Studio
                                         solution as Solution Explorer does.
+`utils.statuscolumn`                    The status column, in place of
+|config-api-statuscolumn|               Snacks': [debugger][sign][number][fold
+                                        or git], each slot 2 cells.
 `utils.statusline-icons`                Icons for the statusline, each with
 |config-api-statusline-icons|           its own highlight group coloured from
                                         the theme.

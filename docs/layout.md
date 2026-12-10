@@ -122,6 +122,7 @@ with no `mason` field, because it comes from the Qt installation ([qmlls](featur
 | `number`, `relativenumber` | on | off |
 | `jumpoptions`, `scrolloff`, `sidescrolloff`, `smoothscroll` | set | Neovim's defaults |
 | `statusline` | [the config's own](api/statusline.md) | not set: VSNeo draws one under each Visual Studio editor |
+| `statuscolumn` | [the config's own](api/statuscolumn.md): debugger, sign, number, fold or git; a click left of the number toggles a breakpoint | not set: no line numbers |
 | `shell` | Nushell, when `nu` is installed | Neovim's default |
 
 To change an option for one host, wrap it in the host's test, as the file does:

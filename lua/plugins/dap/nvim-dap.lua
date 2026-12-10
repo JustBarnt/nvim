@@ -20,11 +20,8 @@ return {
   {
     "mfussenegger/nvim-dap",
     dependencies = { "igorlfs/nvim-dap-view" },
-    init = function()
-      -- A click left of a line number sets a breakpoint, as Visual Studio's margin. At startup rather than in keys, so
-      -- nvim-dap loads only on the first margin click.
-      Utils.dap.install_column_click()
-    end,
+    -- A click left of a line number sets a breakpoint, as Visual Studio's margin: the status column's click
+    -- (lua/utils/statuscolumn.lua), which loads nvim-dap on the first one.
     keys = {
       -- Visual Studio's keys. Windows Terminal takes F11 (full screen) unless it is unbound there.
       { "<F5>", dap("continue"), desc = "Continue / Start" },

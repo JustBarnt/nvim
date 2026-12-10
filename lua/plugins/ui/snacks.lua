@@ -323,14 +323,9 @@ return {
     rename = { enabled = true },
     scratch = { enabled = true },
     scroll = { enabled = true },
-    statuscolumn = {
-      enabled = true,
-      left = { "mark", "sign" },
-      right = { "fold", "git" },
-      folds = { open = true, git_hl = false },
-      git = { patterns = { "GitSign", "MiniDiffSign" } },
-      refresh = 50,
-    },
+    -- Off: lua/utils/statuscolumn.lua draws the column, with a slot for the debugger. Snacks' had one slot per side,
+    -- where a breakpoint hid a diagnostic.
+    statuscolumn = { enabled = false },
     terminal = {
       enabled = true,
       win = {
