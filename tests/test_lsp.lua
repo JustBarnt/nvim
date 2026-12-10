@@ -43,9 +43,18 @@ T["every server in lua/user/lsp.lua resolves to a config with a cmd"] = function
   eq(missing, {})
 end
 
-T["jsonls gets SchemaStore's schemas"] = function()
+-- The schemas the config passes to jsonls, as its before_init adds them when the server starts.
+local jsonls_schemas = [[(function()
+  local config = vim.deepcopy(vim.lsp.config.jsonls)
+  config.before_init({}, config)
+  return config.settings.json.schemas
+end)()]]
+
+T["jsonls gets SchemaStore's schemas when it starts, not at startup"] = function()
   H.start(child)
-  eq(child.lua_get("#vim.lsp.config.jsonls.settings.json.schemas > 0"), true)
+  eq(child.lua_get("vim.lsp.config.jsonls.settings.json.schemas == nil"), true)
+  eq(child.lua_get("package.loaded['schemastore'] == nil"), true)
+  eq(child.lua_get("#" .. jsonls_schemas .. " > 0"), true)
 end
 
 T["vsneo enables none of the LSP plugins"] = function()
@@ -283,16 +292,16 @@ end
 
 T["jsonls: every schema's fileMatch is a list; the DSC schema only for *.dsc.json"] = function()
   -- A bare string bound the DSC schema to every JSON file, so a plain file's own keys were never offered.
-  local schemas = child.lua_get([[(function()
+  local schemas = child.lua_get([[(function(schemas)
     local out = {}
-    for _, s in ipairs(vim.lsp.config.jsonls.settings.json.schemas) do
+    for _, s in ipairs(schemas) do
       -- No fileMatch is fine (a schema used only through a file's $schema); a string is the bug.
       if s.name == "*.dsc.json" or s.name == "CMakePresets.json" or type(s.fileMatch) == "string" then
         table.insert(out, { name = s.name, fileMatch = s.fileMatch })
       end
     end
     return out
-  end)()]])
+  end)(]] .. jsonls_schemas .. [[)]])
   eq(schemas, {
     { name = "CMakePresets.json", fileMatch = { "CMakePresets.json", "CMakeUserPresets.json" } },
     { name = "*.dsc.json", fileMatch = { "*.dsc.json" } },
