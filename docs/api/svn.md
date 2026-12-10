@@ -109,13 +109,13 @@ Defined at line 284.
 
 `svn.show_blame(buf)`
 
-Current-line blame at the end of the cursor's line, formatted as gitsigns' current_line_blame_formatter in lua/plugins/git/git.lua: `<author> | <relative time> - <summary>`.
+Current-line blame at the end of the cursor's line, formatted as gitsigns' current_line_blame_formatter in lua/plugins/git/git.lua: `<author> | <relative time> - <summary>`. None on a line with a diagnostic.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 387.
+Defined at line 396.
 
 ### `blame_line`
 
@@ -127,7 +127,7 @@ Defined at line 387.
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 431.
+Defined at line 452.
 
 ### `toggle_blame`
 
@@ -139,7 +139,7 @@ Defined at line 431.
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 460.
+Defined at line 481.
 
 ### `on_attach`
 
@@ -151,7 +151,7 @@ The SVN keys for one buffer, on the same keys as Utils.git.gitsigns_on_attach. N
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 467.
+Defined at line 488.
 
 ### `diff_this`
 
@@ -159,7 +159,7 @@ Defined at line 467.
 
 `<leader>hd`: the current buffer beside its BASE text in diff mode, BASE on the left as gitsigns' diffthis puts the index. The BASE buffer is a scratch buffer that goes when its window closes.
 
-Defined at line 544.
+Defined at line 577.
 
 ### `source`
 
@@ -169,7 +169,7 @@ The mini.diff source. No apply_hunks: SVN has nothing to stage.
 
 - Returns `table`
 
-Defined at line 625.
+Defined at line 658.
 
 ## Internal functions
 
@@ -375,6 +375,21 @@ Whether current-line blame is on for the buffer: on unless \<leader>ugb turned i
 
 Defined at line 380.
 
+### `has_diagnostic`
+
+`has_diagnostic(buf, line)`
+
+Whether `line` (1-based) has a diagnostic. tiny-inline-diagnostic draws its box at a window column over the line's end, so a blame drawn after the box sat under it, half hidden: the diagnostic gets the line to itself.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `buf` | `integer` |  |
+| `line` | `integer` |  |
+
+- Returns `boolean`
+
+Defined at line 389.
+
 ### `attach`
 
 `attach(buf)`
@@ -387,7 +402,7 @@ The source's attach: `svn info` on the file's folder, then the watcher and the r
 
 - Returns `false?`
 
-Defined at line 573.
+Defined at line 606.
 
 ### `detach`
 
@@ -399,7 +414,7 @@ The source's detach, called when mini.diff disables the buffer (:edit, unload).
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 606.
+Defined at line 639.
 
 ## Types
 
