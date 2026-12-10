@@ -207,6 +207,84 @@ T["the CMake target config aborts with a notification when nothing is configured
   eq(result.notes[1]:find("<leader>or", 1, true) ~= nil, true)
 end
 
+--- Loads nvim-dap-view (its config wraps vim.ui.input), opens a three-line buffer with `filetype` and the cursor on
+--- line 2, then asks vim.ui.input with `opts`. The answer lands in _G.answer: { value = input } once confirmed.
+---@param filetype string
+---@param opts table
+local function ask_in(filetype, opts)
+  child.lua(
+    [[
+    local filetype, opts = ...
+    require("lazy").load { plugins = { "nvim-dap-view" } }
+    vim.bo.filetype = filetype
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { "one", "two", "three" })
+    vim.api.nvim_win_set_cursor(0, { 2, 0 })
+    _G.parent = vim.api.nvim_get_current_win()
+    vim.ui.input(opts, function(input) _G.answer = { value = input } end)
+  ]],
+    { filetype, opts }
+  )
+end
+
+---@return { value: string? }?
+local function answer()
+  return child.lua("vim.wait(1000, function() return _G.answer ~= nil end); return _G.answer")
+end
+
+T["a dap-view prompt edits in place over the cursor line"] = function()
+  ask_in("dap-view", { prompt = "Expression: ", default = "count" })
+  local float = child.lua([[
+    local win = vim.api.nvim_get_current_win()
+    return {
+      relative = vim.api.nvim_win_get_config(win).relative,
+      row = vim.fn.win_screenpos(win)[1],
+      line_row = vim.fn.screenpos(_G.parent, 2, 1).row,
+      text = vim.api.nvim_get_current_line(),
+      mode = vim.api.nvim_get_mode().mode,
+    }
+  ]])
+  eq(float.row, float.line_row)
+  float.row, float.line_row = nil, nil
+  eq(float, { relative = "win", text = "count", mode = "i" })
+  child.type_keys("<BS><BS>", "<CR>")
+  eq(answer(), { value = "cou" })
+  eq(child.lua_get("vim.api.nvim_get_current_win() == _G.parent"), true)
+  eq(child.lua_get("vim.api.nvim_get_mode().mode"), "n")
+end
+
+T["Esc in normal mode cancels a dap-view prompt"] = function()
+  ask_in("dap-view", { prompt = "Expression: " })
+  child.type_keys("abc", "<Esc>", "<Esc>")
+  eq(answer(), {})
+  eq(child.lua_get("vim.api.nvim_get_current_win() == _G.parent"), true)
+end
+
+T["prompts outside dap-view go to the input in place before"] = function()
+  child.lua([[
+    _G.asked = {}
+    vim.ui.input = function(opts) table.insert(_G.asked, opts.prompt) end
+    Utils.dap.wrap_input()
+    vim.ui.input({ prompt = "Name: " }, function() end)
+  ]])
+  eq(child.lua_get("_G.asked"), { "Name: " })
+  eq(child.lua_get("#vim.api.nvim_list_wins()"), 1)
+end
+
+T["the inline prompt completes with the input's customlist"] = function()
+  child.lua([[
+    _G.fake_complete = function(arglead, cmdline, pos) return { arglead .. "|" .. cmdline .. "|" .. pos } end
+  ]])
+  ask_in("dap-view", { prompt = "Expression: ", default = "foo ba", completion = "customlist,v:lua.fake_complete" })
+  -- The second call runs with the word removed, as complete() does.
+  local result = child.lua([[
+    local start = Utils.dap.input_omnifunc(1, "")
+    vim.api.nvim_set_current_line("foo ")
+    vim.api.nvim_win_set_cursor(0, { 1, 4 })
+    return { omnifunc = vim.bo.omnifunc, start = start, matches = Utils.dap.input_omnifunc(0, "ba") }
+  ]])
+  eq(result, { omnifunc = "v:lua.Utils.dap.input_omnifunc", start = 4, matches = { "ba|foo ba|6" } })
+end
+
 T["VSNeo loads no debugger plugin"] = function()
   H.start(child, { vsneo = true })
   local loaded = H.loaded_plugins(child)

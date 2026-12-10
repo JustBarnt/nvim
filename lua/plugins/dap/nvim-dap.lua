@@ -63,5 +63,10 @@ return {
       -- Values next to the code, in place of nvim-dap-virtual-text.
       virtual_text = { enabled = true },
     },
+    config = function(_, opts)
+      require("dap-view").setup(opts)
+      -- Its prompts edit in place, over the line, rather than in Snacks.input.
+      Utils.dap.wrap_input()
+    end,
   },
 }

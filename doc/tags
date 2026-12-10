@@ -132,6 +132,8 @@ config-api-dap-codelldb_adapter	config-api-dap.txt	/*config-api-dap-codelldb_ada
 config-api-dap-conditional_breakpoint	config-api-dap.txt	/*config-api-dap-conditional_breakpoint*
 config-api-dap-cpp_configurations	config-api-dap.txt	/*config-api-dap-cpp_configurations*
 config-api-dap-executable_path	config-api-dap.txt	/*config-api-dap-executable_path*
+config-api-dap-inline_input	config-api-dap.txt	/*config-api-dap-inline_input*
+config-api-dap-input_omnifunc	config-api-dap.txt	/*config-api-dap-input_omnifunc*
 config-api-dap-internal-functions	config-api-dap.txt	/*config-api-dap-internal-functions*
 config-api-dap-on_session	config-api-dap.txt	/*config-api-dap-on_session*
 config-api-dap-php_adapter	config-api-dap.txt	/*config-api-dap-php_adapter*
@@ -148,6 +150,7 @@ config-api-dap-types	config-api-dap.txt	/*config-api-dap-types*
 config-api-dap-update_step_keys	config-api-dap.txt	/*config-api-dap-update_step_keys*
 config-api-dap-utilsdap	config-api-dap.txt	/*config-api-dap-utilsdap*
 config-api-dap-utilsdaptarget	config-api-dap.txt	/*config-api-dap-utilsdaptarget*
+config-api-dap-wrap_input	config-api-dap.txt	/*config-api-dap-wrap_input*
 config-api-dap-xdebug_port	config-api-dap.txt	/*config-api-dap-xdebug_port*
 config-api-dataflow	config-api-dataflow.txt	/*config-api-dataflow*
 config-api-dataflow-analyze	config-api-dataflow.txt	/*config-api-dataflow-analyze*

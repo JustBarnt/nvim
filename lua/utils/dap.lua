@@ -75,6 +75,108 @@ function M.show(view)
   dap_view.jump_to_view(view)
 end
 
+-- nvim-dap-view's windows: the panel and the hover float.
+local view_filetypes = { ["dap-view"] = true, ["dap-view-hover"] = true }
+
+--- Omnifunc for M.inline_input's buffer: hands the input's `customlist` completion what the command line would.
+--- Like the command line, the word completed starts after the last blank, and the matches replace that word.
+---@param findstart integer
+---@param base string
+---@return integer|string[]
+function M.input_omnifunc(findstart, base)
+  local before = vim.api.nvim_get_current_line():sub(1, vim.api.nvim_win_get_cursor(0)[2])
+  if findstart == 1 then
+    return #before - #before:match("%S*$")
+  end
+  local cmdline = before .. base
+  -- Evaluated as an expression: call() takes no v:lua name, and dap-view's is one.
+  local call = ("%s(%s, %s, %d)"):format(
+    vim.b.user_input_complete,
+    vim.fn.string(base),
+    vim.fn.string(cmdline),
+    #cmdline
+  )
+  return vim.fn.eval(call)
+end
+
+--- vim.ui.input in place: a one-line buffer over the cursor line, the prompt shown before the text. Enter confirms,
+--- Esc in normal mode, <C-c> or leaving the window cancels. A buffer rather than a prompt, so motions, text objects
+--- and undo work as in any buffer, as they did in nvim-dap-ui's watches.
+---@param opts { prompt?: string, default?: string, completion?: string }
+---@param on_confirm fun(input: string?)
+function M.inline_input(opts, on_confirm)
+  local parent = vim.api.nvim_get_current_win()
+  local info = vim.fn.getwininfo(parent)[1]
+  local buf = vim.api.nvim_create_buf(false, true)
+  vim.bo[buf].bufhidden = "wipe"
+  vim.api.nvim_buf_set_lines(buf, 0, -1, false, { opts.default or "" })
+  -- right_gravity false: text typed at column 0 goes after the prompt, not before it.
+  vim.api.nvim_buf_set_extmark(buf, vim.api.nvim_create_namespace("user.dap.input"), 0, 0, {
+    virt_text = { { opts.prompt or "", "Comment" } },
+    virt_text_pos = "inline",
+    right_gravity = false,
+  })
+  local complete = opts.completion and opts.completion:match("^customlist,(.+)$")
+  if complete then
+    vim.b[buf].user_input_complete = complete
+    vim.bo[buf].omnifunc = "v:lua.Utils.dap.input_omnifunc"
+  end
+  local win = vim.api.nvim_open_win(buf, true, {
+    relative = "win",
+    win = parent,
+    bufpos = { vim.api.nvim_win_get_cursor(parent)[1] - 1, 0 },
+    row = 0,
+    col = 0,
+    width = math.max(info.width - info.textoff, 1),
+    height = 1,
+    style = "minimal",
+  })
+  vim.wo[win].winhighlight = "NormalFloat:CursorLine"
+
+  local done = false
+  ---@param value string?
+  local function finish(value)
+    if done then
+      return
+    end
+    done = true
+    vim.cmd.stopinsert()
+    pcall(vim.api.nvim_win_close, win, true)
+    if vim.api.nvim_win_is_valid(parent) then
+      vim.api.nvim_set_current_win(parent)
+    end
+    -- After the mapping returns and insert mode ends, as an async vim.ui.input would.
+    vim.schedule(function()
+      on_confirm(value)
+    end)
+  end
+  local function confirm()
+    finish(vim.api.nvim_buf_get_lines(buf, 0, 1, false)[1])
+  end
+  local function cancel()
+    finish(nil)
+  end
+  vim.keymap.set({ "n", "i" }, "<CR>", confirm, { buffer = buf, desc = "Confirm" })
+  vim.keymap.set({ "n", "i" }, "<C-c>", cancel, { buffer = buf, desc = "Cancel" })
+  vim.keymap.set("n", "<Esc>", cancel, { buffer = buf, desc = "Cancel" })
+  vim.api.nvim_create_autocmd("WinLeave", { buffer = buf, once = true, callback = cancel })
+  vim.cmd.startinsert { bang = true }
+end
+
+--- Routes vim.ui.input to M.inline_input while an nvim-dap-view window is current (adding, editing and setting
+--- watches, setting a variable, the threads filter); everywhere else the input already in place (Snacks.input)
+--- answers. vim.ui.input is Neovim's hook for replacing prompts, and dap-view has no option of its own for this.
+function M.wrap_input()
+  local fallback = vim.ui.input
+  ---@diagnostic disable-next-line: duplicate-set-field
+  vim.ui.input = function(opts, on_confirm)
+    if view_filetypes[vim.bo.filetype] then
+      return M.inline_input(opts or {}, on_confirm)
+    end
+    return fallback(opts, on_confirm)
+  end
+end
+
 --- Asks for a condition, then sets a conditional breakpoint on the cursor line. An empty answer sets nothing.
 function M.conditional_breakpoint()
   vim.ui.input({ prompt = "Breakpoint condition: " }, function(condition)
