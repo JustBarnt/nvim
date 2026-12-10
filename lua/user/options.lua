@@ -1,7 +1,8 @@
 vim.g.markdown_folding = 1
 
--- Nushell has no input redirection, which Neovim's default shell settings rely on.
-if not vim.g.vsneo and vim.fn.executable("nu") == 1 then
+-- Nushell has no input redirection, which Neovim's default shell settings rely on. Utils.exe: the PATH search costs
+-- about 20 ms at every start otherwise.
+if not vim.g.vsneo and Utils.exe.has("nu") then
   require("user.shell")
 end
 

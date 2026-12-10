@@ -7,6 +7,7 @@
 ---@field dap utils.dap
 ---@field dataflow utils.dataflow
 ---@field dotnet utils.dotnet
+---@field exe utils.exe
 ---@field focus utils.focus
 ---@field files utils.files
 ---@field format utils.format

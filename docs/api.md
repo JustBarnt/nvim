@@ -17,6 +17,7 @@ One page per module in `lua/utils/`, generated from the code's comments: what ea
 | [`utils.dataflow.lua`](api/dataflow.lua.md) | Lua rules for the data flow analysis: what each construct reads and writes. |
 | [`utils.dataflow.php`](api/dataflow.php.md) | PHP rules for the data flow analysis. |
 | [`utils.dotnet`](api/dotnet.md) | Which MSBuild easy-dotnet's server loads, chosen once at startup from the projects in the folder Neovim opens in. |
+| [`utils.exe`](api/exe.md) | Executable lookups remembered across sessions, for checks that run at every start. |
 | [`utils.files`](api/files.md) | Line counts and line ranges of files on disk, read in chunks and never whole, for the picker's preview of files too big to load (lua/plugins/ui/snacks.lua). |
 | [`utils.focus`](api/focus.md) | Focus mode: fades the parts of a function that neither feed nor are fed by the value under the cursor, so the code that matters stands out. |
 | [`utils.format`](api/format.md) | :FormatAs [filetype] and grF: format the selected lines as another filetype, for example XML or JSON inside a log file. |
