@@ -22,6 +22,8 @@ return {
   },
   {
     "lewis6991/gitsigns.nvim",
+    -- With the first file, not at startup (about 14 ms): it only works on buffers.
+    event = { "BufReadPre", "BufNewFile" },
     opts = {
       signs = {
         add = { text = "▎" },
