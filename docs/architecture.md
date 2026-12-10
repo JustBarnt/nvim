@@ -98,7 +98,7 @@ nvim-lspconfig in `lua/plugins/lsp/`, which both load at start-up. Each entry of
    blink.cmp's), sets up `:ClangdDatabase`, and calls `vim.lsp.enable` for each `lsp` in the table. Neovim merges each
    server's `after/lsp/<server>.lua` over lspconfig's `lsp/<server>.lua`.
 3. On `LspAttach`, [`enable_features`](api/lsp.md#enable_features) turns on what the server supports (omnifunc,
-   tagfunc, document colours, code lens, the highlight of the symbol under the cursor) and
+   tagfunc, document colours, code lens; snacks' `words` highlights the symbol under the cursor) and
    [`set_keymaps`](api/lsp.md#set_keymaps) sets the buffer's LSP keys.
 
 Not in the table: rust-analyzer, which comes from rustup and starts through rustaceanvim, and Roslyn, which

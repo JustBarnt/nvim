@@ -149,8 +149,8 @@ entries with only `mason`.
    Neovim merges each server's `after/lsp/<server>.lua` over lspconfig's
    `lsp/<server>.lua`.
 3. On `LspAttach`, `enable_features` |config-api-lsp-enable_features| turns on
-   what the server supports (omnifunc, tagfunc, document colours, code lens,
-   the highlight of the symbol under the cursor) and `set_keymaps`
+   what the server supports (omnifunc, tagfunc, document colours, code lens;
+   snacks' `words` highlights the symbol under the cursor) and `set_keymaps`
    |config-api-lsp-set_keymaps| sets the buffer's LSP keys.
 
 Not in the table: rust-analyzer, which comes from rustup and starts through

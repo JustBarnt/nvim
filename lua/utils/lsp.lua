@@ -292,23 +292,8 @@ function M.enable_features(client, buf)
   if client:supports_method(methods.textDocument_codeLens, buf) then
     pcall(vim.lsp.codelens.enable, true, { bufnr = buf })
   end
-
-  -- Highlight the symbol under the cursor while it rests, clear it when the cursor moves.
-  if client:supports_method(methods.textDocument_documentHighlight, buf) then
-    local group = vim.api.nvim_create_augroup("barnt/lsp_doc_highlight_" .. buf, { clear = true })
-    vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
-      group = group,
-      buf = buf,
-      desc = "Highlight the symbol under the cursor",
-      callback = vim.lsp.buf.document_highlight,
-    })
-    vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
-      group = group,
-      buf = buf,
-      desc = "Clear symbol highlights",
-      callback = vim.lsp.buf.clear_references,
-    })
-  end
+  -- The symbol under the cursor is highlighted by snacks' words (lua/plugins/ui/snacks.lua), which also jumps between
+  -- its uses with ]] and [[. A CursorHold request here as well asked the server twice per cursor rest.
 end
 
 --- LSP keys for one buffer. Goto and symbol keys open snacks pickers; gra opens tiny-code-action.

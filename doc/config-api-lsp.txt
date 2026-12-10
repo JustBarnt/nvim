@@ -168,7 +168,7 @@ Parameter      Type       Description
 `buf`          `integer`
 `client_name`  `string`
 
-Defined at line 317.
+Defined at line 302.
 
 ==============================================================================
 Internal functions                         *config-api-lsp-internal-functions*
