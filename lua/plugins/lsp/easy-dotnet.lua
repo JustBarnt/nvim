@@ -180,7 +180,7 @@ return {
     require("easy-dotnet").setup(opts)
     Utils.dotnet.wrap_roslyn()
     if preload then
-      Utils.dotnet.preload_roslyn(opts.lsp)
+      Utils.dotnet.preload_roslyn()
     end
   end,
 }

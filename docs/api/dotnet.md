@@ -104,15 +104,15 @@ Defined at line 157.
 
 ### `preload_roslyn`
 
-`dotnet.preload_roslyn(lsp_opts)`
+`dotnet.preload_roslyn(name)`
 
-Starts Roslyn for the solution chosen for Neovim's folder, as easy-dotnet's own preload does. easy-dotnet preloads inside its setup, before M.wrap_roslyn can run, so its preload is turned off there and run here afterwards. easy-dotnet.roslyn.lsp's preload_roslyn is internal: when it is gone, nothing preloads and Roslyn starts with the first C# file instead.
+Starts Roslyn for the solution chosen for Neovim's folder, before any C# file opens, attached to no buffer. Not easy-dotnet's own preload: it preloads inside its setup, before M.wrap_roslyn can run, and its vim.lsp.start(config) attaches the current buffer. easy-dotnet loads at VimEnter or :cd in a .NET folder (lua/plugins/lsp/easy-dotnet.lua), where that is any file or the empty start buffer, and Roslyn then failed every diagnostic pull for it: "Failed to get language for textDocument/diagnostic" on each BufEnter. C# buffers attach through easy-dotnet's vim.lsp.enable, which reuses this client (same name and root). easy-dotnet.current_solution is internal: when it is gone, nothing preloads and Roslyn starts with the first C# file instead.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `lsp_opts` | `table` | easy-dotnet's `lsp` options |
+| `name?` | `string` | the client's name, "easy_dotnet" by default |
 
-Defined at line 182.
+Defined at line 185.
 
 ## Internal functions
 

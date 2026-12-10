@@ -230,6 +230,28 @@ T["blink lists easy-dotnet's source only in project files"] = function()
   })
 end
 
+-- vim.lsp.start attaches the current buffer unless told not to: a preload at VimEnter attached any file, or the empty
+-- start buffer, and Roslyn failed every diagnostic pull for it.
+T["preload_roslyn: starts Roslyn at the chosen solution's folder, attached to no buffer"] = function()
+  local start, saved_config = vim.lsp.start, vim.lsp.config["nvim_test_roslyn"]
+  local calls = {}
+  vim.lsp.start = function(config, opts)
+    table.insert(calls, { root_dir = config.root_dir, name = config.name, attach = (opts or {}).attach })
+  end
+  package.loaded["easy-dotnet.current_solution"] = {
+    try_get_selected_solution = function()
+      return "C:/work/App/App.slnx"
+    end,
+  }
+  vim.lsp.config("nvim_test_roslyn", { cmd = { "roslyn" }, name = "nvim_test_roslyn" })
+  local ok, err = pcall(dotnet.preload_roslyn, "nvim_test_roslyn")
+  vim.lsp.start = start
+  package.loaded["easy-dotnet.current_solution"] = nil
+  vim.lsp.config("nvim_test_roslyn", saved_config or {})
+  eq({ ok, err }, { true, nil })
+  eq(calls, { { root_dir = "C:/work/App", name = "nvim_test_roslyn", attach = false } })
+end
+
 T["the config wraps easy-dotnet's Roslyn command, and easy-dotnet's internal preload still exists"] = function()
   local H = dofile("tests/helpers.lua")
   local child = MiniTest.new_child_neovim()
@@ -240,7 +262,7 @@ T["the config wraps easy-dotnet's Roslyn command, and easy-dotnet's internal pre
       cmd = type(vim.lsp.config.easy_dotnet.cmd),
       -- Internal (lua/utils/dotnet.lua's preload_roslyn): a failure here after an easy-dotnet update means Roslyn
       -- no longer preloads, only starts with the first C# file.
-      preload = type(require("easy-dotnet.roslyn.lsp").preload_roslyn),
+      preload = type(require("easy-dotnet.current_solution").try_get_selected_solution),
     }
   ]])
   child.stop()

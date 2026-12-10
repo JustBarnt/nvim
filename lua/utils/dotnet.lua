@@ -174,16 +174,24 @@ function M.wrap_roslyn(name)
   return true
 end
 
---- Starts Roslyn for the solution chosen for Neovim's folder, as easy-dotnet's own preload does. easy-dotnet preloads
---- inside its setup, before M.wrap_roslyn can run, so its preload is turned off there and run here afterwards.
---- easy-dotnet.roslyn.lsp's preload_roslyn is internal: when it is gone, nothing preloads and Roslyn starts with the
---- first C# file instead.
----@param lsp_opts table easy-dotnet's `lsp` options
-function M.preload_roslyn(lsp_opts)
-  local ok, roslyn = pcall(require, "easy-dotnet.roslyn.lsp")
-  if ok and type(roslyn.preload_roslyn) == "function" then
-    roslyn.preload_roslyn(vim.tbl_extend("force", lsp_opts, { preload_roslyn = true }))
+--- Starts Roslyn for the solution chosen for Neovim's folder, before any C# file opens, attached to no buffer. Not
+--- easy-dotnet's own preload: it preloads inside its setup, before M.wrap_roslyn can run, and its
+--- vim.lsp.start(config) attaches the current buffer. easy-dotnet loads at VimEnter or :cd in a .NET folder
+--- (lua/plugins/lsp/easy-dotnet.lua), where that is any file or the empty start buffer, and Roslyn then failed every
+--- diagnostic pull for it: "Failed to get language for textDocument/diagnostic" on each BufEnter. C# buffers attach
+--- through easy-dotnet's vim.lsp.enable, which reuses this client (same name and root). easy-dotnet.current_solution is
+--- internal: when it is gone, nothing preloads and Roslyn starts with the first C# file instead.
+---@param name? string the client's name, "easy_dotnet" by default
+function M.preload_roslyn(name)
+  name = name or "easy_dotnet"
+  local ok, solution = pcall(function()
+    return require("easy-dotnet.current_solution").try_get_selected_solution()
+  end)
+  local config = vim.lsp.config[name]
+  if not (ok and type(solution) == "string" and config) then
+    return
   end
+  vim.lsp.start(vim.tbl_deep_extend("force", config, { root_dir = vim.fs.dirname(solution) }), { attach = false })
 end
 
 return M
