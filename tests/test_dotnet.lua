@@ -184,7 +184,7 @@ T["is_dotnet_dir: a solution or project file in the folder itself, not deeper"] 
   eq(dotnet.is_dotnet_dir(root), true)
 end
 
--- easy-dotnet loads only where .NET is: at startup it cost about 48 ms with nvim-dap and nvim-dap-ui.
+-- easy-dotnet loads only where .NET is: at startup it loaded nvim-dap and its UI too (48 ms with nvim-dap-ui).
 T["easy-dotnet loads on :cd into a .NET folder or a C# file, not elsewhere"] = function()
   local H = dofile("tests/helpers.lua")
   local child = MiniTest.new_child_neovim()

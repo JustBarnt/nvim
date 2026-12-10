@@ -6,8 +6,9 @@ return {
   -- 2026-12-03); registering it ourselves on nvim-dap's first use would copy easy-dotnet's internals.
   dependencies = { "nvim-lua/plenary.nvim", "folke/snacks.nvim", "mfussenegger/nvim-dap" },
   -- Loaded where .NET is: Neovim started in, or :cd into, a folder with a solution or project file (Roslyn then
-  -- preloads, as before), a .NET file, or :Dotnet. Loaded everywhere, it cost about 48 ms of every start with nvim-dap
-  -- and nvim-dap-ui, and its config scans the working folder for projects (Utils.dotnet.use_visual_studio).
+  -- preloads, as before), a .NET file, or :Dotnet. Loaded everywhere, it brought nvim-dap and its UI into every start
+  -- (48 ms with nvim-dap-ui, 2026-12-10), and its config scans the working folder for projects
+  -- (Utils.dotnet.use_visual_studio).
   ft = { "cs", "fsharp", "vb", "razor" },
   cmd = "Dotnet",
   init = function()
@@ -48,8 +49,7 @@ return {
       -- In a .cs file, <leader>dc offers easy-dotnet's config, which opens its project picker (:Dotnet debug
       -- profile). nvim-dap reports "Run aborted" each time: the config cancels nvim-dap's run to hand over.
       auto_register_dap = true,
-      -- Samples CPU and memory for two nvim-dap-ui elements. Off: they would need a place in dap-ui's layout
-      -- (lua/plugins/dap/nvim-dap.lua) to show.
+      -- Samples CPU and memory for two nvim-dap-ui widgets; dap-view can't show them.
       mem_cpu_usage = false,
       mappings = {
         open_variable_viewer = { lhs = "T", desc = "open variable viewer" },

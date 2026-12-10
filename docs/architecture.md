@@ -104,9 +104,9 @@ nvim-lspconfig in `lua/plugins/lsp/`, which both load at start-up. Each entry of
 Not in the table: rust-analyzer, which comes from rustup and starts through rustaceanvim, and Roslyn, which
 easy-dotnet starts. easy-dotnet loads only where .NET is: Neovim started in, or `:cd` into, a folder that holds a
 solution or project file ([`is_dotnet_dir`](api/dotnet.md#is_dotnet_dir), which also preloads Roslyn there), a C#,
-F#, VB or Razor file, or `:Dotnet`. It brings nvim-dap and nvim-dap-ui, about 48 ms, so other folders start without
-them. blink lists easy-dotnet's NuGet completion only in `.csproj` and `.fsproj` files: blink loads a listed source's
-module before asking whether it's enabled, which would load easy-dotnet in every buffer.
+F#, VB or Razor file, or `:Dotnet`. It brings nvim-dap and its UI (48 ms with nvim-dap-ui), so other folders start
+without them. blink lists easy-dotnet's NuGet completion only in `.csproj` and `.fsproj` files: blink loads a
+listed source's module before asking whether it's enabled, which would load easy-dotnet in every buffer.
 
 ### Function commands and :LspInfo
 

@@ -1,7 +1,6 @@
--- Debugger: nvim-dap, with nvim-dap-ui for its windows and nvim-dap-virtual-text for values next to the code.
--- Terminal only: in VSNeo the same <leader>d letters drive Visual Studio's debugger (lua/user/keymaps_vsneo.lua).
--- Loads on its keys, or with easy-dotnet in a .NET folder, which registers its C# adapter
--- (lua/plugins/lsp/easy-dotnet.lua).
+-- Debugger: nvim-dap, with nvim-dap-view for its windows and inline values. Terminal only: in VSNeo the same
+-- <leader>d letters drive Visual Studio's debugger (lua/user/keymaps_vsneo.lua). Loads on its keys, or with
+-- easy-dotnet in a .NET folder, which registers its C# adapter (lua/plugins/lsp/easy-dotnet.lua).
 
 ---@param method string
 local function dap(method)
@@ -10,17 +9,17 @@ local function dap(method)
   end
 end
 
----@param element string nvim-dap-ui element
-local function show(element)
+---@param view dapview.Section
+local function show(view)
   return function()
-    Utils.dap.show(element)
+    Utils.dap.show(view)
   end
 end
 
 return {
   {
     "mfussenegger/nvim-dap",
-    dependencies = { "rcarriga/nvim-dap-ui", "theHamsta/nvim-dap-virtual-text" },
+    dependencies = { "igorlfs/nvim-dap-view" },
     keys = {
       { "<leader>db", dap("toggle_breakpoint"), desc = "Toggle Breakpoint" },
       -- VSNeo's <leader>dB enables/disables a breakpoint; nvim-dap has no disabled state.
@@ -36,21 +35,13 @@ return {
       {
         "<leader>dq",
         function()
-          require("dapui").eval()
+          require("dap-view").hover()
         end,
-        mode = { "n", "x" },
         desc = "Quick Watch",
-      },
-      {
-        "<leader>du",
-        function()
-          require("dapui").toggle()
-        end,
-        desc = "Toggle Debug UI",
       },
       { "<leader>dw", show("watches"), desc = "Watches" },
       { "<leader>dl", show("scopes"), desc = "Locals" },
-      { "<leader>dk", show("stacks"), desc = "Call Stack" },
+      { "<leader>dk", show("threads"), desc = "Call Stack" },
       { "<leader>dD", show("breakpoints"), desc = "Breakpoints" },
       { "<leader>dR", show("repl"), desc = "REPL" },
     },
@@ -59,15 +50,18 @@ return {
     end,
   },
   {
-    "rcarriga/nvim-dap-ui",
+    "igorlfs/nvim-dap-view",
+    version = "1.*",
     lazy = true,
-    dependencies = { "nvim-neotest/nvim-nio" },
-    -- The default layout: scopes, breakpoints, stacks and watches on the left, the REPL and console below.
-    opts = {},
-  },
-  {
-    "theHamsta/nvim-dap-virtual-text",
-    lazy = true,
-    opts = {},
+    ---@module 'dap-view'
+    ---@type dapview.Config
+    opts = {
+      winbar = { controls = { enabled = true } },
+      -- Opens with a session and closes when it ends.
+      auto_toggle = true,
+      follow_tab = true,
+      -- Values next to the code, in place of nvim-dap-virtual-text.
+      virtual_text = { enabled = true },
+    },
   },
 }

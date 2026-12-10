@@ -207,45 +207,11 @@ T["the CMake target config aborts with a notification when nothing is configured
   eq(result.notes[1]:find("<leader>or", 1, true) ~= nil, true)
 end
 
-T["loading nvim-dap sets up nvim-dap-ui and its open and close listeners"] = function()
-  local result = child.lua([[
-    local dap = require("dap")
-    return {
-      dapui = package.loaded.dapui ~= nil,
-      attach = dap.listeners.before.attach["user.dapui"] == Utils.dap.open_ui,
-      launch = dap.listeners.before.launch["user.dapui"] == Utils.dap.open_ui,
-      terminated = dap.listeners.before.event_terminated["user.dapui"] == Utils.dap.close_ui,
-      exited = dap.listeners.before.event_exited["user.dapui"] == Utils.dap.close_ui,
-    }
-  ]])
-  eq(result, { dapui = true, attach = true, launch = true, terminated = true, exited = true })
-end
-
--- nvim-dap-ui's layout opens without a session, its elements empty.
-T["<leader>dl, <leader>dk and <leader>dR open the layout and go to that element"] = function()
-  child.lua([[require("dap")]])
-  for lhs, filetype in pairs {
-    ["<leader>dl"] = "dapui_scopes",
-    ["<leader>dk"] = "dapui_stacks",
-    ["<leader>dR"] = "dap-repl",
-  } do
-    child.lua("vim.fn.maparg(..., 'n', false, true).callback()", { lhs })
-    child.lua("local ft = ...; vim.wait(1000, function() return vim.bo.filetype == ft end)", { filetype })
-    eq({ lhs, child.lua_get("vim.bo.filetype") }, { lhs, filetype })
-  end
-  -- The layout stayed open: one window per element, not a new layout per key.
-  local count = child.lua_get([[#vim.tbl_filter(function(w)
-    return vim.bo[vim.api.nvim_win_get_buf(w)].filetype == "dapui_scopes"
-  end, vim.api.nvim_tabpage_list_wins(0))]])
-  eq(count, 1)
-end
-
 T["VSNeo loads no debugger plugin"] = function()
   H.start(child, { vsneo = true })
   local loaded = H.loaded_plugins(child)
-  for _, name in ipairs { "nvim-dap", "nvim-dap-ui", "nvim-nio", "nvim-dap-virtual-text" } do
-    eq({ name, vim.tbl_contains(loaded, name) }, { name, false })
-  end
+  eq(vim.tbl_contains(loaded, "nvim-dap"), false)
+  eq(vim.tbl_contains(loaded, "nvim-dap-view"), false)
   eq(child.lua_get("package.loaded.dap == nil"), true)
 end
 

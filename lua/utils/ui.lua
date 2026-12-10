@@ -156,7 +156,7 @@ M.kind_filter = {
 
 --- Whether a file buffer should open in the window: a normal window (not floating), without 'winfixbuf', showing a
 --- file (buftype ""). Panels fail one of these: nvim-dap-view and Snacks' explorer set 'winfixbuf' (a switch fails
---- with E1513); nvim-dap-ui's elements, the REPL and help are nofile or help buffers, which a switch would replace.
+--- with E1513); debugger panels, the REPL and help are nofile or help buffers, which a switch would replace.
 ---@param win integer
 ---@return boolean
 local function can_switch(win)

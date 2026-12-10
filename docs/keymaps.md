@@ -34,7 +34,6 @@ Set in `lua/plugins/dap/nvim-dap.lua`:
 | `<leader>dq` | Quick Watch |
 | `<leader>dr` | Restart |
 | `<leader>dt` | Terminate |
-| `<leader>du` | Toggle Debug UI |
 | `<leader>dw` | Watches |
 
 Set in `lua/plugins/editing/flash.lua`:
@@ -225,12 +224,6 @@ Set in `lua/user/keymaps.lua`:
 | `K` | Move Line Up |
 
 ### Terminal, visual mode
-
-Set in `lua/plugins/dap/nvim-dap.lua`:
-
-| Key | What it does |
-| --- | --- |
-| `<leader>dq` | Quick Watch |
 
 Set in `lua/plugins/editing/flash.lua`:
 

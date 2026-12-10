@@ -72,16 +72,17 @@ Defined at line 60.
 ------------------------------------------------------------------------------
 `show`                                                   *config-api-dap-show*
 
-`dap.show(element)`
+`dap.show(view)`
 
-Goes to one nvim-dap-ui element: its window in the layout, opening the layout
-first when it's closed. An element the layout doesn't hold opens in a float.
+Opens nvim-dap-view on one of its views. jump_to_view only works while the
+panel is open, and open() rebuilds the panel, so it opens only when no window
+in this tab shows it.
 
-Parameter  Type                                                    Description
----------  ------------------------------------------------------  -----------
-`element`  `"scopes"|"watches"|"stacks"|"breakpoints"|"repl"|"console"`
+Parameter  Type               Description
+---------  -----------------  -----------
+`view`     `dapview.Section`
 
-Defined at line 80.
+Defined at line 67.
 
 ------------------------------------------------------------------------------
 `conditional_breakpoint`               *config-api-dap-conditional_breakpoint*
@@ -91,7 +92,7 @@ Defined at line 80.
 Asks for a condition, then sets a conditional breakpoint on the cursor line.
 An empty answer sets nothing.
 
-Defined at line 94.
+Defined at line 79.
 
 ------------------------------------------------------------------------------
 `codelldb_adapter`                           *config-api-dap-codelldb_adapter*
@@ -104,7 +105,7 @@ adapter. rustaceanvim finds the same install for Rust.
 
 - Returns `dap.ServerAdapter`
 
-Defined at line 105.
+Defined at line 90.
 
 ------------------------------------------------------------------------------
 `cmake_targets`                                 *config-api-dap-cmake_targets*
@@ -122,7 +123,7 @@ Parameter  Type      Description
 - Returns `utils.dap.Target[]`: targets
 - Returns `string?`: root
 
-Defined at line 126.
+Defined at line 111.
 
 ------------------------------------------------------------------------------
 `target_label`                                   *config-api-dap-target_label*
@@ -138,7 +139,7 @@ Parameter  Type                Description
 
 - Returns `string`
 
-Defined at line 146.
+Defined at line 131.
 
 ------------------------------------------------------------------------------
 `cmake_program`                                 *config-api-dap-cmake_program*
@@ -153,7 +154,7 @@ cancels the launch. nvim-dap keeps the resolved path, so a restart
 
 - Returns `thread`
 
-Defined at line 155.
+Defined at line 140.
 
 ------------------------------------------------------------------------------
 `cpp_configurations`                       *config-api-dap-cpp_configurations*
@@ -164,7 +165,7 @@ Launch configs for C and C++, both under codelldb.
 
 - Returns `dap.Configuration[]`
 
-Defined at line 197.
+Defined at line 182.
 
 ------------------------------------------------------------------------------
 `php_ini_args`                                   *config-api-dap-php_ini_args*
@@ -178,7 +179,7 @@ php.ini without it (Brent keeps the two in step).
 
 - Returns `string[]`
 
-Defined at line 223.
+Defined at line 208.
 
 ------------------------------------------------------------------------------
 `php_adapter`                                     *config-api-dap-php_adapter*
@@ -190,7 +191,7 @@ than through Mason's .cmd shim.
 
 - Returns `dap.ExecutableAdapter`
 
-Defined at line 231.
+Defined at line 216.
 
 ------------------------------------------------------------------------------
 `php_configurations`                       *config-api-dap-php_configurations*
@@ -204,7 +205,7 @@ raised PHP errors on the next page there, and never did with cake.bat.
 
 - Returns `dap.Configuration[]`
 
-Defined at line 253.
+Defined at line 238.
 
 ------------------------------------------------------------------------------
 `setup`                                                 *config-api-dap-setup*
@@ -212,47 +213,14 @@ Defined at line 253.
 `dap.setup()`
 
 Adapters and configurations for C, C++ and PHP, the signs and the stopped-line
-highlight, the listeners for the step keys, and the listeners that open and
-close nvim-dap-ui. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua).
+highlight, and the listeners for the step keys. Run from nvim-dap's config
+(lua/plugins/dap/nvim-dap.lua). nvim-dap-view opens and closes itself with a
+session (its auto_toggle).
 
-Defined at line 280.
-
-------------------------------------------------------------------------------
-`open_ui`                                             *config-api-dap-open_ui*
-
-`dap.open_ui()`
-
-nvim-dap's listener when a session attaches or launches: opens nvim-dap-ui.
-
-Defined at line 312.
-
-------------------------------------------------------------------------------
-`close_ui`                                           *config-api-dap-close_ui*
-
-`dap.close_ui()`
-
-nvim-dap's listener when a session ends: closes nvim-dap-ui.
-
-Defined at line 317.
+Defined at line 265.
 
 ==============================================================================
 Internal functions                         *config-api-dap-internal-functions*
-
-------------------------------------------------------------------------------
-`element_window`                               *config-api-dap-element_window*
-
-`element_window(element)`
-
-The window in this tab showing an nvim-dap-ui element, found by filetype:
-dapui_<element>, except the REPL, which is nvim-dap's own dap-repl buffer.
-
-Parameter  Type      Description
----------  --------  -----------
-`element`  `string`
-
-- Returns `integer?`
-
-Defined at line 68.
 
 ------------------------------------------------------------------------------
 `executable_path`                             *config-api-dap-executable_path*
@@ -263,7 +231,7 @@ Asks for an executable, as main's only config did.
 
 - Returns `string|dap.Abort`
 
-Defined at line 190.
+Defined at line 175.
 
 ==============================================================================
 Settings and values                       *config-api-dap-settings-and-values*
@@ -282,7 +250,7 @@ Xdebug connects here: xdebug.client_port in php.ini must match.
 
 Default: `9003`
 
-Defined at line 217.
+Defined at line 202.
 
 ==============================================================================
 Types                                                   *config-api-dap-types*
@@ -299,6 +267,6 @@ Field     Type      Description
 --------  --------  --------------------------------------------
 `preset`  `string`  configure preset whose build folder makes it
 
-Defined at line 121.
+Defined at line 106.
 
 vim:tw=78:ts=8:noet:ft=help:norl:

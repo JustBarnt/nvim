@@ -55,15 +55,15 @@ Defined at line 60.
 
 ### `show`
 
-`dap.show(element)`
+`dap.show(view)`
 
-Goes to one nvim-dap-ui element: its window in the layout, opening the layout first when it's closed. An element the layout doesn't hold opens in a float.
+Opens nvim-dap-view on one of its views. jump_to_view only works while the panel is open, and open() rebuilds the panel, so it opens only when no window in this tab shows it.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
-| `element` | `"scopes"\|"watches"\|"stacks"\|"breakpoints"\|"repl"\|"console"` |  |
+| `view` | `dapview.Section` |  |
 
-Defined at line 80.
+Defined at line 67.
 
 ### `conditional_breakpoint`
 
@@ -71,7 +71,7 @@ Defined at line 80.
 
 Asks for a condition, then sets a conditional breakpoint on the cursor line. An empty answer sets nothing.
 
-Defined at line 94.
+Defined at line 79.
 
 ### `codelldb_adapter`
 
@@ -81,7 +81,7 @@ Mason's codelldb, started as a server on a free port. The executable itself, not
 
 - Returns `dap.ServerAdapter`
 
-Defined at line 105.
+Defined at line 90.
 
 ### `cmake_targets`
 
@@ -96,7 +96,7 @@ The executables of every configure preset's build of the project around `dir`, f
 - Returns `utils.dap.Target[]`: targets
 - Returns `string?`: root
 
-Defined at line 126.
+Defined at line 111.
 
 ### `target_label`
 
@@ -110,7 +110,7 @@ Defined at line 126.
 
 - Returns `string`
 
-Defined at line 146.
+Defined at line 131.
 
 ### `cmake_program`
 
@@ -120,7 +120,7 @@ The CMake target config's `program`: pick a target, build it in an overseer task
 
 - Returns `thread`
 
-Defined at line 155.
+Defined at line 140.
 
 ### `cpp_configurations`
 
@@ -130,7 +130,7 @@ Launch configs for C and C++, both under codelldb.
 
 - Returns `dap.Configuration[]`
 
-Defined at line 197.
+Defined at line 182.
 
 ### `php_ini_args`
 
@@ -140,7 +140,7 @@ Defined at line 197.
 
 - Returns `string[]`
 
-Defined at line 223.
+Defined at line 208.
 
 ### `php_adapter`
 
@@ -150,7 +150,7 @@ Mason's php-debug-adapter (vscode-php-debug), run with node directly rather than
 
 - Returns `dap.ExecutableAdapter`
 
-Defined at line 231.
+Defined at line 216.
 
 ### `php_configurations`
 
@@ -160,47 +160,17 @@ PHP configs. For the CakePHP app, start the server with cake.bat and the debug l
 
 - Returns `dap.Configuration[]`
 
-Defined at line 253.
+Defined at line 238.
 
 ### `setup`
 
 `dap.setup()`
 
-Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, the listeners for the step keys, and the listeners that open and close nvim-dap-ui. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua).
+Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, and the listeners for the step keys. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua). nvim-dap-view opens and closes itself with a session (its auto_toggle).
 
-Defined at line 280.
-
-### `open_ui`
-
-`dap.open_ui()`
-
-nvim-dap's listener when a session attaches or launches: opens nvim-dap-ui.
-
-Defined at line 312.
-
-### `close_ui`
-
-`dap.close_ui()`
-
-nvim-dap's listener when a session ends: closes nvim-dap-ui.
-
-Defined at line 317.
+Defined at line 265.
 
 ## Internal functions
-
-### `element_window`
-
-`element_window(element)`
-
-The window in this tab showing an nvim-dap-ui element, found by filetype: dapui_\<element>, except the REPL, which is nvim-dap's own dap-repl buffer.
-
-| Parameter | Type | Description |
-| --- | --- | --- |
-| `element` | `string` |  |
-
-- Returns `integer?`
-
-Defined at line 68.
 
 ### `executable_path`
 
@@ -210,7 +180,7 @@ Asks for an executable, as main's only config did.
 
 - Returns `string|dap.Abort`
 
-Defined at line 190.
+Defined at line 175.
 
 ## Settings and values
 
@@ -226,7 +196,7 @@ Xdebug connects here: xdebug.client_port in php.ini must match.
 
 Default: `9003`
 
-Defined at line 217.
+Defined at line 202.
 
 ## Types
 
@@ -240,4 +210,4 @@ Defined at line 6.
 | --- | --- | --- |
 | `preset` | `string` | configure preset whose build folder makes it |
 
-Defined at line 121.
+Defined at line 106.

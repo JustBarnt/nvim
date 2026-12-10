@@ -61,33 +61,18 @@ function M.on_session(_, _new)
   M.update_step_keys()
 end
 
---- The window in this tab showing an nvim-dap-ui element, found by filetype: dapui_<element>, except the REPL,
---- which is nvim-dap's own dap-repl buffer.
----@param element string
----@return integer?
-local function element_window(element)
-  local filetype = element == "repl" and "dap-repl" or "dapui_" .. element
-  for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
-    if vim.bo[vim.api.nvim_win_get_buf(win)].filetype == filetype then
-      return win
-    end
+--- Opens nvim-dap-view on one of its views. jump_to_view only works while the panel is open, and open() rebuilds
+--- the panel, so it opens only when no window in this tab shows it.
+---@param view dapview.Section
+function M.show(view)
+  local dap_view = require("dap-view")
+  local open = vim.iter(vim.api.nvim_tabpage_list_wins(0)):any(function(win)
+    return vim.bo[vim.api.nvim_win_get_buf(win)].filetype == "dap-view"
+  end)
+  if not open then
+    dap_view.open()
   end
-end
-
---- Goes to one nvim-dap-ui element: its window in the layout, opening the layout first when it's closed. An element
---- the layout doesn't hold opens in a float.
----@param element "scopes"|"watches"|"stacks"|"breakpoints"|"repl"|"console"
-function M.show(element)
-  local dapui = require("dapui")
-  if not element_window(element) then
-    dapui.open()
-  end
-  local win = element_window(element)
-  if win then
-    vim.api.nvim_set_current_win(win)
-  else
-    dapui.float_element(element, { enter = true })
-  end
+  dap_view.jump_to_view(view)
 end
 
 --- Asks for a condition, then sets a conditional breakpoint on the cursor line. An empty answer sets nothing.
@@ -274,9 +259,9 @@ function M.php_configurations()
   }
 end
 
---- Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, the listeners for the
---- step keys, and the listeners that open and close nvim-dap-ui. Run from nvim-dap's config
---- (lua/plugins/dap/nvim-dap.lua).
+--- Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, and the listeners for
+--- the step keys. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua). nvim-dap-view opens and closes itself
+--- with a session (its auto_toggle).
 function M.setup()
   local dap = require("dap")
   dap.adapters.codelldb = M.codelldb_adapter()
@@ -299,23 +284,6 @@ function M.setup()
   for _, event in ipairs { "event_stopped", "event_continued", "event_terminated", "event_exited", "continue" } do
     dap.listeners.after[event]["user.dap"] = M.update_step_keys
   end
-
-  -- nvim-dap-ui opens with a session and closes when it ends, as its README sets it up.
-  local open, close = M.open_ui, M.close_ui
-  dap.listeners.before.attach["user.dapui"] = open
-  dap.listeners.before.launch["user.dapui"] = open
-  dap.listeners.before.event_terminated["user.dapui"] = close
-  dap.listeners.before.event_exited["user.dapui"] = close
-end
-
---- nvim-dap's listener when a session attaches or launches: opens nvim-dap-ui.
-function M.open_ui()
-  require("dapui").open()
-end
-
---- nvim-dap's listener when a session ends: closes nvim-dap-ui.
-function M.close_ui()
-  require("dapui").close()
 end
 
 return M
