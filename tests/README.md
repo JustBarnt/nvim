@@ -13,7 +13,14 @@ scripts/check.ps1 -Full` or `nu scripts/check.nu --help` lists every option.
 pwsh scripts/check.ps1                                # every check: formatting, both hosts' start, all tests
 pwsh scripts/check.ps1 -File clangd,vcxproj           # only these test files
 pwsh scripts/check.ps1 -File clangd -Filter check_dir # only cases whose name contains check_dir
+pwsh scripts/check.ps1 -File statusline -Jobs 1       # one Neovim, each case printed as it runs
 ```
+
+The test files run side by side: `tests/run.lua` starts one Neovim per file, 8 at a time (`-Jobs`). A file that passes prints
+its row of results when it finishes; one that fails prints mini.test's whole report. A summary ends the run. The longest files start first, by the times it keeps in
+`.tests/timings.json`. Each running file gets its own state folder (`.tests/xdg/state-<n>`). A file that runs longer
+than 3 minutes is stopped and reported as timed out. `-Jobs 1` runs every file in one Neovim instead, as
+`tests/minit.lua` alone does.
 
 ```nu
 nu scripts/check.nu --file clangd --filter check_dir

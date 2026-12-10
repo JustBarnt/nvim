@@ -10,7 +10,8 @@ local cache = root .. "/.tests"
 vim.env.XDG_CONFIG_HOME = vim.fs.dirname(root)
 vim.env.NVIM_APPNAME = vim.fs.basename(root)
 vim.env.XDG_DATA_HOME = cache .. "/xdg/data"
-vim.env.XDG_STATE_HOME = cache .. "/xdg/state"
+-- tests/run.lua gives each parallel worker its own state folder, so two children never write one shada or log at once.
+vim.env.XDG_STATE_HOME = (vim.env.NVIM_TEST_STATE or "") ~= "" and vim.env.NVIM_TEST_STATE or cache .. "/xdg/state"
 vim.env.XDG_CACHE_HOME = cache .. "/xdg/cache"
 -- The config skips Treesitter parser installs under this, so a test run compiles nothing.
 vim.env.NVIM_CONFIG_TEST = "1"
@@ -22,6 +23,15 @@ if not vim.uv.fs_stat(mini_path) then
   if vim.v.shell_error ~= 0 then
     error("Failed to clone mini.nvim:\n" .. out)
   end
+end
+
+-- On Windows mini.test names a child's --listen pipe \\.\pipe\mininvim plus the last part of tempname()
+-- (MiniTest.new_child_neovim, .tests/deps/mini.nvim/lua/mini/test.lua: "Make unique name for `--listen` pipe"). That
+-- part is only a counter, so tests/run.lua's workers all asked for mininvim0, mininvim1, ... and one hung on another's
+-- child. The process id makes the name unique per worker. Only this process sees the wrapper: children start --clean.
+local tempname = vim.fn.tempname
+vim.fn.tempname = function()
+  return tempname() .. "-" .. vim.uv.os_getpid()
 end
 
 vim.opt.rtp:prepend(mini_path)
@@ -49,10 +59,13 @@ if vim.env.NVIM_TEST_FILTER and vim.env.NVIM_TEST_FILTER ~= "" then
 end
 local execute = {}
 -- Headless (scripts/check.ps1): mini.test's stdout reporter, which passes a run with no case. A -File or -Filter that
--- matches nothing is a mistake, so that run fails instead.
+-- matches nothing is a mistake, so that run fails instead. A worker of tests/run.lua (NVIM_TEST_ALLOW_EMPTY) runs one
+-- file, which a -Filter may well miss: it passes, and writes its case count for the runner, which fails the run only
+-- when no file matched. Written before stdout.finish, which quits.
 if #vim.api.nvim_list_uis() == 0 and (collect.find_files or collect.filter_cases) then
   local MiniTest = require("mini.test")
   local stdout = MiniTest.gen_reporter.stdout()
+  local allow_empty = vim.env.NVIM_TEST_ALLOW_EMPTY == "1"
   local count = 0
   execute.reporter = {
     start = function(cases)
@@ -61,7 +74,9 @@ if #vim.api.nvim_list_uis() == 0 and (collect.find_files or collect.filter_cases
     end,
     update = stdout.update,
     finish = function()
-      if count == 0 then
+      if allow_empty then
+        io.stdout:write("\nNVIM_TEST_CASES " .. count .. "\n")
+      elseif count == 0 then
         io.stdout:write("\n\nNo test case matched -File and -Filter.\n")
         vim.cmd("silent! 1cquit")
       end

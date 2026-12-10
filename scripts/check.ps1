@@ -8,7 +8,7 @@ With no arguments, runs every check: what CLAUDE.md asks for before a change is 
   format  stylua --check . (stylua . with -Fix)
   start   a headless start in the terminal and as VSNeo (g:vsneo set); any output counts as a failure
   docs    the generated documentation (doc/, from docs/) is current and its links resolve (written with -Fix)
-  tests   the mini.test files in tests/
+  tests   the mini.test files in tests/, one Neovim per file, -Jobs at a time (tests/run.lua)
 
 Every check runs with the tests' data folders (.tests/xdg) and NVIM_CONFIG_TEST=1, so none installs plugins or parsers
 into the Neovim you use. Runs from any folder. Exits 1 when a check fails.
@@ -24,6 +24,10 @@ Test files to run instead of all of them: a name (clangd), a file name (test_cla
 .PARAMETER Filter
 Runs only the test cases whose name contains this text, ignoring case. A case's name is its sets and its own name,
 joined by " | ", as in: command | nothing found: plain clangd and one notification.
+
+.PARAMETER Jobs
+How many test files run at once, each in its own Neovim. Default 8: every file also starts child Neovims, so more
+than half the CPUs ran slower. 1 runs them all in one Neovim, as before, and prints each case's result as it finishes.
 
 .PARAMETER Fix
 Formats with stylua instead of checking the formatting, and writes the generated documentation instead of checking it.
@@ -41,6 +45,10 @@ pwsh scripts/check.ps1 -File clangd -Filter check_dir
 The check_dir cases of tests/test_clangd.lua.
 
 .EXAMPLE
+pwsh scripts/check.ps1 -File statusline -Jobs 1
+One file in one Neovim, its results printed case by case as they run.
+
+.EXAMPLE
 pwsh scripts/check.ps1 -Only format,start -Fix
 Formats the code, then checks both hosts start cleanly.
 
@@ -54,6 +62,8 @@ param(
   [string[]]$Only,
   [string[]]$File,
   [string]$Filter,
+  [ValidateRange(1, 64)]
+  [int]$Jobs = 8,
   [switch]$Fix
 )
 
@@ -104,6 +114,7 @@ $checkEnv = @{
   # Read by tests/minit.lua. Through the environment, so no Lua quoting reaches the command line. Empty unsets them.
   NVIM_TEST_FILES   = $testFiles -join ';'
   NVIM_TEST_FILTER  = $Filter
+  NVIM_TEST_JOBS    = "$Jobs"
 }
 $saved = @{}
 foreach ($name in $checkEnv.Keys) {
@@ -180,7 +191,12 @@ try {
   }
   if ('tests' -in $Only) {
     $label = if ($testFiles -or $Filter) { 'tests (selected)' } else { 'tests' }
-    Invoke-LiveCheck $label 'nvim' @('--headless', '--noplugin', '-u', 'tests/minit.lua', '-c', 'lua MiniTest.run()')
+    if ($Jobs -gt 1) {
+      # tests/run.lua starts one Neovim per file and prints each file's results when it finishes.
+      Invoke-LiveCheck $label 'nvim' @('--headless', '--clean', '-l', 'tests/run.lua')
+    } else {
+      Invoke-LiveCheck $label 'nvim' @('--headless', '--noplugin', '-u', 'tests/minit.lua', '-c', 'lua MiniTest.run()')
+    }
   }
 } finally {
   Pop-Location
