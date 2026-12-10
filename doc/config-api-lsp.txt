@@ -134,12 +134,12 @@ Defined at line 252.
 
 `lsp.capabilities()`
 
-Client capabilities for every server: Neovim's, folding ranges, and
-blink.cmp's completion support.
+Client capabilities for every server: Neovim's (folding ranges included),
+multiline semantic tokens, snippets, and blink.cmp's completion support.
 
 - Returns `lsp.ClientCapabilities`
 
-Defined at line 261.
+Defined at line 262.
 
 ------------------------------------------------------------------------------
 `enable_features`                             *config-api-lsp-enable_features*
@@ -153,7 +153,7 @@ Parameter  Type              Description
 `client`   `vim.lsp.Client`
 `buf`      `integer`
 
-Defined at line 280.
+Defined at line 277.
 
 ------------------------------------------------------------------------------
 `set_keymaps`                                     *config-api-lsp-set_keymaps*
@@ -168,7 +168,7 @@ Parameter      Type       Description
 `buf`          `integer`
 `client_name`  `string`
 
-Defined at line 317.
+Defined at line 314.
 
 ==============================================================================
 Internal functions                         *config-api-lsp-internal-functions*

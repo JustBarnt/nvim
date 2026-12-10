@@ -256,14 +256,11 @@ function M.wants_install(tool, installed, on_path)
   return not (tool.only_if_missing and on_path)
 end
 
---- Client capabilities for every server: Neovim's, folding ranges, and blink.cmp's completion support.
+--- Client capabilities for every server: Neovim's (folding ranges included), multiline semantic tokens, snippets, and
+--- blink.cmp's completion support.
 ---@return lsp.ClientCapabilities
 function M.capabilities()
   local capabilities = vim.lsp.protocol.make_client_capabilities()
-  capabilities.textDocument.foldingRange = {
-    dynamicRegistration = true,
-    lineFoldingOnly = true,
-  }
   capabilities.textDocument.semanticTokens.multilineTokenSupport = true
   capabilities.textDocument.completion.completionItem.snippetSupport = true
 
