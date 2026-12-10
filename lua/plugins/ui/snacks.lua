@@ -206,7 +206,6 @@ return {
     },
     picker = {
       enabled = true,
-      debug = { score = true },
       formatters = {
         file = {
           filename_first = true,
