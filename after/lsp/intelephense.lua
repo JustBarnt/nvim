@@ -2,7 +2,8 @@
 return {
   cmd = { "intelephense", "--stdio" },
   root_markers = { ".git", "composer.json", ".svn" },
-  filetypes = { "php", "ctp" },
+  -- CakePHP's .ctp views are php too: Neovim gives them that filetype.
+  filetypes = { "php" },
   init_options = {
     licenseKey = "~/intelephense/licence.txt",
   },
@@ -13,9 +14,4 @@ return {
       },
     },
   },
-  -- on_attach = function(client, bufnr)
-  --   -- NOTE: USE TREESITTER INDENT FOR PHP. Intelephense's `GetPhpIndent()`
-  --   --       SUCKS
-  --   vim.bo[bufnr].indentexpr = "nvim_treesitter#indent()"
-  -- end,
 }
