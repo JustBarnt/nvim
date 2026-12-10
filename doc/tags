@@ -124,6 +124,7 @@ config-api-cmake-utilscmake	config-api-cmake.txt	/*config-api-cmake-utilscmake*
 config-api-cmake-utilscmakeexecutable	config-api-cmake.txt	/*config-api-cmake-utilscmakeexecutable*
 config-api-cmake-walk	config-api-cmake.txt	/*config-api-cmake-walk*
 config-api-dap	config-api-dap.txt	/*config-api-dap*
+config-api-dap-any_stopped	config-api-dap.txt	/*config-api-dap-any_stopped*
 config-api-dap-close_ui	config-api-dap.txt	/*config-api-dap-close_ui*
 config-api-dap-cmake_program	config-api-dap.txt	/*config-api-dap-cmake_program*
 config-api-dap-cmake_targets	config-api-dap.txt	/*config-api-dap-cmake_targets*
@@ -139,13 +140,14 @@ config-api-dap-php_adapter	config-api-dap.txt	/*config-api-dap-php_adapter*
 config-api-dap-php_configurations	config-api-dap.txt	/*config-api-dap-php_configurations*
 config-api-dap-php_ini_args	config-api-dap.txt	/*config-api-dap-php_ini_args*
 config-api-dap-public-functions	config-api-dap.txt	/*config-api-dap-public-functions*
-config-api-dap-serve_port	config-api-dap.txt	/*config-api-dap-serve_port*
 config-api-dap-session_keys	config-api-dap.txt	/*config-api-dap-session_keys*
+config-api-dap-set_step_keys	config-api-dap.txt	/*config-api-dap-set_step_keys*
 config-api-dap-settings-and-values	config-api-dap.txt	/*config-api-dap-settings-and-values*
 config-api-dap-setup	config-api-dap.txt	/*config-api-dap-setup*
 config-api-dap-show	config-api-dap.txt	/*config-api-dap-show*
 config-api-dap-target_label	config-api-dap.txt	/*config-api-dap-target_label*
 config-api-dap-types	config-api-dap.txt	/*config-api-dap-types*
+config-api-dap-update_step_keys	config-api-dap.txt	/*config-api-dap-update_step_keys*
 config-api-dap-utilsdap	config-api-dap.txt	/*config-api-dap-utilsdap*
 config-api-dap-utilsdaptarget	config-api-dap.txt	/*config-api-dap-utilsdaptarget*
 config-api-dap-xdebug_port	config-api-dap.txt	/*config-api-dap-xdebug_port*

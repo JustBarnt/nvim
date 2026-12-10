@@ -1,11 +1,11 @@
--- Debugger setup: signs, the stopped-line highlight, step keys that exist only while a session runs, and the
--- adapters and launch configs per language (C, C++ and PHP here). C# is easy-dotnet's own
+-- Debugger setup: signs, the stopped-line highlight, step keys that exist only while the debugger is stopped, and
+-- the adapters and launch configs per language (C, C++ and PHP here). C# is easy-dotnet's own
 -- (lua/plugins/lsp/easy-dotnet.lua).
 
 ---@class utils.dap
 local M = {}
 
--- On the arrows while a session runs; with no session the arrows move the cursor again.
+-- On the arrows while a thread is stopped; otherwise the arrows move the cursor.
 ---@type { [1]: string, [2]: string, [3]: string }[] lhs, nvim-dap function, description
 M.session_keys = {
   { "<Down>", "step_over", "Step Over" },
@@ -16,24 +16,49 @@ M.session_keys = {
 
 local mapped = false
 
---- nvim-dap's on_session listener. It also fires when focus moves between sessions, and `new` is nil only once the
---- last session has ended, so the keys stay while any session runs.
----@param _ dap.Session?
----@param new dap.Session?
-function M.on_session(_, new)
-  if new and not mapped then
+--- Maps the step keys, or removes them.
+---@param on boolean
+function M.set_step_keys(on)
+  if on and not mapped then
     for _, key in ipairs(M.session_keys) do
       vim.keymap.set("n", key[1], function()
         require("dap")[key[2]]()
       end, { desc = key[3] })
     end
     mapped = true
-  elseif not new and mapped then
+  elseif not on and mapped then
     for _, key in ipairs(M.session_keys) do
       pcall(vim.keymap.del, "n", key[1])
     end
     mapped = false
   end
+end
+
+--- Whether any of the sessions, or their child sessions, has a stopped thread: the only time stepping works.
+---@param sessions table<integer, dap.Session>
+---@return boolean
+function M.any_stopped(sessions)
+  for _, session in pairs(sessions) do
+    if session.stopped_thread_id ~= nil or M.any_stopped(session.children or {}) then
+      return true
+    end
+  end
+  return false
+end
+
+--- Maps the step keys while a thread is stopped and removes them otherwise. Keyed to a session being open, they
+--- outlived the stop: PHP's "Listen for Xdebug" session stays open between requests, and a step with nothing
+--- stopped failed. nvim-dap sets stopped_thread_id on a stop and clears it on continue, a step, or
+--- event_continued; the listeners in M.setup call this after each.
+function M.update_step_keys()
+  M.set_step_keys(M.any_stopped(require("dap").sessions()))
+end
+
+--- nvim-dap's on_session listener, which also fires when the last session ends.
+---@param _ dap.Session?
+---@param _new dap.Session?
+function M.on_session(_, _new)
+  M.update_step_keys()
 end
 
 --- The window in this tab showing an nvim-dap-ui element, found by filetype: dapui_<element>, except the REPL,
@@ -221,36 +246,13 @@ function M.php_adapter()
   }
 end
 
---- "Serve and listen"'s port: starts the cake server task (lua/utils/overseer.lua) unless it already runs. nvim-dap calls
---- a config's function fields when the config is used, so this runs on each start, not when the config is defined.
----@return integer
-function M.serve_port()
-  local dir = vim.fn.getcwd()
-  local app = Utils.overseer.cake_app(dir)
-  if not app then
-    vim.notify("No <app>\\Console\\cake.bat under " .. dir .. ": listening only", vim.log.levels.WARN)
-    return M.xdebug_port
-  end
-  local overseer = require("overseer")
-  local running = overseer.list_tasks {
-    status = overseer.STATUS.RUNNING,
-    filter = function(task)
-      return task.name == Utils.overseer.CAKE_SERVER
-    end,
-  }
-  if #running == 0 then
-    overseer.new_task(Utils.overseer.cake_server_task(dir, app)):start()
-  end
-  return M.xdebug_port
-end
-
---- PHP configs. The cake server task turns the debugger on for every request it serves; a server started another way
---- needs that from its own php.ini or flags.
+--- PHP configs. For the CakePHP app, start the server with cake.bat and the debug lines in its ini, then listen: each
+--- request connects. "Serve and listen", which ran `php -S` itself without the cake shell in front, is gone: watches
+--- raised PHP errors on the next page there, and never did with cake.bat.
 ---@return dap.Configuration[]
 function M.php_configurations()
   return {
-    { name = "Serve and listen", type = "php", request = "launch", port = M.serve_port },
-    -- No program: the adapter only waits for Xdebug to connect, from a server started some other way.
+    -- No program: the adapter only waits for Xdebug to connect, from the server cake.bat started.
     { name = "Listen for Xdebug", type = "php", request = "launch", port = M.xdebug_port },
     {
       name = "Run this file",
@@ -272,8 +274,8 @@ function M.php_configurations()
   }
 end
 
---- Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, the session listener
---- for the step keys, and the listeners that open and close nvim-dap-ui. Run from nvim-dap's config
+--- Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, the listeners for the
+--- step keys, and the listeners that open and close nvim-dap-ui. Run from nvim-dap's config
 --- (lua/plugins/dap/nvim-dap.lua).
 function M.setup()
   local dap = require("dap")
@@ -292,6 +294,11 @@ function M.setup()
     )
   end
   dap.listeners.on_session["user.dap"] = M.on_session
+  -- A step clears the stopped thread too, but the stop that follows maps the keys again; updating on steps would
+  -- only flicker them.
+  for _, event in ipairs { "event_stopped", "event_continued", "event_terminated", "event_exited", "continue" } do
+    dap.listeners.after[event]["user.dap"] = M.update_step_keys
+  end
 
   -- nvim-dap-ui opens with a session and closes when it ends, as its README sets it up.
   local open, close = M.open_ui, M.close_ui

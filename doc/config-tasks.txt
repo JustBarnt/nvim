@@ -117,14 +117,15 @@ it was at the end.
 ==============================================================================
 The debugger's tasks                        *config-tasks-the-debuggers-tasks*
 
-The debugger uses two of these tasks (`lua/utils/dap.lua`):
+The debugger uses one of these tasks (`lua/utils/dap.lua`): the CMake target
+configuration builds the target you pick in an Overseer task
+(`cmake --build <folder> --target <name>`, with `--config` for
+multi-config generators), and launches it only when the build succeeded. Its
+errors go to the quickfix list like the others.
 
-- The CMake target configuration builds the target you pick in an Overseer
-  task (`cmake --build <folder> --target <name>`, with `--config` for
-  multi-config generators), and launches it only when the build succeeded. Its
-  errors go to the quickfix list like the others.
-- The PHP configuration "Serve and listen" starts the CakePHP server task
-  unless one is already running.
+To debug the CakePHP app, start its server with `cake.bat`, with Xdebug's
+debug lines in the ini it reads, and pick "Listen for Xdebug": each request
+connects.
 
 ==============================================================================
 Not in this version                         *config-tasks-not-in-this-version*
