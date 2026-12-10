@@ -112,9 +112,9 @@ Module                                  What it is
                                         copy, the pristine text svn keeps
                                         under .svn.
 `utils.treesitter`                      Treesitter helpers: whether a parser
-|config-api-treesitter|                 or query exists, foldexpr and
-                                        indentexpr that fall back when one
-                                        doesn't, and grammar sources fetched
+|config-api-treesitter|                 or query exists, an indentexpr that
+                                        falls back when one doesn't, XML's own
+                                        indent, and grammar sources fetched
                                         with git so parsers compile without
                                         curl.
 `utils.ui` |config-api-ui|              Icons shared by the UI plugins (signs,

@@ -2,9 +2,9 @@
 
 `utils.treesitter`                                     *config-api-treesitter*
 
-Treesitter helpers: whether a parser or query exists, foldexpr and indentexpr
-that fall back when one doesn't, and grammar sources fetched with git so
-parsers compile without curl.
+Treesitter helpers: whether a parser or query exists, an indentexpr that falls
+back when one doesn't, XML's own indent, and grammar sources fetched with git
+so parsers compile without curl.
 
 Source: `lua/utils/treesitter.lua`. Generated from its comments by
 `scripts/docs/api.lua`.
@@ -39,7 +39,7 @@ Parameter  Type              Description
 
 - Returns `boolean`
 
-Defined at line 33.
+Defined at line 32.
 
 ------------------------------------------------------------------------------
 `grammar_dir`                              *config-api-treesitter-grammar_dir*
@@ -55,7 +55,7 @@ Parameter  Type      Description
 
 - Returns `string`
 
-Defined at line 53.
+Defined at line 52.
 
 ------------------------------------------------------------------------------
 `use_fetched_grammars`            *config-api-treesitter-use_fetched_grammars*
@@ -67,7 +67,7 @@ at the revision nvim-treesitter pins. Others keep the normal download. Run
 from `User TSUpdate`: nvim-treesitter reloads its parser table and fires that
 event before every install.
 
-Defined at line 70.
+Defined at line 69.
 
 ------------------------------------------------------------------------------
 `register_fetch_hook`              *config-api-treesitter-register_fetch_hook*
@@ -80,7 +80,7 @@ lazy.nvim installs a missing plugin at startup, it runs build before any
 plugin's init. The augroup is cleared each time, so calling it twice leaves
 one hook.
 
-Defined at line 85.
+Defined at line 84.
 
 ------------------------------------------------------------------------------
 `fetch`                                          *config-api-treesitter-fetch*
@@ -98,17 +98,7 @@ Parameter  Type        Description
 
 - Returns `vim.async.Task`
 
-Defined at line 105.
-
-------------------------------------------------------------------------------
-`foldexpr`                                    *config-api-treesitter-foldexpr*
-
-`treesitter.foldexpr()`
-
-'foldexpr' for buffers with a parser: Treesitter folds when the language has a
-folds query, else no folds ("0") rather than an error.
-
-Defined at line 147.
+Defined at line 104.
 
 ------------------------------------------------------------------------------
 `indentexpr`                                *config-api-treesitter-indentexpr*
@@ -118,7 +108,24 @@ Defined at line 147.
 'indentexpr' for buffers with a parser: nvim-treesitter's indent when the
 language has an indents query, else -1, which keeps the current line's indent.
 
-Defined at line 153.
+Defined at line 146.
+
+------------------------------------------------------------------------------
+`is_xml`                                        *config-api-treesitter-is_xml*
+
+`treesitter.is_xml(ft)`
+
+Whether `ft` is an XML filetype. These indent and fold without Treesitter:
+both of its ways work on the whole document after every edit, which a
+multi-megabyte XML file makes take seconds.
+
+Parameter  Type      Description
+---------  --------  -----------
+`ft`       `string`
+
+- Returns `boolean`
+
+Defined at line 157.
 
 ------------------------------------------------------------------------------
 `xml_indent`                                *config-api-treesitter-xml_indent*
@@ -140,7 +147,7 @@ Parameter  Type       Description
 
 - Returns `boolean`
 
-Defined at line 168.
+Defined at line 169.
 
 ==============================================================================
 Internal functions                  *config-api-treesitter-internal-functions*
@@ -150,8 +157,8 @@ Internal functions                  *config-api-treesitter-internal-functions*
 
 `have_query(lang, query)`
 
-Whether `lang` has the named query, cached: foldexpr and indentexpr ask on
-every line, and query.get parses the query files.
+Whether `lang` has the named query, cached: indentexpr asks on every line, and
+query.get parses the query files.
 
 Parameter  Type      Description
 ---------  --------  -----------
@@ -160,7 +167,7 @@ Parameter  Type      Description
 
 - Returns `boolean`
 
-Defined at line 20.
+Defined at line 19.
 
 ------------------------------------------------------------------------------
 `fetched_revision`                    *config-api-treesitter-fetched_revision*
@@ -177,7 +184,7 @@ Parameter  Type      Description
 
 - Returns `string?`
 
-Defined at line 62.
+Defined at line 61.
 
 ==============================================================================
 Types                                            *config-api-treesitter-types*
