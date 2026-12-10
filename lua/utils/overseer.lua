@@ -120,73 +120,6 @@ function M.build_target_task(root, preset, exe)
   }
 end
 
-M.CAKE_SERVER = "cake server (debug)"
-
---- A CakePHP 2 app under `dir`, one folder down, known by its `Console\cake.bat`, whatever the app folder is called
---- (Brent's is `Application`). Returns the app folder.
----@param dir string
----@return string?
-function M.cake_app(dir)
-  for name, kind in vim.fs.dir(dir) do
-    local app = kind == "directory" and vim.fs.joinpath(dir, name)
-    if app and vim.uv.fs_stat(vim.fs.joinpath(app, "Console", "cake.bat")) then
-      return app
-    end
-  end
-end
-
---- CakePHP's built-in server with Xdebug's debugger on, for every request. `cake server` only runs this same command
---- (ServerShell::main), but as a second PHP process under the cake shell: -d flags can't reach it, and with the debugger
---- on through php.ini the shell connects as well. Run directly, it is one process and the flags apply to it alone, so
---- php.ini can keep `xdebug.mode = off` for every other PHP run. With a php-debug.ini next to php, it runs with that
---- instead of php.ini (Utils.dap.php_ini_args).
----@param dir string the project root, where the task runs
----@param app string
----@return overseer.TaskDefinition
-function M.cake_server_task(dir, app)
-  local webroot = vim.fs.joinpath(app, "webroot")
-  local cmd = { "php" }
-  vim.list_extend(cmd, Utils.dap.php_ini_args())
-  return {
-    name = M.CAKE_SERVER,
-    cmd = vim.list_extend(cmd, {
-      "-d",
-      "xdebug.mode=debug",
-      "-d",
-      "xdebug.start_with_request=yes",
-      "-d",
-      "xdebug.client_host=127.0.0.1",
-      "-d",
-      "xdebug.client_port=" .. Utils.dap.xdebug_port,
-      "-S",
-      "127.0.0.1:80",
-      "-t",
-      webroot,
-      vim.fs.joinpath(webroot, "index.php"),
-    }),
-    cwd = dir,
-  }
-end
-
---- The CakePHP tasks for `dir`'s app. With no app, a string instead: overseer shows it as the provider's message,
---- saying why there are no Cake tasks.
----@param dir string
----@return overseer.TemplateDefinition[]|string
-function M.cake_tasks(dir)
-  local app = M.cake_app(dir)
-  if not app then
-    return "No <app>\\Console\\cake.bat"
-  end
-  return {
-    {
-      name = M.CAKE_SERVER,
-      builder = function()
-        return M.cake_server_task(dir, app)
-      end,
-    },
-  }
-end
-
 --- MSBuild for the current buffer's solution (vcxproj.solution_for: the one the statusline shows, so a library inside
 --- a bigger solution builds the bigger one), else the solutions around `dir`: build, rebuild and clean. Like Visual
 --- Studio's Build menu, only for the active configuration: the solution configuration that builds the one
@@ -289,12 +222,6 @@ M.templates = {
     name = "msbuild",
     generator = function(opts)
       return M.msbuild_tasks(opts.dir)
-    end,
-  },
-  {
-    name = "cake",
-    generator = function(opts)
-      return M.cake_tasks(opts.dir)
     end,
   },
 }

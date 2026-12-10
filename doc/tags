@@ -470,10 +470,6 @@ config-api-npp-utilsnpp	config-api-npp.txt	/*config-api-npp-utilsnpp*
 config-api-npp-utilsnppindex	config-api-npp.txt	/*config-api-npp-utilsnppindex*
 config-api-overseer	config-api-overseer.txt	/*config-api-overseer*
 config-api-overseer-build_target_task	config-api-overseer.txt	/*config-api-overseer-build_target_task*
-config-api-overseer-cake_app	config-api-overseer.txt	/*config-api-overseer-cake_app*
-config-api-overseer-cake_server	config-api-overseer.txt	/*config-api-overseer-cake_server*
-config-api-overseer-cake_server_task	config-api-overseer.txt	/*config-api-overseer-cake_server_task*
-config-api-overseer-cake_tasks	config-api-overseer.txt	/*config-api-overseer-cake_tasks*
 config-api-overseer-checkout_tasks	config-api-overseer.txt	/*config-api-overseer-checkout_tasks*
 config-api-overseer-cmake_cmd	config-api-overseer.txt	/*config-api-overseer-cmake_cmd*
 config-api-overseer-cmake_task	config-api-overseer.txt	/*config-api-overseer-cmake_task*
@@ -942,7 +938,6 @@ config-svn-keys	config-svn.txt	/*config-svn-keys*
 config-svn-signs	config-svn.txt	/*config-svn-signs*
 config-svn-statusline	config-svn.txt	/*config-svn-statusline*
 config-tasks	config-tasks.txt	/*config-tasks*
-config-tasks-cakephp	config-tasks.txt	/*config-tasks-cakephp*
 config-tasks-cmake	config-tasks.txt	/*config-tasks-cmake*
 config-tasks-errors-and-the-quickfix-list	config-tasks.txt	/*config-tasks-errors-and-the-quickfix-list*
 config-tasks-git-checkout	config-tasks.txt	/*config-tasks-git-checkout*

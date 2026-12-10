@@ -594,8 +594,6 @@ the reason there are none.
 - git checkout (`checkout_tasks` |config-api-overseer-checkout_tasks|): one
   task per local branch, without the branches checked out in a worktree, which
   git won't check out a second time.
-- CakePHP (`cake_server_task` |config-api-overseer-cake_server_task|):
-  `php -S` with Xdebug's debugger on, run directly.
 
 Builds share three components: `on_output_quickfix` (opening the list),
 `user.qf_keep_cursor` and `default`. `on_output_quickfix` replaces the whole
@@ -625,15 +623,13 @@ preset needs MSVC                       compiler on `PATH`, which may not be
 The MSBuild task list built in order,   `table.sort` isn't stable, and the
 not sorted                              solution's own order should stay after
                                         the remembered configuration
-`php -S` run directly, not              `cake server` runs the same command
-`cake server`                           as a second PHP process, which `-d`
-                                        flags can't reach, and with the
-                                        debugger on in `php.ini` the cake
-                                        shell connects too. Run directly,
-                                        `php.ini` can keep Xdebug off for
-                                        every other PHP run, and a
-                                        `php-debug.ini` beside PHP replaces
-                                        `php.ini` for it
+No CakePHP server task: `cake.bat`      A task ran `php -S` directly, without
+starts the server                       the cake shell, so `-d` flags could
+                                        reach it. Watches then raised PHP
+                                        errors on the next page, which never
+                                        happened with the server `cake.bat`
+                                        starts, so the task and the debugger
+                                        config that used it were removed
 
 ==============================================================================
                   *config-architecture-the-xml-catalog-and-validation-filters*

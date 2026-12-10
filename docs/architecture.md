@@ -368,7 +368,6 @@ working directory and returns ready-to-run tasks, or a string that Overseer show
   the one `:VcxprojDatabase` remembered first, with `-p:GenerateFullPaths=true` so error paths open from anywhere.
 - git checkout ([`checkout_tasks`](api/overseer.md#checkout_tasks)): one task per local branch, without the branches
   checked out in a worktree, which git won't check out a second time.
-- CakePHP ([`cake_server_task`](api/overseer.md#cake_server_task)): `php -S` with Xdebug's debugger on, run directly.
 
 Builds share three components: `on_output_quickfix` (opening the list), `user.qf_keep_cursor` and `default`.
 `on_output_quickfix` replaces the whole list when the task ends, to parse multi-line errors again, which puts the
@@ -384,7 +383,7 @@ Decisions:
 | One task per preset, configuration or branch | Overseer's picker lists them all and filters as you type. A form with an enum field offers the values only through completion, after you start typing |
 | CMake inside `vcvarsall.bat` when the preset needs MSVC | Without it CMake takes the first compiler on `PATH`, which may not be MSVC, and a project that needs MSVC stops |
 | The MSBuild task list built in order, not sorted | `table.sort` isn't stable, and the solution's own order should stay after the remembered configuration |
-| `php -S` run directly, not `cake server` | `cake server` runs the same command as a second PHP process, which `-d` flags can't reach, and with the debugger on in `php.ini` the cake shell connects too. Run directly, `php.ini` can keep Xdebug off for every other PHP run, and a `php-debug.ini` beside PHP replaces `php.ini` for it |
+| No CakePHP server task: `cake.bat` starts the server | A task ran `php -S` directly, without the cake shell, so `-d` flags could reach it. Watches then raised PHP errors on the next page, which never happened with the server `cake.bat` starts, so the task and the debugger config that used it were removed |
 
 ## The XML catalog and validation filters
 
