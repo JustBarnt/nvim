@@ -188,6 +188,15 @@ T["<leader>d keeps only what has no F-key, with <leader>du for the view"] = func
   eq(child.lua_get([[vim.fn.maparg("<leader>dB", "n", false, true).desc]]), "Conditional Breakpoint")
 end
 
+T["VSNeo leaves the F-keys' jobs to Visual Studio too"] = function()
+  H.start(child, { vsneo = true })
+  local replaced = { "<leader>db", "<leader>dc", "<leader>dC", "<leader>di", "<leader>do", "<leader>dO" }
+  vim.list_extend(replaced, { "<leader>dr", "<leader>dt" })
+  local get = [[vim.tbl_map(function(lhs) return vim.fn.maparg(lhs, "n") end, ...)]]
+  eq(child.lua_get(get, { replaced }), { "", "", "", "", "", "", "", "" })
+  eq(#H.vsneo_calls_for(child, "n", "<leader>dp") > 0, true)
+end
+
 T["<F9> is mapped, and loading nvim-dap registers the listener and signs"] = function()
   eq(child.lua_get([[vim.fn.maparg("<F9>", "n", false, true).desc]]), "Toggle Breakpoint")
   child.lua([[require("dap")]])

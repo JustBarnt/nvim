@@ -78,18 +78,11 @@ vsc("<leader>bs", "Build.BuildSelection", "Build project")
 vsc("<leader>bc", "Build.CancelBuild", "Cancel build")
 vsc("<leader>be", "View.ErrorList", "Error list")
 
--- debug: nvim-dap's keys (as LazyVim binds them), driving Visual Studio's
--- debugger. Breakpoints and the current line are drawn by Visual Studio.
-vsc("<leader>db", "Debug.ToggleBreakpoint", "Toggle breakpoint")
+-- debug: the terminal's <leader>d keys, driving Visual Studio's debugger. Breakpoints and the current line are drawn
+-- by Visual Studio. Stepping, continue, restart, stop and breakpoints are Visual Studio's own F-keys, which VSNeo
+-- passes through, as in the terminal (lua/plugins/dap/nvim-dap.lua).
 vsc("<leader>dB", "Debug.EnableBreakpoint", "Enable/disable breakpoint")
-vsc("<leader>dc", "Debug.Start", "Continue / start debugging")
-vsc("<leader>dC", "Debug.RunToCursor", "Run to cursor")
 vsc("<leader>dn", "Debug.StartWithoutDebugging", "Run without debugging")
-vsc("<leader>di", "Debug.StepInto", "Step into")
-vsc("<leader>do", "Debug.StepOut", "Step out")
-vsc("<leader>dO", "Debug.StepOver", "Step over")
-vsc("<leader>dr", "Debug.Restart", "Restart debugging")
-vsc("<leader>dt", "Debug.StopDebugging", "Terminate")
 vsc("<leader>dp", "Debug.BreakAll", "Pause")
 vsc("<leader>dq", "Debug.QuickWatch", "Quick watch")
 vsc("<leader>dw", "Debug.Watch1", "Watch window")
