@@ -45,21 +45,48 @@ T["easy-dotnet registers its adapter and C# config with nvim-dap"] = function()
   eq(result, { adapter = "function", cs = { "easy-dotnet" }, mem_cpu_usage = false })
 end
 
-T["a session maps the arrows to stepping, the last one ending removes them"] = function()
-  child.lua("Utils.dap.on_session(nil, { id = 1 })")
+--- Replaces nvim-dap's session list with `sessions` (stand-ins with only the fields any_stopped reads), then runs
+--- the update the listeners run.
+---@param sessions table
+local function with_sessions(sessions)
+  child.lua("local s = ...; require('dap').sessions = function() return s end; Utils.dap.update_step_keys()", {
+    sessions,
+  })
+end
+
+T["the arrows step only while a thread is stopped"] = function()
+  with_sessions { [1] = { stopped_thread_id = 7 } }
   eq(arrow_maps(), stepping)
-  child.lua("Utils.dap.on_session({ id = 1 }, nil)")
+  -- PHP's Listen for Xdebug: the request ran on, the session stays open.
+  with_sessions { [1] = {} }
+  eq(arrow_maps(), none)
+  with_sessions {}
   eq(arrow_maps(), none)
 end
 
-T["the arrows stay while another session still runs"] = function()
-  child.lua("Utils.dap.on_session(nil, { id = 1 })")
-  child.lua("Utils.dap.on_session(nil, { id = 2 })")
-  -- The second session ends: focus moves to the first, so `new` is not nil.
-  child.lua("Utils.dap.on_session({ id = 2 }, { id = 1 })")
+T["a stopped child session or a second session counts"] = function()
+  with_sessions { [1] = { children = { [1] = { stopped_thread_id = 1 } } } }
   eq(arrow_maps(), stepping)
-  child.lua("Utils.dap.on_session({ id = 1 }, nil)")
-  eq(arrow_maps(), none)
+  with_sessions { [1] = {}, [2] = { stopped_thread_id = 2 } }
+  eq(arrow_maps(), stepping)
+end
+
+T["the listeners that update the arrows are registered"] = function()
+  local result = child.lua([[
+    local dap = require("dap")
+    local ok = {}
+    for _, event in ipairs { "event_stopped", "event_continued", "event_terminated", "event_exited", "continue" } do
+      ok[event] = dap.listeners.after[event]["user.dap"] == Utils.dap.update_step_keys
+    end
+    return ok
+  ]])
+  eq(result, {
+    event_stopped = true,
+    event_continued = true,
+    event_terminated = true,
+    event_exited = true,
+    continue = true,
+  })
 end
 
 T["<leader>db is mapped, and loading nvim-dap registers the listener and signs"] = function()
@@ -96,7 +123,7 @@ T["loading nvim-dap registers the php adapter and configs"] = function()
   eq(result, {
     command = "node",
     script = true,
-    names = { "Serve and listen", "Listen for Xdebug", "Run this file" },
+    names = { "Listen for Xdebug", "Run this file" },
   })
 end
 
@@ -111,7 +138,8 @@ T["php-debug.ini next to the php on PATH is used for debug runs"] = function()
     local without = Utils.dap.php_ini_args()
     vim.fn.writefile({}, vim.fs.joinpath(dir, "php-debug.ini"))
     local with = Utils.dap.php_ini_args()
-    local run_file = require("dap").configurations.php[3].runtimeArgs()
+    local config = vim.iter(require("dap").configurations.php):find(function(c) return c.name == "Run this file" end)
+    local run_file = config.runtimeArgs()
     return { without = without, with = with, run_file = run_file[2] }
   ]],
     { dir }
@@ -119,38 +147,6 @@ T["php-debug.ini next to the php on PATH is used for debug runs"] = function()
   vim.fn.delete(dir, "rf")
   local ini = vim.fs.joinpath(dir, "php-debug.ini")
   eq(result, { without = {}, with = { "-c", ini }, run_file = ini })
-end
-
-T["Serve and listen starts the cake server once"] = function()
-  local dir = vim.fs.normalize(vim.fn.tempname())
-  vim.fn.mkdir(vim.fs.joinpath(dir, "Application", "Console"), "p")
-  vim.fn.writefile({ "@echo off" }, vim.fs.joinpath(dir, "Application", "Console", "cake.bat"))
-  local result = child.lua(
-    [[
-    local dir = ...
-    vim.cmd.cd(dir)
-    require("lazy").load { plugins = { "overseer.nvim" } }
-    -- The real task would start php -S on port 80: a stand-in with its name stays up like a server instead.
-    local real = Utils.overseer.cake_server_task
-    Utils.overseer.cake_server_task = function(d, app)
-      local def = real(d, app)
-      def.cmd = { "ping", "-n", "30", "127.0.0.1" }
-      return def
-    end
-    local ports = { Utils.dap.serve_port(), Utils.dap.serve_port() }
-    Utils.overseer.cake_server_task = real
-    local overseer = require("overseer")
-    local tasks = overseer.list_tasks {
-      filter = function(task) return task.name == Utils.overseer.CAKE_SERVER end,
-    }
-    local count, running = #tasks, tasks[1] and tasks[1].status
-    for _, task in ipairs(tasks) do task:dispose(true) end
-    return { ports = ports, count = count, running = running == overseer.STATUS.RUNNING }
-  ]],
-    { dir }
-  )
-  vim.fn.delete(dir, "rf")
-  eq(result, { ports = { 9003, 9003 }, count = 1, running = true })
 end
 
 T["CMake targets come from each preset's file api reply, labelled by preset"] = function()

@@ -25,9 +25,10 @@ Module                                  What it is
                                         `cmake --list-presets` text.
 `utils.dap` |config-api-dap|            Debugger setup: signs, the
                                         stopped-line highlight, step keys that
-                                        exist only while a session runs, and
-                                        the adapters and launch configs per
-                                        language (C, C++ and PHP here).
+                                        exist only while the debugger is
+                                        stopped, and the adapters and launch
+                                        configs per language (C, C++ and PHP
+                                        here).
 `utils.dataflow.core`                   The parts of pass 1 every language
 |config-api-dataflow.core|              shares: units, variables, occurrences,
                                         writes, and the helpers the language

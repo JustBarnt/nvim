@@ -1,23 +1,57 @@
 # `utils.dap`
 
-Debugger setup: signs, the stopped-line highlight, step keys that exist only while a session runs, and the adapters and launch configs per language (C, C++ and PHP here). C# is easy-dotnet's own (lua/plugins/lsp/easy-dotnet.lua).
+Debugger setup: signs, the stopped-line highlight, step keys that exist only while the debugger is stopped, and the adapters and launch configs per language (C, C++ and PHP here). C# is easy-dotnet's own (lua/plugins/lsp/easy-dotnet.lua).
 
 Source: `lua/utils/dap.lua`. Generated from its comments by `scripts/docs/api.lua`.
 
 ## Public functions
 
+### `set_step_keys`
+
+`dap.set_step_keys(on)`
+
+Maps the step keys, or removes them.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `on` | `boolean` |  |
+
+Defined at line 21.
+
+### `any_stopped`
+
+`dap.any_stopped(sessions)`
+
+Whether any of the sessions, or their child sessions, has a stopped thread: the only time stepping works.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `sessions` | `table<integer, dap.Session>` |  |
+
+- Returns `boolean`
+
+Defined at line 40.
+
+### `update_step_keys`
+
+`dap.update_step_keys()`
+
+Maps the step keys while a thread is stopped and removes them otherwise. Keyed to a session being open, they outlived the stop: PHP's "Listen for Xdebug" session stays open between requests, and a step with nothing stopped failed. nvim-dap sets stopped_thread_id on a stop and clears it on continue, a step, or event_continued; the listeners in M.setup call this after each.
+
+Defined at line 53.
+
 ### `on_session`
 
-`dap.on_session(_, new)`
+`dap.on_session(_, _new)`
 
-nvim-dap's on_session listener. It also fires when focus moves between sessions, and `new` is nil only once the last session has ended, so the keys stay while any session runs.
+nvim-dap's on_session listener, which also fires when the last session ends.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `_` | `dap.Session?` |  |
-| `new` | `dap.Session?` |  |
+| `_new` | `dap.Session?` |  |
 
-Defined at line 23.
+Defined at line 60.
 
 ### `show`
 
@@ -29,7 +63,7 @@ Goes to one nvim-dap-ui element: its window in the layout, opening the layout fi
 | --- | --- | --- |
 | `element` | `"scopes"\|"watches"\|"stacks"\|"breakpoints"\|"repl"\|"console"` |  |
 
-Defined at line 55.
+Defined at line 80.
 
 ### `conditional_breakpoint`
 
@@ -37,7 +71,7 @@ Defined at line 55.
 
 Asks for a condition, then sets a conditional breakpoint on the cursor line. An empty answer sets nothing.
 
-Defined at line 69.
+Defined at line 94.
 
 ### `codelldb_adapter`
 
@@ -47,7 +81,7 @@ Mason's codelldb, started as a server on a free port. The executable itself, not
 
 - Returns `dap.ServerAdapter`
 
-Defined at line 80.
+Defined at line 105.
 
 ### `cmake_targets`
 
@@ -62,7 +96,7 @@ The executables of every configure preset's build of the project around `dir`, f
 - Returns `utils.dap.Target[]`: targets
 - Returns `string?`: root
 
-Defined at line 101.
+Defined at line 126.
 
 ### `target_label`
 
@@ -76,7 +110,7 @@ Defined at line 101.
 
 - Returns `string`
 
-Defined at line 121.
+Defined at line 146.
 
 ### `cmake_program`
 
@@ -86,7 +120,7 @@ The CMake target config's `program`: pick a target, build it in an overseer task
 
 - Returns `thread`
 
-Defined at line 130.
+Defined at line 155.
 
 ### `cpp_configurations`
 
@@ -96,7 +130,7 @@ Launch configs for C and C++, both under codelldb.
 
 - Returns `dap.Configuration[]`
 
-Defined at line 172.
+Defined at line 197.
 
 ### `php_ini_args`
 
@@ -106,7 +140,7 @@ Defined at line 172.
 
 - Returns `string[]`
 
-Defined at line 198.
+Defined at line 223.
 
 ### `php_adapter`
 
@@ -116,35 +150,25 @@ Mason's php-debug-adapter (vscode-php-debug), run with node directly rather than
 
 - Returns `dap.ExecutableAdapter`
 
-Defined at line 206.
-
-### `serve_port`
-
-`dap.serve_port()`
-
-"Serve and listen"'s port: starts the cake server task (lua/utils/overseer.lua) unless it already runs. nvim-dap calls a config's function fields when the config is used, so this runs on each start, not when the config is defined.
-
-- Returns `integer`
-
-Defined at line 227.
+Defined at line 231.
 
 ### `php_configurations`
 
 `dap.php_configurations()`
 
-PHP configs. The cake server task turns the debugger on for every request it serves; a server started another way needs that from its own php.ini or flags.
+PHP configs. For the CakePHP app, start the server with cake.bat and the debug lines in its ini, then listen: each request connects. "Serve and listen", which ran `php -S` itself without the cake shell in front, is gone: watches raised PHP errors on the next page there, and never did with cake.bat.
 
 - Returns `dap.Configuration[]`
 
-Defined at line 250.
+Defined at line 253.
 
 ### `setup`
 
 `dap.setup()`
 
-Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, the session listener for the step keys, and the listeners that open and close nvim-dap-ui. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua).
+Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, the listeners for the step keys, and the listeners that open and close nvim-dap-ui. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua).
 
-Defined at line 278.
+Defined at line 280.
 
 ### `open_ui`
 
@@ -152,7 +176,7 @@ Defined at line 278.
 
 nvim-dap's listener when a session attaches or launches: opens nvim-dap-ui.
 
-Defined at line 305.
+Defined at line 312.
 
 ### `close_ui`
 
@@ -160,7 +184,7 @@ Defined at line 305.
 
 nvim-dap's listener when a session ends: closes nvim-dap-ui.
 
-Defined at line 310.
+Defined at line 317.
 
 ## Internal functions
 
@@ -176,7 +200,7 @@ The window in this tab showing an nvim-dap-ui element, found by filetype: dapui_
 
 - Returns `integer?`
 
-Defined at line 43.
+Defined at line 68.
 
 ### `executable_path`
 
@@ -186,13 +210,13 @@ Asks for an executable, as main's only config did.
 
 - Returns `string|dap.Abort`
 
-Defined at line 165.
+Defined at line 190.
 
 ## Settings and values
 
 ### `session_keys`
 
-On the arrows while a session runs; with no session the arrows move the cursor again.
+On the arrows while a thread is stopped; otherwise the arrows move the cursor.
 
 Defined at line 10.
 
@@ -202,7 +226,7 @@ Xdebug connects here: xdebug.client_port in php.ini must match.
 
 Default: `9003`
 
-Defined at line 192.
+Defined at line 217.
 
 ## Types
 
@@ -216,4 +240,4 @@ Defined at line 6.
 | --- | --- | --- |
 | `preset` | `string` | configure preset whose build folder makes it |
 
-Defined at line 96.
+Defined at line 121.

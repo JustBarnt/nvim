@@ -8,7 +8,7 @@ One page per module in `lua/utils/`, generated from the code's comments: what ea
 | [`utils.cheatsheet`](api/cheatsheet.md) | The keymap cheat sheet on \<leader>sk: a float of cards, one per which-key group, read live from the mappings. |
 | [`utils.clangd`](api/clangd.md) | Gives clangd the right compile_commands.json and toolchain for a project, with no symlink or manual step. |
 | [`utils.cmake`](api/cmake.md) | CMake presets and build folders, read from the files instead of parsing `cmake --list-presets` text. |
-| [`utils.dap`](api/dap.md) | Debugger setup: signs, the stopped-line highlight, step keys that exist only while a session runs, and the adapters and launch configs per language (C, C++ and PHP here). |
+| [`utils.dap`](api/dap.md) | Debugger setup: signs, the stopped-line highlight, step keys that exist only while the debugger is stopped, and the adapters and launch configs per language (C, C++ and PHP here). |
 | [`utils.dataflow.core`](api/dataflow.core.md) | The parts of pass 1 every language shares: units, variables, occurrences, writes, and the helpers the language rules build on. |
 | [`utils.dataflow.cpp`](api/dataflow.cpp.md) | C++ rules for the data flow analysis. |
 | [`utils.dataflow.cs`](api/dataflow.cs.md) | C# rules for the data flow analysis. |
