@@ -12,23 +12,35 @@ local T = MiniTest.new_set {
   },
 }
 
-local arrows = { "<Down>", "<Right>", "<Left>", "<Up>" }
-
----@return string[] descriptions of the arrow mappings, "" where an arrow has none
-local function arrow_maps()
-  return child.lua_get(
-    [[vim.tbl_map(function(lhs)
-      return vim.fn.maparg(lhs, "n", false, true).desc or ""
-    end, ...)]],
-    { arrows }
-  )
+---@return string description of the global K mapping, "" when there is none
+local function k_map()
+  return child.lua_get([[vim.fn.maparg("K", "n", false, true).desc or ""]])
 end
 
-local stepping = { "Step Over", "Step Into", "Step Out", "Restart Frame" }
-local none = { "", "", "", "" }
+T["K is not mapped after startup"] = function()
+  eq(k_map(), "")
+end
 
-T["the arrows are not mapped after startup"] = function()
-  eq(arrow_maps(), none)
+T["Visual Studio's debugger keys are mapped"] = function()
+  local keys = { "<F5>", "<S-F5>", "<C-S-F5>", "<F9>", "<F10>", "<C-F10>", "<F11>", "<S-F11>", "<C-S-F11>" }
+  local descs = child.lua_get(
+    [[vim.tbl_map(function(lhs) return vim.fn.maparg(lhs, "n", false, true).desc or "" end, ...)]],
+    { keys }
+  )
+  eq(descs, {
+    "Continue / Start",
+    "Terminate",
+    "Restart",
+    "Toggle Breakpoint",
+    "Step Over",
+    "Run to Cursor",
+    "Step Into",
+    "Step Out",
+    "Restart Frame",
+  })
+  -- The arrows move the cursor again, stopped or not.
+  eq(child.lua_get([[vim.fn.maparg("<Down>", "n")]]), "")
+  eq(child.lua_get([[vim.fn.maparg("<leader>dq", "x", false, true).desc]]), "Quick Watch")
 end
 
 -- easy-dotnet registers its adapter at startup, which loads nvim-dap with it (5e-3, option A).
@@ -49,34 +61,49 @@ end
 --- the update the listeners run.
 ---@param sessions table
 local function with_sessions(sessions)
-  child.lua("local s = ...; require('dap').sessions = function() return s end; Utils.dap.update_step_keys()", {
+  child.lua("local s = ...; require('dap').sessions = function() return s end; Utils.dap.update_stopped()", {
     sessions,
   })
 end
 
-T["the arrows step only while a thread is stopped"] = function()
+T["K is the debugger's hover only while a thread is stopped"] = function()
   with_sessions { [1] = { stopped_thread_id = 7 } }
-  eq(arrow_maps(), stepping)
+  eq(k_map(), "Debug Hover")
+  eq(child.lua_get("Utils.dap.stopped"), true)
   -- PHP's Listen for Xdebug: the request ran on, the session stays open.
   with_sessions { [1] = {} }
-  eq(arrow_maps(), none)
+  eq(k_map(), "")
+  eq(child.lua_get("Utils.dap.stopped"), false)
   with_sessions {}
-  eq(arrow_maps(), none)
+  eq(k_map(), "")
 end
 
 T["a stopped child session or a second session counts"] = function()
   with_sessions { [1] = { children = { [1] = { stopped_thread_id = 1 } } } }
-  eq(arrow_maps(), stepping)
+  eq(k_map(), "Debug Hover")
   with_sessions { [1] = {}, [2] = { stopped_thread_id = 2 } }
-  eq(arrow_maps(), stepping)
+  eq(k_map(), "Debug Hover")
 end
 
-T["the listeners that update the arrows are registered"] = function()
+T["the LSP's K hands over to the debugger's hover while stopped"] = function()
+  local result = child.lua([[
+    local calls = {}
+    Utils.dap.hover = function() table.insert(calls, "debug") end
+    local k = Utils.dap.hover_or(function() table.insert(calls, "lsp") end)
+    k()
+    Utils.dap.stopped = true
+    k()
+    return calls
+  ]])
+  eq(result, { "lsp", "debug" })
+end
+
+T["the listeners that update K are registered"] = function()
   local result = child.lua([[
     local dap = require("dap")
     local ok = {}
     for _, event in ipairs { "event_stopped", "event_continued", "event_terminated", "event_exited", "continue" } do
-      ok[event] = dap.listeners.after[event]["user.dap"] == Utils.dap.update_step_keys
+      ok[event] = dap.listeners.after[event]["user.dap"] == Utils.dap.update_stopped
     end
     return ok
   ]])
@@ -87,6 +114,51 @@ T["the listeners that update the arrows are registered"] = function()
     event_exited = true,
     continue = true,
   })
+end
+
+--- Opens a 30-line file with the cursor on line 1, then clicks screen cell `col` (1-based, from the window's left
+--- edge) on buffer line 5. Returns the breakpoint lines nvim-dap placed, the cursor line after the click, and the
+--- margin's width (the cells left of line 5's number as drawn).
+---@param col integer
+---@return { breakpoints: integer[], cursor: integer, margin: integer }
+local function click_line_5(col)
+  local at = child.lua(
+    [[
+    local file = vim.fn.tempname() .. ".lua"
+    vim.fn.writefile(vim.tbl_map(tostring, vim.fn.range(1, 30)), file)
+    vim.cmd.edit(file)
+    local win = vim.api.nvim_get_current_win()
+    return { row = vim.fn.screenpos(win, 5, 1).row - 1, col = vim.fn.win_screenpos(win)[2] - 1 + ... - 1 }
+  ]],
+    { col }
+  )
+  -- Requests of their own: typed input is only read between requests.
+  child.api.nvim_input_mouse("left", "press", "", 0, at.row, at.col)
+  child.api.nvim_input_mouse("left", "release", "", 0, at.row, at.col)
+  return child.lua([[
+    local function lines()
+      if not package.loaded.dap then return {} end
+      local placed = vim.fn.sign_getplaced(0, { group = "dap_breakpoints" })[1].signs
+      return vim.tbl_map(function(s) return s.lnum end, placed)
+    end
+    vim.wait(300, function() return #lines() > 0 end)
+    local drawn = vim.api.nvim_eval_statusline(vim.wo.statuscolumn, { use_statuscol_lnum = 5 }).str
+    return { breakpoints = lines(), cursor = vim.fn.line("."), margin = drawn:find("%d") - 1 }
+  ]])
+end
+
+T["a click left of the line number toggles a breakpoint there, without moving the cursor"] = function()
+  local result = click_line_5(1)
+  eq(result.margin >= 2, true)
+  eq({ result.breakpoints, result.cursor }, { { 5 }, 1 })
+end
+
+T["a click on the line number only moves the cursor"] = function()
+  local margin = click_line_5(1).margin
+  -- Back to a file without breakpoints, then a click on the number's last digit.
+  H.start(child)
+  local result = click_line_5(margin + 1)
+  eq({ result.breakpoints, result.cursor }, { {}, 5 })
 end
 
 T["<leader>db is mapped, and loading nvim-dap registers the listener and signs"] = function()

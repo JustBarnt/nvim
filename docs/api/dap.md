@@ -1,28 +1,50 @@
 # `utils.dap`
 
-Debugger setup: signs, the stopped-line highlight, step keys that exist only while the debugger is stopped, and the adapters and launch configs per language (C, C++ and PHP here). C# is easy-dotnet's own (lua/plugins/lsp/easy-dotnet.lua).
+Debugger setup: signs, the stopped-line highlight, K as the debugger's hover while it is stopped, the breakpoint margin click, and the adapters and launch configs per language (C, C++ and PHP here). C# is easy-dotnet's own (lua/plugins/lsp/easy-dotnet.lua).
 
 Source: `lua/utils/dap.lua`. Generated from its comments by `scripts/docs/api.lua`.
 
 ## Public functions
 
-### `set_step_keys`
+### `hover`
 
-`dap.set_step_keys(on)`
+`dap.hover()`
 
-Maps the step keys, or removes them.
+nvim-dap-view's hover: the value of the word under the cursor, or of the selection in visual mode.
+
+Defined at line 13.
+
+### `hover_or`
+
+`dap.hover_or(fallback)`
+
+`fallback` wrapped to show the debugger's hover instead while a thread is stopped. For the LSP's K, which is buffer-local and so wins over the global K mapped while stopped.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `fallback` | `function` |  |
+
+- Returns `function`
+
+Defined at line 21.
+
+### `set_stopped`
+
+`dap.set_stopped(on)`
+
+Sets M.stopped, and maps K to the debugger's hover while it holds (for buffers without an LSP), or removes it.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `on` | `boolean` |  |
 
-Defined at line 21.
+Defined at line 32.
 
 ### `any_stopped`
 
 `dap.any_stopped(sessions)`
 
-Whether any of the sessions, or their child sessions, has a stopped thread: the only time stepping works.
+Whether any of the sessions, or their child sessions, has a stopped thread: the only time values can be read.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -30,15 +52,15 @@ Whether any of the sessions, or their child sessions, has a stopped thread: the 
 
 - Returns `boolean`
 
-Defined at line 40.
+Defined at line 47.
 
-### `update_step_keys`
+### `update_stopped`
 
-`dap.update_step_keys()`
+`dap.update_stopped()`
 
-Maps the step keys while a thread is stopped and removes them otherwise. Keyed to a session being open, they outlived the stop: PHP's "Listen for Xdebug" session stays open between requests, and a step with nothing stopped failed. nvim-dap sets stopped_thread_id on a stop and clears it on continue, a step, or event_continued; the listeners in M.setup call this after each.
+Updates M.stopped (and K) from the sessions. Keyed to a stopped thread, not to an open session: PHP's "Listen for Xdebug" session stays open between requests, with nothing to read. nvim-dap sets stopped_thread_id on a stop and clears it on continue, a step, or event_continued; the listeners in M.setup call this after each.
 
-Defined at line 53.
+Defined at line 59.
 
 ### `on_session`
 
@@ -51,7 +73,44 @@ nvim-dap's on_session listener, which also fires when the last session ends.
 | `_` | `dap.Session?` |  |
 | `_new` | `dap.Session?` |  |
 
-Defined at line 60.
+Defined at line 66.
+
+### `in_margin`
+
+`dap.in_margin(pos)`
+
+Whether a mouse click landed in the status column left of the line number, Visual Studio's breakpoint margin. Found from the column as drawn for the clicked line, so the number's padding counts and the layout (Snacks' statuscolumn) isn't copied here. Lines without a number (wrapped, virtual) have no margin.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `pos` | `vim.fn.getmousepos.ret` |  |
+
+- Returns `boolean`
+
+Defined at line 75.
+
+### `toggle_breakpoint_at`
+
+`dap.toggle_breakpoint_at(win, line)`
+
+Toggles a breakpoint on `line` of `win` without moving its cursor, as a margin click does in Visual Studio.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `win` | `integer` |  |
+| `line` | `integer` |  |
+
+Defined at line 92.
+
+### `margin_click`
+
+`dap.margin_click()`
+
+The \<LeftMouse> mapping: a click in the breakpoint margin toggles a breakpoint on that line; any other click is the usual one (Snacks' column handler still moves to the line and toggles a fold there). An expr mapping, so the toggle waits for vim.schedule: loading nvim-dap isn't allowed while the mapping is evaluated (textlock).
+
+- Returns `string`
+
+Defined at line 105.
 
 ### `show`
 
@@ -63,7 +122,7 @@ Opens nvim-dap-view on one of its views. jump_to_view only works while the panel
 | --- | --- | --- |
 | `view` | `dapview.Section` |  |
 
-Defined at line 67.
+Defined at line 119.
 
 ### `input_omnifunc`
 
@@ -78,7 +137,7 @@ Omnifunc for M.inline_input's buffer: hands the input's `customlist` completion 
 
 - Returns `integer|string[]`
 
-Defined at line 86.
+Defined at line 138.
 
 ### `inline_input`
 
@@ -91,7 +150,7 @@ vim.ui.input in place: a one-line buffer over the cursor line, the prompt shown 
 | `opts` | `{ prompt?: string, default?: string, completion?: string }` |  |
 | `on_confirm` | `fun(input: string?)` |  |
 
-Defined at line 107.
+Defined at line 159.
 
 ### `wrap_input`
 
@@ -99,7 +158,7 @@ Defined at line 107.
 
 Routes vim.ui.input to M.inline_input while an nvim-dap-view window is current (adding, editing and setting watches, setting a variable, the threads filter); everywhere else the input already in place (Snacks.input) answers. vim.ui.input is Neovim's hook for replacing prompts, and dap-view has no option of its own for this.
 
-Defined at line 169.
+Defined at line 221.
 
 ### `conditional_breakpoint`
 
@@ -107,7 +166,7 @@ Defined at line 169.
 
 Asks for a condition, then sets a conditional breakpoint on the cursor line. An empty answer sets nothing.
 
-Defined at line 181.
+Defined at line 233.
 
 ### `codelldb_adapter`
 
@@ -117,7 +176,7 @@ Mason's codelldb, started as a server on a free port. The executable itself, not
 
 - Returns `dap.ServerAdapter`
 
-Defined at line 192.
+Defined at line 244.
 
 ### `cmake_targets`
 
@@ -132,7 +191,7 @@ The executables of every configure preset's build of the project around `dir`, f
 - Returns `utils.dap.Target[]`: targets
 - Returns `string?`: root
 
-Defined at line 213.
+Defined at line 265.
 
 ### `target_label`
 
@@ -146,7 +205,7 @@ Defined at line 213.
 
 - Returns `string`
 
-Defined at line 233.
+Defined at line 285.
 
 ### `cmake_program`
 
@@ -156,7 +215,7 @@ The CMake target config's `program`: pick a target, build it in an overseer task
 
 - Returns `thread`
 
-Defined at line 242.
+Defined at line 294.
 
 ### `cpp_configurations`
 
@@ -166,7 +225,7 @@ Launch configs for C and C++, both under codelldb.
 
 - Returns `dap.Configuration[]`
 
-Defined at line 284.
+Defined at line 336.
 
 ### `php_ini_args`
 
@@ -176,7 +235,7 @@ Defined at line 284.
 
 - Returns `string[]`
 
-Defined at line 310.
+Defined at line 362.
 
 ### `php_adapter`
 
@@ -186,7 +245,7 @@ Mason's php-debug-adapter (vscode-php-debug), run with node directly rather than
 
 - Returns `dap.ExecutableAdapter`
 
-Defined at line 318.
+Defined at line 370.
 
 ### `php_configurations`
 
@@ -196,15 +255,15 @@ PHP configs. For the CakePHP app, start the server with cake.bat and the debug l
 
 - Returns `dap.Configuration[]`
 
-Defined at line 340.
+Defined at line 392.
 
 ### `setup`
 
 `dap.setup()`
 
-Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, and the listeners for the step keys. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua). nvim-dap-view opens and closes itself with a session (its auto_toggle).
+Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, and the listeners that keep M.stopped. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua). nvim-dap-view opens and closes itself with a session (its auto_toggle).
 
-Defined at line 367.
+Defined at line 419.
 
 ## Internal functions
 
@@ -216,13 +275,15 @@ Asks for an executable, as main's only config did.
 
 - Returns `string|dap.Abort`
 
-Defined at line 277.
+Defined at line 329.
 
 ## Settings and values
 
-### `session_keys`
+### `stopped`
 
-On the arrows while a thread is stopped; otherwise the arrows move the cursor.
+Whether a thread is stopped, kept by M.update_stopped. K shows the debugger's hover only then.
+
+Default: `false`
 
 Defined at line 10.
 
@@ -232,13 +293,13 @@ Xdebug connects here: xdebug.client_port in php.ini must match.
 
 Default: `9003`
 
-Defined at line 304.
+Defined at line 356.
 
 ## Types
 
 ### `utils.dap`
 
-Defined at line 6.
+Defined at line 7.
 
 ### `utils.dap.Target`
 
@@ -246,4 +307,4 @@ Defined at line 6.
 | --- | --- | --- |
 | `preset` | `string` | configure preset whose build folder makes it |
 
-Defined at line 208.
+Defined at line 260.

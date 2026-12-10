@@ -308,7 +308,8 @@ function M.set_keymaps(buf, client_name)
   end
 
   -- stylua: ignore start
-  map("n", "K",   vim.lsp.buf.hover,                 "Hover")
+  -- While the debugger is stopped, K shows the value under the cursor instead.
+  map("n", "K",   Utils.dap.hover_or(vim.lsp.buf.hover), "Hover")
   map("i", "<C-s>", vim.lsp.buf.signature_help,       "Signature Help")
   map("n", "grn", vim.lsp.buf.rename,                "Symbol Rename")
   map("n", "grh", vim.lsp.buf.typehierarchy,         "Show Type Hierarchy")
@@ -335,7 +336,7 @@ function M.set_keymaps(buf, client_name)
   end
   -- stylua: ignore start
   map({ "n", "v" }, "gra", rust("codeAction"),               "Rust Code Actions")
-  map("n", "K",            rust({ "hover", "actions" }),     "Rust Hover")
+  map("n", "K",            Utils.dap.hover_or(rust({ "hover", "actions" })), "Rust Hover")
   map("n", "J",            rust("joinLines"),                "Join Lines")
   map("n", "<leader>Rr",   rust("runnables"),                "Show All Runnables")
   map("n", "<leader>RR",   rust({ "runnables", bang = true }), "Rerun Last Runnable")

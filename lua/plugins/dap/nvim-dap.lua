@@ -20,7 +20,23 @@ return {
   {
     "mfussenegger/nvim-dap",
     dependencies = { "igorlfs/nvim-dap-view" },
+    init = function()
+      -- At startup, not in keys: a lazy key would load nvim-dap on the first click anywhere. Utils.dap loads it on
+      -- the first margin click.
+      vim.keymap.set("n", "<LeftMouse>", Utils.dap.margin_click, { expr = true, desc = "Click (margin: Breakpoint)" })
+    end,
     keys = {
+      -- Visual Studio's keys. Windows Terminal takes F11 (full screen) unless it is unbound there.
+      { "<F5>", dap("continue"), desc = "Continue / Start" },
+      { "<S-F5>", dap("terminate"), desc = "Terminate" },
+      { "<C-S-F5>", dap("restart"), desc = "Restart" },
+      { "<F9>", dap("toggle_breakpoint"), desc = "Toggle Breakpoint" },
+      { "<F10>", dap("step_over"), desc = "Step Over" },
+      { "<C-F10>", dap("run_to_cursor"), desc = "Run to Cursor" },
+      { "<F11>", dap("step_into"), desc = "Step Into" },
+      { "<S-F11>", dap("step_out"), desc = "Step Out" },
+      -- Visual Studio has no key for this; next to the step keys.
+      { "<C-S-F11>", dap("restart_frame"), desc = "Restart Frame" },
       { "<leader>db", dap("toggle_breakpoint"), desc = "Toggle Breakpoint" },
       -- VSNeo's <leader>dB enables/disables a breakpoint; nvim-dap has no disabled state.
       { "<leader>dB", Utils.dap.conditional_breakpoint, desc = "Conditional Breakpoint" },
@@ -32,13 +48,8 @@ return {
       { "<leader>dr", dap("restart"), desc = "Restart" },
       { "<leader>dt", dap("terminate"), desc = "Terminate" },
       { "<leader>dp", dap("pause"), desc = "Pause" },
-      {
-        "<leader>dq",
-        function()
-          require("dap-view").hover()
-        end,
-        desc = "Quick Watch",
-      },
+      -- In visual mode, the selection's value. While stopped, K shows the same (lua/utils/dap.lua).
+      { "<leader>dq", Utils.dap.hover, mode = { "n", "x" }, desc = "Quick Watch" },
       { "<leader>dw", show("watches"), desc = "Watches" },
       { "<leader>dl", show("scopes"), desc = "Locals" },
       { "<leader>dk", show("threads"), desc = "Call Stack" },

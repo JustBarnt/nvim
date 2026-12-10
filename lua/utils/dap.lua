@@ -1,40 +1,47 @@
--- Debugger setup: signs, the stopped-line highlight, step keys that exist only while the debugger is stopped, and
+-- Debugger setup: signs, the stopped-line highlight, K as the debugger's hover while it is stopped, the breakpoint
+-- margin click, and
 -- the adapters and launch configs per language (C, C++ and PHP here). C# is easy-dotnet's own
 -- (lua/plugins/lsp/easy-dotnet.lua).
 
 ---@class utils.dap
 local M = {}
 
--- On the arrows while a thread is stopped; otherwise the arrows move the cursor.
----@type { [1]: string, [2]: string, [3]: string }[] lhs, nvim-dap function, description
-M.session_keys = {
-  { "<Down>", "step_over", "Step Over" },
-  { "<Right>", "step_into", "Step Into" },
-  { "<Left>", "step_out", "Step Out" },
-  { "<Up>", "restart_frame", "Restart Frame" },
-}
+-- Whether a thread is stopped, kept by M.update_stopped. K shows the debugger's hover only then.
+M.stopped = false
 
-local mapped = false
+--- nvim-dap-view's hover: the value of the word under the cursor, or of the selection in visual mode.
+function M.hover()
+  require("dap-view").hover()
+end
 
---- Maps the step keys, or removes them.
----@param on boolean
-function M.set_step_keys(on)
-  if on and not mapped then
-    for _, key in ipairs(M.session_keys) do
-      vim.keymap.set("n", key[1], function()
-        require("dap")[key[2]]()
-      end, { desc = key[3] })
+--- `fallback` wrapped to show the debugger's hover instead while a thread is stopped. For the LSP's K, which is
+--- buffer-local and so wins over the global K mapped while stopped.
+---@param fallback function
+---@return function
+function M.hover_or(fallback)
+  return function(...)
+    if M.stopped then
+      return M.hover()
     end
-    mapped = true
-  elseif not on and mapped then
-    for _, key in ipairs(M.session_keys) do
-      pcall(vim.keymap.del, "n", key[1])
-    end
-    mapped = false
+    return fallback(...)
   end
 end
 
---- Whether any of the sessions, or their child sessions, has a stopped thread: the only time stepping works.
+--- Sets M.stopped, and maps K to the debugger's hover while it holds (for buffers without an LSP), or removes it.
+---@param on boolean
+function M.set_stopped(on)
+  if on == M.stopped then
+    return
+  end
+  M.stopped = on
+  if on then
+    vim.keymap.set("n", "K", M.hover, { desc = "Debug Hover" })
+  else
+    pcall(vim.keymap.del, "n", "K")
+  end
+end
+
+--- Whether any of the sessions, or their child sessions, has a stopped thread: the only time values can be read.
 ---@param sessions table<integer, dap.Session>
 ---@return boolean
 function M.any_stopped(sessions)
@@ -46,19 +53,64 @@ function M.any_stopped(sessions)
   return false
 end
 
---- Maps the step keys while a thread is stopped and removes them otherwise. Keyed to a session being open, they
---- outlived the stop: PHP's "Listen for Xdebug" session stays open between requests, and a step with nothing
---- stopped failed. nvim-dap sets stopped_thread_id on a stop and clears it on continue, a step, or
---- event_continued; the listeners in M.setup call this after each.
-function M.update_step_keys()
-  M.set_step_keys(M.any_stopped(require("dap").sessions()))
+--- Updates M.stopped (and K) from the sessions. Keyed to a stopped thread, not to an open session: PHP's "Listen for
+--- Xdebug" session stays open between requests, with nothing to read. nvim-dap sets stopped_thread_id on a stop and
+--- clears it on continue, a step, or event_continued; the listeners in M.setup call this after each.
+function M.update_stopped()
+  M.set_stopped(M.any_stopped(require("dap").sessions()))
 end
 
 --- nvim-dap's on_session listener, which also fires when the last session ends.
 ---@param _ dap.Session?
 ---@param _new dap.Session?
 function M.on_session(_, _new)
-  M.update_step_keys()
+  M.update_stopped()
+end
+
+--- Whether a mouse click landed in the status column left of the line number, Visual Studio's breakpoint margin.
+--- Found from the column as drawn for the clicked line, so the number's padding counts and the layout (Snacks'
+--- statuscolumn) isn't copied here. Lines without a number (wrapped, virtual) have no margin.
+---@param pos vim.fn.getmousepos.ret
+---@return boolean
+function M.in_margin(pos)
+  if pos.winid == 0 or pos.line == 0 or pos.wincol < 1 then
+    return false
+  end
+  local buf = vim.api.nvim_win_get_buf(pos.winid)
+  local column = vim.wo[pos.winid].statuscolumn
+  if vim.bo[buf].buftype ~= "" or column == "" then
+    return false
+  end
+  local drawn = vim.api.nvim_eval_statusline(column, { winid = pos.winid, use_statuscol_lnum = pos.line }).str
+  local digit = drawn:find("%d")
+  return digit ~= nil and pos.wincol <= vim.fn.strdisplaywidth(drawn:sub(1, digit - 1))
+end
+
+--- Toggles a breakpoint on `line` of `win` without moving its cursor, as a margin click does in Visual Studio.
+---@param win integer
+---@param line integer
+function M.toggle_breakpoint_at(win, line)
+  vim.api.nvim_win_call(win, function()
+    local cursor = vim.api.nvim_win_get_cursor(0)
+    vim.api.nvim_win_set_cursor(0, { line, 0 })
+    require("dap").toggle_breakpoint()
+    vim.api.nvim_win_set_cursor(0, cursor)
+  end)
+end
+
+--- The <LeftMouse> mapping: a click in the breakpoint margin toggles a breakpoint on that line; any other click is
+--- the usual one (Snacks' column handler still moves to the line and toggles a fold there). An expr mapping, so the
+--- toggle waits for vim.schedule: loading nvim-dap isn't allowed while the mapping is evaluated (textlock).
+---@return string
+function M.margin_click()
+  local pos = vim.fn.getmousepos()
+  if not M.in_margin(pos) then
+    return "<LeftMouse>"
+  end
+  vim.schedule(function()
+    M.toggle_breakpoint_at(pos.winid, pos.line)
+  end)
+  return ""
 end
 
 --- Opens nvim-dap-view on one of its views. jump_to_view only works while the panel is open, and open() rebuilds
@@ -361,8 +413,8 @@ function M.php_configurations()
   }
 end
 
---- Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, and the listeners for
---- the step keys. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua). nvim-dap-view opens and closes itself
+--- Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, and the listeners that
+--- keep M.stopped. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua). nvim-dap-view opens and closes itself
 --- with a session (its auto_toggle).
 function M.setup()
   local dap = require("dap")
@@ -381,10 +433,10 @@ function M.setup()
     )
   end
   dap.listeners.on_session["user.dap"] = M.on_session
-  -- A step clears the stopped thread too, but the stop that follows maps the keys again; updating on steps would
-  -- only flicker them.
+  -- A step clears the stopped thread too, but the stop that follows sets it again; updating on steps would only
+  -- flicker K.
   for _, event in ipairs { "event_stopped", "event_continued", "event_terminated", "event_exited", "continue" } do
-    dap.listeners.after[event]["user.dap"] = M.update_step_keys
+    dap.listeners.after[event]["user.dap"] = M.update_stopped
   end
 end
 
