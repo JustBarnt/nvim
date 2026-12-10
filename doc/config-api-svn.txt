@@ -161,7 +161,7 @@ Parameter  Type       Description
 ---------  ---------  -----------
 `buf`      `integer`
 
-Defined at line 431.
+Defined at line 434.
 
 ------------------------------------------------------------------------------
 `toggle_blame`                                   *config-api-svn-toggle_blame*
@@ -174,7 +174,7 @@ Parameter  Type       Description
 ---------  ---------  -----------
 `buf`      `integer`
 
-Defined at line 460.
+Defined at line 463.
 
 ------------------------------------------------------------------------------
 `on_attach`                                         *config-api-svn-on_attach*
@@ -188,7 +188,7 @@ Parameter  Type       Description
 ---------  ---------  -----------
 `buf`      `integer`
 
-Defined at line 467.
+Defined at line 470.
 
 ------------------------------------------------------------------------------
 `diff_this`                                         *config-api-svn-diff_this*
@@ -199,7 +199,7 @@ Defined at line 467.
 the left as gitsigns' diffthis puts the index. The BASE buffer is a scratch
 buffer that goes when its window closes.
 
-Defined at line 544.
+Defined at line 547.
 
 ------------------------------------------------------------------------------
 `source`                                               *config-api-svn-source*
@@ -210,7 +210,7 @@ The mini.diff source. No apply_hunks: SVN has nothing to stage.
 
 - Returns `table`
 
-Defined at line 625.
+Defined at line 628.
 
 ==============================================================================
 Internal functions                         *config-api-svn-internal-functions*
@@ -464,7 +464,7 @@ Parameter  Type       Description
 
 - Returns `false?`
 
-Defined at line 573.
+Defined at line 576.
 
 ------------------------------------------------------------------------------
 `detach`                                               *config-api-svn-detach*
@@ -478,7 +478,7 @@ Parameter  Type       Description
 ---------  ---------  -----------
 `buf`      `integer`
 
-Defined at line 606.
+Defined at line 609.
 
 ==============================================================================
 Types                                                   *config-api-svn-types*

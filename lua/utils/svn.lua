@@ -405,6 +405,9 @@ function M.show_blame(buf)
       virt_text = { { "  " .. text, "SvnBlame" } },
       virt_text_pos = "eol",
       hl_mode = "combine",
+      -- gitsigns' virt_text_priority. Higher eol text is drawn first, so diagnostics (tiny-inline-diagnostic, 2048)
+      -- come before the blame; the default (4096) put the blame first.
+      priority = 100,
     })
   end
   state.blame_task = spawn(state, function()

@@ -127,7 +127,7 @@ Defined at line 387.
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 431.
+Defined at line 434.
 
 ### `toggle_blame`
 
@@ -139,7 +139,7 @@ Defined at line 431.
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 460.
+Defined at line 463.
 
 ### `on_attach`
 
@@ -151,7 +151,7 @@ The SVN keys for one buffer, on the same keys as Utils.git.gitsigns_on_attach. N
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 467.
+Defined at line 470.
 
 ### `diff_this`
 
@@ -159,7 +159,7 @@ Defined at line 467.
 
 `<leader>hd`: the current buffer beside its BASE text in diff mode, BASE on the left as gitsigns' diffthis puts the index. The BASE buffer is a scratch buffer that goes when its window closes.
 
-Defined at line 544.
+Defined at line 547.
 
 ### `source`
 
@@ -169,7 +169,7 @@ The mini.diff source. No apply_hunks: SVN has nothing to stage.
 
 - Returns `table`
 
-Defined at line 625.
+Defined at line 628.
 
 ## Internal functions
 
@@ -387,7 +387,7 @@ The source's attach: `svn info` on the file's folder, then the watcher and the r
 
 - Returns `false?`
 
-Defined at line 573.
+Defined at line 576.
 
 ### `detach`
 
@@ -399,7 +399,7 @@ The source's detach, called when mini.diff disables the buffer (:edit, unload).
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 606.
+Defined at line 609.
 
 ## Types
 

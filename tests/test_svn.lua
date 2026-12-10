@@ -249,6 +249,16 @@ T["blame"]["is on by default: author, time and the log summary"] = function()
   eq(text:match("^ann | .- ago %- Fix the & thing$") ~= nil, true)
 end
 
+T["blame"]["comes after diagnostics, as gitsigns' does"] = function()
+  blame_at(3)
+  local priority = child.lua([[
+    local ns = vim.api.nvim_get_namespaces()["barnt/svn_blame"]
+    return vim.api.nvim_buf_get_extmarks(0, ns, 0, -1, { details = true })[1][4].priority
+  ]])
+  -- tiny-inline-diagnostic draws at 2048; gitsigns' blame at 100.
+  eq(priority, 100)
+end
+
 T["blame"]["a changed line is not committed yet"] = function()
   eq(blame_at(2), "Not committed yet")
 end
