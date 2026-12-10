@@ -689,7 +689,22 @@ and hover, without schema validation.
 
 Large files: `Utils.treesitter.xml_indent` sets `indentexpr` to
 `XmlIndentGet(v:lnum,0)` for xml, xsd, xslt and svg, and
-`lua/user/options.lua` sets `redrawtime` to 10000.
+`lua/plugins/treesitter.lua` gives them indent folds instead of Treesitter's
+(`is_xml` |config-api-treesitter-is_xml|). The config's
+`queries/xml/injections.scm` replaces nvim-treesitter's XML injections with
+its comment injection alone. `lua/user/options.lua` sets `redrawtime` to
+10000. nvim-origami only draws the folded lines: its fold provider, which set
+LSP or Treesitter folds over the config's, is off.
+
+On a 5.2 MB file of items nested five deep (`D:\clangd-tests\xml-test`), each
+edit froze Neovim for about 1.6 s. nvim-treesitter's XML injections did it:
+three of its four patterns (SVG `<style>` and `<script>`, phpMyAdmin
+`<pma:table>`) match every element with content, then compare the tag's name,
+and are `injection.combined`, which collects regions from the whole document.
+So every reparse, even of the visible lines alone, ran them over all 5 MB.
+With the comment injection alone, a reparse of the visible lines after an edit
+takes 9 to 14 ms. Treesitter folds added a reparse of the whole tree after
+each edit, 0.44 s even then.
 
 Measured on a generated file of 12-line records: a new line took 5.8 s at 2.4
 MB with nvim-treesitter's indent, 27 ms with Neovim's own, 65 ms at 10 MB.
@@ -753,10 +768,24 @@ argument                                whole file on every call, cached per
                                         unhighlighted: 10 MB needs about 5 s,
                                         the default is 2 s. It parses in 3 ms
                                         slices, so the screen isn't blocked
-Highlighting and Treesitter folds kept  Files up to 10 MB: folds make no
-on large files                          difference to opening at that size,
-                                        and Brent keeps highlighting at the
-                                        cost of the first pass
+Highlighting kept on large files        Brent keeps highlighting at the cost
+                                        of the first pass
+XML folds by indent                     Treesitter folds reparse the whole
+                                        tree after every edit (0.44 s at 5
+                                        MB). XML's indentation is its
+                                        structure, so indent folds close the
+                                        same elements
+XML injects comments only               nvim-treesitter's other XML injections
+                                        cost 1.6 s per edit at 5 MB. They only
+                                        highlight CSS and JavaScript inside
+                                        SVG and SQL in phpMyAdmin dumps, which
+                                        Brent doesn't use
+nvim-origami's fold provider off,       It set LSP folds, else Treesitter's,
+everywhere                              after the config's own, so XML got
+                                        Treesitter folds back. Other languages
+                                        fold by Treesitter now, not by their
+                                        language server. Its foldtext is what
+                                        it's kept for
 
 SchemaStore isn't used: it covers JSON, YAML and TOML only.
 

@@ -78,9 +78,15 @@ return {
           if not Utils.treesitter.xml_indent(ev.buf, ev.match) and Utils.treesitter.have(ev.match, "indents") then
             vim.bo[ev.buf].indentexpr = Utils.treesitter.indentexpr
           end
-          if Utils.treesitter.have(ev.match, "folds") then
-            vim.wo.foldmethod = "expr"
-            vim.wo.foldexpr = Utils.treesitter.foldexpr
+          -- Folds for this buffer in this window (vim.wo[0][0], like :setlocal), so another buffer shown here later
+          -- keeps its own. XML folds by indent: Treesitter folds reparse the whole tree after every edit, about 0.4 s
+          -- in a 5 MB file, and XML's indentation is its structure. vim.treesitter.foldexpr itself, not a wrapper:
+          -- it runs on every line, and returns 0 for a buffer without a parser or folds query.
+          if Utils.treesitter.is_xml(ev.match) then
+            vim.wo[0][0].foldmethod = "indent"
+          elseif Utils.treesitter.have(ev.match, "folds") then
+            vim.wo[0][0].foldmethod = "expr"
+            vim.wo[0][0].foldexpr = vim.treesitter.foldexpr
           end
         end,
       })

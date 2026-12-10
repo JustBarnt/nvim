@@ -167,8 +167,7 @@ T["xml indents with Neovim's own script, correctly and fast"] = function()
   })
 end
 
--- Neovim 0.13 takes a Lua function for 'indentexpr': it must still indent. ('foldexpr' isn't checked here: nvim-origami
--- sets its own on FileType, after this config's.)
+-- Neovim 0.13 takes a Lua function for 'indentexpr': it must still indent.
 T["treesitter indent through a Lua function option"] = function()
   H.start(child)
   child.lua("vim.opt.rtp:append(...)", { vim.env.NVIM_TEST_PARSERS or "" })
@@ -182,6 +181,81 @@ T["treesitter indent through a Lua function option"] = function()
     return { indentexpr = type(vim.bo.indentexpr), indent = vim.fn.indent(2) }
   ]=])
   eq(result, { indentexpr = "function", indent = 2 })
+end
+
+-- Folds come from lua/plugins/treesitter.lua: Treesitter's foldexpr, and indent folds for XML. nvim-origami keeps
+-- only its foldtext; its fold provider (LSP, else Treesitter) is off.
+T["folds"] = MiniTest.new_set {
+  hooks = {
+    pre_case = function()
+      H.start(child)
+      child.lua("vim.opt.rtp:append(...)", { vim.env.NVIM_TEST_PARSERS or "" })
+      -- origami loads on VeryLazy; load it now, so a fold provider of its own would already be listening.
+      child.lua([[require("lazy").load({ plugins = { "nvim-origami" } })]])
+    end,
+  },
+}
+
+T["folds"]["a language with a folds query: Treesitter's foldexpr, kept after origami loads"] = function()
+  local result = child.lua([[
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { "int main() {", "  return 0;", "}" })
+    vim.bo.filetype = "cpp"
+    local folded = vim.wait(2000, function() return vim.fn.foldlevel(2) > 0 end)
+    return {
+      method = vim.wo.foldmethod,
+      treesitter = vim.wo.foldexpr == vim.treesitter.foldexpr,
+      folded = folded,
+    }
+  ]])
+  eq(result, { method = "expr", treesitter = true, folded = true })
+end
+
+T["folds"]["XML folds by indent, and keeps XmlIndentGet"] = function()
+  local result = child.lua([[
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { "<a>", "  <b>", "    <c/>", "  </b>", "</a>" })
+    vim.bo.filetype = "xml"
+    vim.bo.shiftwidth = 2
+    return { method = vim.wo.foldmethod, level = vim.fn.foldlevel(3), indentexpr = vim.bo.indentexpr }
+  ]])
+  eq(result, { method = "indent", level = 2, indentexpr = "XmlIndentGet(v:lnum,0)" })
+end
+
+T["folds"]["set for the buffer in its window: another buffer shown there keeps its own"] = function()
+  local result = child.lua([[
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { "int main() {", "}" })
+    vim.bo.filetype = "cpp"
+    vim.cmd("enew")
+    return vim.wo.foldmethod
+  ]])
+  eq(result, "manual")
+end
+
+-- nvim-treesitter's SVG <style>/<script> and phpMyAdmin injections are `injection.combined` and match every element,
+-- so even a reparse of the visible lines ran them over the whole document: 1.6 s per edit in a 5 MB file.
+T["folds"]["XML injects only comments, so a reparse of the visible lines stays cheap in a large file"] = function()
+  local result = child.lua([[
+    local query = vim.treesitter.query.get("xml", "injections")
+    local patterns = vim.tbl_count(query.info.patterns)
+    -- About 2 MB of nested elements.
+    local lines = { "<catalog>" }
+    for i = 1, 20000 do
+      vim.list_extend(lines, {
+        ('  <item id="%d">'):format(i),
+        "    <name>Widget</name>",
+        "    <parts><part>a</part><part>b</part></parts>",
+        "  </item>",
+      })
+    end
+    table.insert(lines, "</catalog>")
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, lines)
+    local parser = vim.treesitter.get_parser(0, "xml")
+    parser:parse(true)
+    vim.api.nvim_buf_set_lines(0, 40000, 40000, false, { "    <note/>" })
+    local start = vim.uv.hrtime()
+    parser:parse({ 39975, 40025 })
+    return { patterns = patterns, fast = (vim.uv.hrtime() - start) / 1e6 < 200 }
+  ]])
+  eq(result, { patterns = 1, fast = true })
 end
 
 T["textobject moves"] = MiniTest.new_set {

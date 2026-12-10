@@ -1,5 +1,5 @@
--- Treesitter helpers: whether a parser or query exists, foldexpr and indentexpr that fall back when one doesn't, and
--- grammar sources fetched with git so parsers compile without curl.
+-- Treesitter helpers: whether a parser or query exists, an indentexpr that falls back when one doesn't, XML's own
+-- indent, and grammar sources fetched with git so parsers compile without curl.
 
 ---@class utils.treesitter
 local M = {}
@@ -12,8 +12,7 @@ function M.reset()
   queries = {}
 end
 
---- Whether `lang` has the named query, cached: foldexpr and indentexpr ask on every line, and query.get parses
---- the query files.
+--- Whether `lang` has the named query, cached: indentexpr asks on every line, and query.get parses the query files.
 ---@param lang string
 ---@param query string
 ---@return boolean
@@ -142,12 +141,6 @@ function M.fetch(langs)
   end)
 end
 
---- 'foldexpr' for buffers with a parser: Treesitter folds when the language has a folds query, else no folds ("0")
---- rather than an error.
-function M.foldexpr()
-  return M.have(nil, "folds") and vim.treesitter.foldexpr() or "0"
-end
-
 --- 'indentexpr' for buffers with a parser: nvim-treesitter's indent when the language has an indents query, else
 --- -1, which keeps the current line's indent.
 function M.indentexpr()
@@ -156,6 +149,14 @@ end
 
 -- Filetypes Neovim indents with runtime/indent/xml.vim.
 local XML_FILETYPES = { xml = true, xsd = true, xslt = true, svg = true }
+
+--- Whether `ft` is an XML filetype. These indent and fold without Treesitter: both of its ways work on the whole
+--- document after every edit, which a multi-megabyte XML file makes take seconds.
+---@param ft string
+---@return boolean
+function M.is_xml(ft)
+  return XML_FILETYPES[ft] == true
+end
 
 --- For XML filetypes, indents with Neovim's own XmlIndentGet instead of Treesitter; true when it did. nvim-treesitter's
 --- indentexpr collects the indent captures of the whole file on every call (get_indents in nvim-treesitter's
@@ -166,7 +167,7 @@ local XML_FILETYPES = { xml = true, xsd = true, xslt = true, svg = true }
 ---@param ft string
 ---@return boolean
 function M.xml_indent(buf, ft)
-  if not XML_FILETYPES[ft] or vim.fn.exists("*XmlIndentGet") == 0 then
+  if not M.is_xml(ft) or vim.fn.exists("*XmlIndentGet") == 0 then
     return false
   end
   vim.bo[buf].indentexpr = "XmlIndentGet(v:lnum,0)"

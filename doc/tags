@@ -721,12 +721,12 @@ config-api-svn-watch	config-api-svn.txt	/*config-api-svn-watch*
 config-api-treesitter	config-api-treesitter.txt	/*config-api-treesitter*
 config-api-treesitter-fetch	config-api-treesitter.txt	/*config-api-treesitter-fetch*
 config-api-treesitter-fetched_revision	config-api-treesitter.txt	/*config-api-treesitter-fetched_revision*
-config-api-treesitter-foldexpr	config-api-treesitter.txt	/*config-api-treesitter-foldexpr*
 config-api-treesitter-grammar_dir	config-api-treesitter.txt	/*config-api-treesitter-grammar_dir*
 config-api-treesitter-have	config-api-treesitter.txt	/*config-api-treesitter-have*
 config-api-treesitter-have_query	config-api-treesitter.txt	/*config-api-treesitter-have_query*
 config-api-treesitter-indentexpr	config-api-treesitter.txt	/*config-api-treesitter-indentexpr*
 config-api-treesitter-internal-functions	config-api-treesitter.txt	/*config-api-treesitter-internal-functions*
+config-api-treesitter-is_xml	config-api-treesitter.txt	/*config-api-treesitter-is_xml*
 config-api-treesitter-public-functions	config-api-treesitter.txt	/*config-api-treesitter-public-functions*
 config-api-treesitter-register_fetch_hook	config-api-treesitter.txt	/*config-api-treesitter-register_fetch_hook*
 config-api-treesitter-reset	config-api-treesitter.txt	/*config-api-treesitter-reset*
