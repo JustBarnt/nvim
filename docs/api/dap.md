@@ -79,7 +79,7 @@ Defined at line 66.
 
 `dap.in_margin(pos)`
 
-Whether a mouse click landed in the status column left of the line number, Visual Studio's breakpoint margin. Found from the column as drawn for the clicked line, so the number's padding counts and the layout (Snacks' statuscolumn) isn't copied here. Lines without a number (wrapped, virtual) have no margin.
+Whether a mouse click landed in the status column left of the line number, Visual Studio's breakpoint margin. Found from the column as drawn for the clicked line, so the number's padding counts and the layout (lua/utils/statuscolumn.lua) isn't copied here. Lines without a number (wrapped, virtual) have no margin.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ Defined at line 92.
 
 `dap.column_click(_minwid, _clicks, button)`
 
-Snacks' status column click function, replaced (M.install_column_click). Left of the number toggles a breakpoint on that line; elsewhere in the column the click only moves to the line, where Snacks' also toggled a fold. Other buttons do nothing. Neovim has already moved the cursor to the clicked line when this runs, so a margin click moves it too (Visual Studio's doesn't). Scheduled, so nvim-dap loads outside the click's evaluation.
+A status column click (lua/utils/statuscolumn.lua). Left of the number toggles a breakpoint on that line; elsewhere in the column the click only moves to the line. Other buttons do nothing. Neovim has already moved the cursor to the clicked line when this runs, so a margin click moves it too (Visual Studio's doesn't). Scheduled, so nvim-dap loads outside the click's evaluation.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -115,14 +115,6 @@ Snacks' status column click function, replaced (M.install_column_click). Left of
 | `button` | `string` | "l", "r", "m" |
 
 Defined at line 108.
-
-### `install_column_click`
-
-`dap.install_column_click()`
-
-Makes a status column click run M.column_click. Snacks' column draws `%@v:lua.require'snacks.statuscolumn' .click_fold@` around itself, and Neovim calls that on the press whatever \<LeftMouse> is mapped to, so the function itself is replaced: click_fold is Snacks' module field, not a documented API, so a Snacks update can rename it (then clicks toggle folds again). Snacks has no option for its click.
-
-Defined at line 131.
 
 ### `show`
 
@@ -134,7 +126,7 @@ Opens nvim-dap-view on one of its views. jump_to_view only works while the panel
 | --- | --- | --- |
 | `view` | `dapview.Section` |  |
 
-Defined at line 138.
+Defined at line 130.
 
 ### `input_omnifunc`
 
@@ -149,7 +141,7 @@ Omnifunc for M.inline_input's buffer: hands the input's `customlist` completion 
 
 - Returns `integer|string[]`
 
-Defined at line 157.
+Defined at line 149.
 
 ### `inline_input`
 
@@ -162,7 +154,7 @@ vim.ui.input in place: a one-line buffer over the cursor line, the prompt shown 
 | `opts` | `{ prompt?: string, default?: string, completion?: string }` |  |
 | `on_confirm` | `fun(input: string?)` |  |
 
-Defined at line 178.
+Defined at line 170.
 
 ### `wrap_input`
 
@@ -170,7 +162,7 @@ Defined at line 178.
 
 Routes vim.ui.input to M.inline_input while an nvim-dap-view window is current (adding, editing and setting watches, setting a variable, the threads filter); everywhere else the input already in place (Snacks.input) answers. vim.ui.input is Neovim's hook for replacing prompts, and dap-view has no option of its own for this.
 
-Defined at line 240.
+Defined at line 232.
 
 ### `conditional_breakpoint`
 
@@ -178,7 +170,7 @@ Defined at line 240.
 
 Asks for a condition, then sets a conditional breakpoint on the cursor line. An empty answer sets nothing.
 
-Defined at line 252.
+Defined at line 244.
 
 ### `codelldb_adapter`
 
@@ -188,7 +180,7 @@ Mason's codelldb, started as a server on a free port. The executable itself, not
 
 - Returns `dap.ServerAdapter`
 
-Defined at line 263.
+Defined at line 255.
 
 ### `cmake_targets`
 
@@ -203,7 +195,7 @@ The executables of every configure preset's build of the project around `dir`, f
 - Returns `utils.dap.Target[]`: targets
 - Returns `string?`: root
 
-Defined at line 284.
+Defined at line 276.
 
 ### `target_label`
 
@@ -217,7 +209,7 @@ Defined at line 284.
 
 - Returns `string`
 
-Defined at line 304.
+Defined at line 296.
 
 ### `cmake_program`
 
@@ -227,7 +219,7 @@ The CMake target config's `program`: pick a target, build it in an overseer task
 
 - Returns `thread`
 
-Defined at line 313.
+Defined at line 305.
 
 ### `cpp_configurations`
 
@@ -237,7 +229,7 @@ Launch configs for C and C++, both under codelldb.
 
 - Returns `dap.Configuration[]`
 
-Defined at line 355.
+Defined at line 347.
 
 ### `php_ini_args`
 
@@ -247,7 +239,7 @@ Defined at line 355.
 
 - Returns `string[]`
 
-Defined at line 381.
+Defined at line 373.
 
 ### `php_adapter`
 
@@ -257,7 +249,7 @@ Mason's php-debug-adapter (vscode-php-debug), run with node directly rather than
 
 - Returns `dap.ExecutableAdapter`
 
-Defined at line 389.
+Defined at line 381.
 
 ### `php_configurations`
 
@@ -267,7 +259,7 @@ PHP configs. For the CakePHP app, start the server with cake.bat and the debug l
 
 - Returns `dap.Configuration[]`
 
-Defined at line 411.
+Defined at line 403.
 
 ### `setup`
 
@@ -275,7 +267,7 @@ Defined at line 411.
 
 Adapters and configurations for C, C++ and PHP, the signs and the stopped-line highlight, and the listeners that keep M.stopped. Run from nvim-dap's config (lua/plugins/dap/nvim-dap.lua). nvim-dap-view opens and closes itself with a session (its auto_toggle).
 
-Defined at line 438.
+Defined at line 430.
 
 ## Internal functions
 
@@ -287,7 +279,7 @@ Asks for an executable, as main's only config did.
 
 - Returns `string|dap.Abort`
 
-Defined at line 348.
+Defined at line 340.
 
 ## Settings and values
 
@@ -305,7 +297,7 @@ Xdebug connects here: xdebug.client_port in php.ini must match.
 
 Default: `9003`
 
-Defined at line 375.
+Defined at line 367.
 
 ## Types
 
@@ -319,4 +311,4 @@ Defined at line 7.
 | --- | --- | --- |
 | `preset` | `string` | configure preset whose build folder makes it |
 
-Defined at line 279.
+Defined at line 271.

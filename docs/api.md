@@ -31,6 +31,7 @@ One page per module in `lua/utils/`, generated from the code's comments: what ea
 | [`utils.solution`](api/solution.md) | Visual Studio solutions as a tree: the solution, its solution folders, its projects and its solution items, read from the .sln or .slnx as text (no MSBuild). |
 | [`utils.solution_files`](api/solution_files.md) | \<leader>ff, g/ and \<leader>sw with a solution loaded: every file in the solution, as Visual Studio's Go to File lists them, and grep over those files, instead of only what is under Neovim's current folder. |
 | [`utils.solution_view`](api/solution_view.md) | The solution view: Snacks' explorer in a second mode, showing a Visual Studio solution as Solution Explorer does. |
+| [`utils.statuscolumn`](api/statuscolumn.md) | The status column, in place of Snacks': [debugger][sign][number][fold or git], each slot 2 cells. |
 | [`utils.statusline-icons`](api/statusline-icons.md) | Icons for the statusline, each with its own highlight group coloured from the theme. |
 | [`utils.statusline`](api/statusline.md) | The statusline (terminal only: VSNeo would draw it inside Visual Studio). |
 | [`utils.svn`](api/svn.md) | SVN signs for working copies at work: a mini.diff source (lua/plugins/git/svn.lua) whose reference text is the file's BASE copy, the pristine text svn keeps under .svn. |

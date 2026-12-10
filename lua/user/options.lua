@@ -34,6 +34,10 @@ opt.listchars = { space = "⋅", trail = "⋅", tab = "  ↦" }
 opt.number = not vim.g.vsneo and true or false
 opt.relativenumber = not vim.g.vsneo and true or false
 opt.signcolumn = "yes"
+-- Debugger, sign, number, fold or git (lua/utils/statuscolumn.lua). Not in VSNeo, which shows no line numbers.
+if not vim.g.vsneo then
+  Utils.statuscolumn.setup()
+end
 
 -- Diff
 opt.diffopt = "internal,filler,closeoff,algorithm:patience,indent-heuristic,inline:char,linematch:40"

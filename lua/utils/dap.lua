@@ -68,8 +68,8 @@ function M.on_session(_, _new)
 end
 
 --- Whether a mouse click landed in the status column left of the line number, Visual Studio's breakpoint margin.
---- Found from the column as drawn for the clicked line, so the number's padding counts and the layout (Snacks'
---- statuscolumn) isn't copied here. Lines without a number (wrapped, virtual) have no margin.
+--- Found from the column as drawn for the clicked line, so the number's padding counts and the layout
+--- (lua/utils/statuscolumn.lua) isn't copied here. Lines without a number (wrapped, virtual) have no margin.
 ---@param pos vim.fn.getmousepos.ret
 ---@return boolean
 function M.in_margin(pos)
@@ -98,10 +98,10 @@ function M.toggle_breakpoint_at(win, line)
   end)
 end
 
---- Snacks' status column click function, replaced (M.install_column_click). Left of the number toggles a breakpoint
---- on that line; elsewhere in the column the click only moves to the line, where Snacks' also toggled a fold. Other
---- buttons do nothing. Neovim has already moved the cursor to the clicked line when this runs, so a margin click
---- moves it too (Visual Studio's doesn't). Scheduled, so nvim-dap loads outside the click's evaluation.
+--- A status column click (lua/utils/statuscolumn.lua). Left of the number toggles a breakpoint on that line;
+--- elsewhere in the column the click only moves to the line. Other buttons do nothing. Neovim has already moved the
+--- cursor to the clicked line when this runs, so a margin click moves it too (Visual Studio's doesn't). Scheduled, so
+--- nvim-dap loads outside the click's evaluation.
 ---@param _minwid integer
 ---@param _clicks integer
 ---@param button string "l", "r", "m"
@@ -122,14 +122,6 @@ function M.column_click(_minwid, _clicks, button)
       vim.api.nvim_win_set_cursor(pos.winid, { pos.line, 0 })
     end
   end)
-end
-
---- Makes a status column click run M.column_click. Snacks' column draws `%@v:lua.require'snacks.statuscolumn'
---- .click_fold@` around itself, and Neovim calls that on the press whatever <LeftMouse> is mapped to, so the
---- function itself is replaced: click_fold is Snacks' module field, not a documented API, so a Snacks update can
---- rename it (then clicks toggle folds again). Snacks has no option for its click.
-function M.install_column_click()
-  require("snacks.statuscolumn").click_fold = M.column_click
 end
 
 --- Opens nvim-dap-view on one of its views. jump_to_view only works while the panel is open, and open() rebuilds

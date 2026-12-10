@@ -173,6 +173,12 @@ Option                    Terminal                   VSNeo
 `statusline`              the config's own           not set: VSNeo draws one
                           |config-api-statusline|    under each Visual Studio
                                                      editor
+`statuscolumn`            the config's own           not set: no line numbers
+                          |config-api-statuscolumn|:
+                          debugger, sign, number,
+                          fold or git; a click left
+                          of the number toggles a
+                          breakpoint
 `shell`                   Nushell, when `nu` is      Neovim's default
                           installed
 
