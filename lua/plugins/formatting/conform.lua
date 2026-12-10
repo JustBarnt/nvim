@@ -2,7 +2,7 @@
 -- except topiary, which is a cargo install (see README).
 return {
   "stevearc/conform.nvim",
-  dependencies = { "mason-org/mason.nvim" },
+  -- No mason dependency: mason loads at startup (lua/plugins/lsp/mason.lua) and puts its formatters on PATH then.
   cmd = { "ConformInfo", "FormatAs" },
   keys = {
     {
