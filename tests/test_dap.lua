@@ -130,6 +130,9 @@ local function click_line_5(col)
     lines[5], lines[7] = "local function f()", "end"
     vim.fn.writefile(lines, file)
     vim.cmd.edit(file)
+    -- Click functions are recorded when the column is drawn: without a redraw the click finds none, and the test
+    -- missed Snacks' fold toggle.
+    vim.cmd.redraw()
     local win = vim.api.nvim_get_current_win()
     return { row = vim.fn.screenpos(win, 5, 1).row - 1, col = vim.fn.win_screenpos(win)[2] - 1 + ... - 1 }
   ]],
@@ -156,10 +159,11 @@ local function click_line_5(col)
   ]])
 end
 
-T["a click left of the line number toggles a breakpoint there, without moving the cursor"] = function()
+-- The cursor goes to the line: Neovim moves it there before it calls the column's click function.
+T["a click left of the line number toggles a breakpoint there, without toggling the fold"] = function()
   local result = click_line_5(1)
   eq(result.margin >= 2, true)
-  eq({ result.breakpoints, result.cursor, result.fold.closed }, { { 5 }, 1, false })
+  eq({ result.breakpoints, result.cursor, result.fold.closed }, { { 5 }, 5, false })
   eq(result.fold.level > 0, true)
 end
 

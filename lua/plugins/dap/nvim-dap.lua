@@ -21,9 +21,9 @@ return {
     "mfussenegger/nvim-dap",
     dependencies = { "igorlfs/nvim-dap-view" },
     init = function()
-      -- At startup, not in keys: a lazy key would load nvim-dap on the first click anywhere. Utils.dap loads it on
-      -- the first margin click.
-      vim.keymap.set("n", "<LeftMouse>", Utils.dap.margin_click, { expr = true, desc = "Click (margin: Breakpoint)" })
+      -- A click left of a line number sets a breakpoint, as Visual Studio's margin. At startup rather than in keys, so
+      -- nvim-dap loads only on the first margin click.
+      Utils.dap.install_column_click()
     end,
     keys = {
       -- Visual Studio's keys. Windows Terminal takes F11 (full screen) unless it is unbound there.

@@ -44,7 +44,6 @@ Set in `lua/plugins/dap/nvim-dap.lua`:
 | `<leader>dr` | Restart |
 | `<leader>dt` | Terminate |
 | `<leader>dw` | Watches |
-| `<LeftMouse>` | Click (margin: Breakpoint) |
 
 Set in `lua/plugins/editing/flash.lua`:
 
