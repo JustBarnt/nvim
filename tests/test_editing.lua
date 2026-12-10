@@ -155,7 +155,7 @@ T["xml indents with Neovim's own script, correctly and fast"] = function()
     -- Other languages keep Treesitter's indent (C++ has its indent queries; Lua has none, so it uses GetLuaIndent).
     vim.cmd("enew!")
     vim.bo.filetype = "cpp"
-    r.cpp_expr = vim.bo.indentexpr
+    r.cpp_expr = vim.bo.indentexpr == Utils.treesitter.indentexpr
     return r
   ]=])
   eq(result, {
@@ -163,8 +163,25 @@ T["xml indents with Neovim's own script, correctly and fast"] = function()
     under_open = 6,
     after_close = 4,
     fast = true,
-    cpp_expr = "v:lua.Utils.treesitter.indentexpr()",
+    cpp_expr = true,
   })
+end
+
+-- Neovim 0.13 takes a Lua function for 'indentexpr': it must still indent. ('foldexpr' isn't checked here: nvim-origami
+-- sets its own on FileType, after this config's.)
+T["treesitter indent through a Lua function option"] = function()
+  H.start(child)
+  child.lua("vim.opt.rtp:append(...)", { vim.env.NVIM_TEST_PARSERS or "" })
+  local result = child.lua([=[
+    vim.api.nvim_buf_set_lines(0, 0, -1, false, { "int main() {", "  return 0;", "}" })
+    vim.bo.filetype = "cpp"
+    vim.bo.shiftwidth = 2
+    vim.bo.expandtab = true
+    vim.api.nvim_win_set_cursor(0, { 1, 0 })
+    vim.cmd([[exe "normal! ox;\<Esc>"]])
+    return { indentexpr = type(vim.bo.indentexpr), indent = vim.fn.indent(2) }
+  ]=])
+  eq(result, { indentexpr = "function", indent = 2 })
 end
 
 T["textobject moves"] = MiniTest.new_set {
