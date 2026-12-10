@@ -255,7 +255,7 @@ function M.catalog_lines(picked)
   }
   for _, ns in ipairs(namespaces) do
     local location = picked[ns]
-    local uri = location:find("^https?://") and location or vim.uri_from_fname(location)
+    local uri = location:find("^https?://") and location or vim.uri.from_fname(location)
     table.insert(lines, string.format('  <uri name="%s" uri="%s"/>', attr(ns), attr(uri)))
   end
   table.insert(lines, "</catalog>")

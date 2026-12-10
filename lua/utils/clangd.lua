@@ -584,7 +584,7 @@ local function restart(root)
       vim.defer_fn(function()
         for _, buf in ipairs(buffers) do
           if vim.api.nvim_buf_is_valid(buf) then
-            vim.api.nvim_exec_autocmds("FileType", { buffer = buf })
+            vim.api.nvim_exec_autocmds("FileType", { buf = buf })
           end
         end
       end, 500)

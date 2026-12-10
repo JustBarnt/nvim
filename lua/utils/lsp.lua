@@ -138,7 +138,7 @@ function M.info_lines(all)
 
     add("- Root: " .. (client.root_dir and ("`" .. client.root_dir .. "`") or "(none: single file)"))
     for _, folder in ipairs(client.workspace_folders or {}) do
-      add("  - Workspace folder: `" .. vim.uri_to_fname(folder.uri) .. "`")
+      add("  - Workspace folder: `" .. vim.uri.to_fname(folder.uri) .. "`")
     end
     local buffers = {}
     for buf in pairs(client.attached_buffers) do
@@ -235,7 +235,7 @@ function M.restart(name)
       timer:close()
       for buf in pairs(buffers) do
         if vim.api.nvim_buf_is_valid(buf) then
-          vim.api.nvim_exec_autocmds("FileType", { group = "nvim.lsp.enable", buffer = buf })
+          vim.api.nvim_exec_autocmds("FileType", { group = "nvim.lsp.enable", buf = buf })
         end
       end
     end)
@@ -298,13 +298,13 @@ function M.enable_features(client, buf)
     local group = vim.api.nvim_create_augroup("barnt/lsp_doc_highlight_" .. buf, { clear = true })
     vim.api.nvim_create_autocmd({ "CursorHold", "CursorHoldI" }, {
       group = group,
-      buffer = buf,
+      buf = buf,
       desc = "Highlight the symbol under the cursor",
       callback = vim.lsp.buf.document_highlight,
     })
     vim.api.nvim_create_autocmd({ "CursorMoved", "CursorMovedI" }, {
       group = group,
-      buffer = buf,
+      buf = buf,
       desc = "Clear symbol highlights",
       callback = vim.lsp.buf.clear_references,
     })
