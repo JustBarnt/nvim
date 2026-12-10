@@ -178,6 +178,12 @@ T["textobject moves"]["]f is a buffer keymap with a desc in a lua buffer"] = fun
   eq(child.lua_get([[vim.fn.maparg("]f", "n", false, true).desc]]), "Next Function Start")
 end
 
+T["textobject moves"]["]C and [C stay Neovim's jumps between multicursors"] = function(host)
+  H.start(child, { vsneo = host == "vsneo" })
+  child.lua([[vim.bo.filetype = "lua"]])
+  eq(child.lua_get([[{ vim.fn.maparg("]C", "n"), vim.fn.maparg("[C", "n") }]]), { "", "" })
+end
+
 T["git grammars"] = MiniTest.new_set {
   hooks = {
     pre_case = function()

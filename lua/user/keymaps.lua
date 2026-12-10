@@ -20,8 +20,14 @@ map("n", "<C-l>", "<C-w>l", { desc = "Focus Right Window", remap = remap })
 map("v", "J", ":m '>+1<CR>gv=gv", { desc = "Move Line Down" })
 map("v", "K", ":m '<-2<CR>gv=gv", { desc = "Move Line Up" })
 
--- Clear Search
-map("n", "<ESC>", "<CMD>nohlsearch<CR><ESC>", { desc = "Clear Highlight Search" })
+-- Clear search highlight and multicursors (Q, zq), as the default <C-l> does: here <C-l> focuses the right window.
+-- A <Cmd> string, not a Lua function: :nohlsearch has no effect from a function (`:h :nohlsearch`).
+map(
+  "n",
+  "<Esc>",
+  "<Cmd>nohlsearch<Bar>call nvim_buf_clear_namespace(0, nvim_create_namespace('nvim.multicursor'), 0, -1)<CR><Esc>",
+  { desc = "Clear Search Highlight and Multicursors" }
+)
 
 -- Saner Searching with `/|?` n -> always search down | N -> always search up
 -- https://github.com/mhinz/vim-galore#saner-behavior-of-n-and-n

@@ -54,6 +54,25 @@ T["keymaps"]["<C-h> remaps only in vsneo"] = function(host)
   eq(child.lua_get([[vim.fn.maparg("<C-h>", "n", false, true).noremap]]), host == "vsneo" and 0 or 1)
 end
 
+-- Neovim's multicursor (Q): the default <C-l> clears the cursors, but <C-l> focuses a window here, so <Esc> does.
+T["keymaps"]["<Esc> clears multicursors and the search highlight"] = function(host)
+  H.start(child, { vsneo = host == "vsneo" })
+  child.lua([[vim.api.nvim_buf_set_lines(0, 0, -1, false, { "foo a", "foo b", "foo c" })]])
+  child.type_keys("/foo<CR>")
+  eq(child.lua_get("vim.v.hlsearch"), 1)
+  child.type_keys("<Esc>")
+  eq(child.lua_get("vim.v.hlsearch"), 0)
+  -- Separately: placing cursors with {Visual}Q turns the search highlight off by itself.
+  local cursors = [[#vim.api.nvim_buf_get_extmarks(0, vim.api.nvim_create_namespace("nvim.multicursor"), 0, -1, {})]]
+  child.type_keys("ggVGQ")
+  eq(child.lua_get(cursors), 3)
+  child.type_keys("<Esc>")
+  eq(child.lua_get(cursors), 0)
+  -- gQ brings back the cursors <Esc> cleared.
+  child.type_keys("gQ")
+  eq(child.lua_get(cursors), 3)
+end
+
 T["keymaps"]["host-only keys stay in their host"] = function(host)
   H.start(child, { vsneo = host == "vsneo" })
   eq(has_map("n", "<leader>l"), host == "terminal")

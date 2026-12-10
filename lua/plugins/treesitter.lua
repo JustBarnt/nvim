@@ -98,11 +98,12 @@ return {
         enable = true,
         set_jumps = true,
         -- Extension to create buffer-local keymaps - source: https://github.com/LazyVim/LazyVim/blob/c64a61734fc9d45470a72603395c02137802bc6f/lua/lazyvim/plugins/treesitter.lua#L148
+        -- No class-end moves: ]C and [C are Neovim's jumps between multicursors (`:h ]C`).
         keys = {
           goto_next_start = { ["]f"] = "@function.outer", ["]c"] = "@class.outer", ["]a"] = "@parameter.inner" },
-          goto_next_end = { ["]F"] = "@function.outer", ["]C"] = "@class.outer", ["]A"] = "@parameter.inner" },
+          goto_next_end = { ["]F"] = "@function.outer", ["]A"] = "@parameter.inner" },
           goto_previous_start = { ["[f"] = "@function.outer", ["[c"] = "@class.outer", ["[a"] = "@parameter.inner" },
-          goto_previous_end = { ["[F"] = "@function.outer", ["[C"] = "@class.outer", ["[A"] = "@parameter.inner" },
+          goto_previous_end = { ["[F"] = "@function.outer", ["[A"] = "@parameter.inner" },
         },
       },
     },

@@ -178,7 +178,7 @@ Set in `lua/user/keymaps.lua`:
 | `<C-j>` | Focus Lower Window |
 | `<C-k>` | Focus Upper Window |
 | `<C-l>` | Focus Right Window |
-| `<ESC>` | Clear Highlight Search |
+| `<Esc>` | Clear Search Highlight and Multicursors |
 | `n` | Next Search Result |
 | `N` | Prev Search Result |
 | `<leader>rw` | Replace `<cword>` or visual selection in buffer |
@@ -308,7 +308,7 @@ Set in `lua/user/keymaps.lua`:
 | `<C-j>` | Focus Lower Window |
 | `<C-k>` | Focus Upper Window |
 | `<C-l>` | Focus Right Window |
-| `<ESC>` | Clear Highlight Search |
+| `<Esc>` | Clear Search Highlight and Multicursors |
 | `n` | Next Search Result |
 | `N` | Prev Search Result |
 | `<leader>rw` | Replace `<cword>` or visual selection in buffer |
