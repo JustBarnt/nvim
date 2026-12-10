@@ -61,16 +61,17 @@ Defined at line 85.
 
 ### `fetch`
 
-`treesitter.fetch(langs, on_done)`
+`treesitter.fetch(langs)`
 
-Fetches each language's grammar at the revision nvim-treesitter pins: one commit, no history. Runs in parallel and calls on_done (scheduled) with the languages that failed.
+Fetches each language's grammar at the revision nvim-treesitter pins: one commit, no history, a few repos at a time. Returns a task whose result is the languages that failed; it completes on the main loop, so on_complete callbacks can call any API.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `langs` | `string[]` |  |
-| `on_done` | `fun(failed: string[])` |  |
 
-Defined at line 100.
+- Returns `vim.async.Task`
+
+Defined at line 105.
 
 ### `foldexpr`
 
@@ -78,7 +79,7 @@ Defined at line 100.
 
 'foldexpr' for buffers with a parser: Treesitter folds when the language has a folds query, else no folds ("0") rather than an error.
 
-Defined at line 150.
+Defined at line 147.
 
 ### `indentexpr`
 
@@ -86,7 +87,7 @@ Defined at line 150.
 
 'indentexpr' for buffers with a parser: nvim-treesitter's indent when the language has an indents query, else -1, which keeps the current line's indent.
 
-Defined at line 156.
+Defined at line 153.
 
 ### `xml_indent`
 
@@ -101,7 +102,7 @@ For XML filetypes, indents with Neovim's own XmlIndentGet instead of Treesitter;
 
 - Returns `boolean`
 
-Defined at line 171.
+Defined at line 168.
 
 ## Internal functions
 

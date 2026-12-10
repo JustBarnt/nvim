@@ -30,7 +30,7 @@ return {
       -- the plugin's plugin/ files are sourced: neither the hook nor :TSUpdate exists yet. So the hook is registered
       -- here too, and the update goes through the Lua API that :TSUpdate itself calls.
       Utils.treesitter.register_fetch_hook()
-      Utils.treesitter.fetch(ensure_installed, function()
+      Utils.treesitter.fetch(ensure_installed):on_complete(function()
         require("nvim-treesitter").update(nil, { summary = true })
       end)
     end,
@@ -58,7 +58,7 @@ return {
           return not vim.list_contains(installed, lang)
         end, opts.ensure_installed or {})
         if #missing > 0 then
-          Utils.treesitter.fetch(missing, function()
+          Utils.treesitter.fetch(missing):on_complete(function()
             TS.install(missing, { summary = true }):await(Utils.treesitter.reset)
           end)
         end

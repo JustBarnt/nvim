@@ -8,17 +8,18 @@ Source: `lua/utils/svn.lua`. Generated from its comments by `scripts/docs/api.lu
 
 ### `run`
 
-`svn.run(args, cwd, on_done)`
+`svn.run(args, cwd)`
 
-Runs svn with `args` in `cwd` and calls `on_done` on the main loop. Every svn call goes through here, so tests can replace it. --non-interactive: a credential prompt would wait forever on a hidden stdin. text: \r\n becomes \n.
+Runs svn with `args` in `cwd` and returns its exit code and output, on the main loop. Async: call it inside a vim.async task, which waits here while svn runs; closing the task stops svn. Every svn call goes through here, so tests can replace it. --non-interactive: a credential prompt would wait forever on a hidden stdin. text: \r\n becomes \n.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `args` | `string[]` |  |
 | `cwd` | `string` |  |
-| `on_done` | `fun(result: { code: integer, stdout: string })` |  |
 
-Defined at line 32.
+- Returns `{ code: integer, stdout: string }`
+
+Defined at line 37.
 
 ### `parse_info`
 
@@ -32,7 +33,7 @@ The working copy root and repository-relative URL from `svn info --xml`, or nil 
 
 - Returns `{ root: string, url: string }?`
 
-Defined at line 65.
+Defined at line 94.
 
 ### `branch`
 
@@ -46,7 +47,7 @@ What the statusline shows for a repository-relative URL. Work repos lay out `^/<
 
 - Returns `string`
 
-Defined at line 79.
+Defined at line 108.
 
 ### `refresh`
 
@@ -58,7 +59,7 @@ Sets the buffer's reference text: its BASE copy (`svn cat` reads a working-copy 
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 117.
+Defined at line 146.
 
 ### `parse_blame`
 
@@ -72,7 +73,7 @@ The lines of `svn blame --xml`, by line number. Lines with no commit are left ou
 
 - Returns `table<integer, utils.svn.BlameLine>`
 
-Defined at line 201.
+Defined at line 230.
 
 ### `base_line`
 
@@ -87,7 +88,7 @@ The BASE line that a buffer line was, through mini.diff's hunks, or nil when the
 
 - Returns `integer?`
 
-Defined at line 221.
+Defined at line 250.
 
 ### `relative_time`
 
@@ -102,7 +103,7 @@ Defined at line 221.
 
 - Returns `string`
 
-Defined at line 255.
+Defined at line 284.
 
 ### `show_blame`
 
@@ -114,7 +115,7 @@ Current-line blame at the end of the cursor's line, formatted as gitsigns' curre
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 383.
+Defined at line 387.
 
 ### `blame_line`
 
@@ -126,7 +127,7 @@ Defined at line 383.
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 415.
+Defined at line 431.
 
 ### `toggle_blame`
 
@@ -138,7 +139,7 @@ Defined at line 415.
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 438.
+Defined at line 460.
 
 ### `on_attach`
 
@@ -150,7 +151,7 @@ The SVN keys for one buffer, on the same keys as Utils.git.gitsigns_on_attach. N
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 445.
+Defined at line 467.
 
 ### `diff_this`
 
@@ -158,7 +159,7 @@ Defined at line 445.
 
 `<leader>hd`: the current buffer beside its BASE text in diff mode, BASE on the left as gitsigns' diffthis puts the index. The BASE buffer is a scratch buffer that goes when its window closes.
 
-Defined at line 522.
+Defined at line 544.
 
 ### `source`
 
@@ -168,9 +169,39 @@ The mini.diff source. No apply_hunks: SVN has nothing to stage.
 
 - Returns `table`
 
-Defined at line 596.
+Defined at line 625.
 
 ## Internal functions
+
+### `spawn`
+
+`spawn(state, fn)`
+
+Runs `fn` as a task of the buffer's: detach closes it, and with it the svn it waits on. An error in it goes to :messages; closing is not one.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `state` | `utils.svn.Buf` |  |
+| `fn` | `async` | fun() |
+
+- Returns `vim.async.Task`
+
+Defined at line 54.
+
+### `live`
+
+`live(buf, state)`
+
+Whether the buffer still has this state: false once it detached, was unloaded or attached again.
+
+| Parameter | Type | Description |
+| --- | --- | --- |
+| `buf` | `integer` |  |
+| `state` | `utils.svn.Buf` |  |
+
+- Returns `boolean`
+
+Defined at line 71.
 
 ### `peg`
 
@@ -184,7 +215,7 @@ A path as svn reads it: a trailing @ is an empty peg revision, so an @ in the na
 
 - Returns `string`
 
-Defined at line 49.
+Defined at line 78.
 
 ### `unescape`
 
@@ -198,7 +229,7 @@ XML text with its five entities turned back into characters: a path may hold &.
 
 - Returns `string`
 
-Defined at line 58.
+Defined at line 87.
 
 ### `buf_path`
 
@@ -212,7 +243,7 @@ The buffer's file, or "" when it has none. A new file not yet on disk keeps its 
 
 - Returns `string`
 
-Defined at line 98.
+Defined at line 127.
 
 ### `set_ref`
 
@@ -225,7 +256,7 @@ Sets mini.diff's reference text; pcall, as the buffer may have been disabled whi
 | `buf` | `integer` |  |
 | `text` | `string?` |  |
 
-Defined at line 109.
+Defined at line 138.
 
 ### `watch`
 
@@ -238,7 +269,7 @@ Watches \<root>/.svn for wc.db: svn update, commit and revert all write it, and 
 | `root` | `string` |  |
 | `buf` | `integer` |  |
 
-Defined at line 147.
+Defined at line 176.
 
 ### `unwatch`
 
@@ -251,7 +282,7 @@ Drops the buffer from its working copy's watcher, and stops the watcher when no 
 | `root` | `string` |  |
 | `buf` | `integer` |  |
 
-Defined at line 176.
+Defined at line 205.
 
 ### `epoch`
 
@@ -265,66 +296,70 @@ Seconds since the epoch of svn's UTC date (2026-12-01T14:21:48.123456Z), or nil 
 
 - Returns `integer?`
 
-Defined at line 239.
+Defined at line 268.
 
 ### `cached`
 
-`cached(cache, key, wait_key, fetch, on_value)`
+`cached(cache, key, fetch)`
 
-Calls `on_value` with `cache[key]`, starting `fetch` the first time; callers that come while it runs wait for the same answer.
+`cache[key]`, starting `fetch` as a task the first time. Every caller awaits that same task, so a key is asked once, and later callers get the answer at once. Async.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `cache` | `table` |  |
 | `key` | `any` |  |
-| `wait_key` | `string` |  |
-| `fetch` | `fun(done: fun(value: any))` |  |
-| `on_value` | `fun(value: any)` |  |
+| `fetch` | `async` | fun(): any |
 
-Defined at line 294.
+- Returns `any`
+
+Defined at line 319.
 
 ### `get_blame`
 
-`get_blame(buf, state, on_blame)`
+`get_blame(buf, state)`
 
-The buffer's BASE blame: `svn blame` at the BASE peg, so line numbers match the reference text. Contacts the server; false when it fails (offline), until BASE changes.
+The buffer's BASE blame: `svn blame` at the BASE peg, so line numbers match the reference text. Contacts the server; false when it fails (offline), until BASE changes. Async.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `buf` | `integer` |  |
 | `state` | `utils.svn.Buf` |  |
-| `on_blame` | `fun(blame: table<integer, utils.svn.BlameLine>\|false)` |  |
 
-Defined at line 317.
+- Returns `table<integer, utils.svn.BlameLine>|false`
+
+Defined at line 333.
 
 ### `get_message`
 
-`get_message(buf, state, rev, on_message)`
+`get_message(buf, state, rev)`
 
-The log message of a revision, from the file's history (it holds every revision its blame names).
+The log message of a revision, from the file's history (it holds every revision its blame names). Async.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `buf` | `integer` |  |
 | `state` | `utils.svn.Buf` |  |
 | `rev` | `string` |  |
-| `on_message` | `fun(message: string\|false)` |  |
 
-Defined at line 335.
+- Returns `string|false`
+
+Defined at line 347.
 
 ### `line_info`
 
-`line_info(buf, line, on_info)`
+`line_info(buf, state, line)`
 
-What blame knows about a buffer line, then and as it fills in: `on_info(info)` with nil fields still unknown. `pending` is true while svn has yet to answer.
+Where a buffer line came from: `{ uncommitted = true }` for a new or changed line, its BASE blame entry, or nil when that is unknown (no BASE text yet, blame failed, the buffer detached). Async.
 
 | Parameter | Type | Description |
 | --- | --- | --- |
 | `buf` | `integer` |  |
+| `state` | `utils.svn.Buf` |  |
 | `line` | `integer` |  |
-| `on_info` | `fun(info: { uncommitted?: boolean, entry?: utils.svn.BlameLine, message?: string\|false, pending?: boolean })` |  |
 
-Defined at line 351.
+- Returns `{ uncommitted?: boolean, entry?: utils.svn.BlameLine }?`
+
+Defined at line 363.
 
 ### `blame_on`
 
@@ -338,7 +373,7 @@ Whether current-line blame is on for the buffer: on unless \<leader>ugb turned i
 
 - Returns `boolean`
 
-Defined at line 376.
+Defined at line 380.
 
 ### `attach`
 
@@ -352,7 +387,7 @@ The source's attach: `svn info` on the file's folder, then the watcher and the r
 
 - Returns `false?`
 
-Defined at line 551.
+Defined at line 573.
 
 ### `detach`
 
@@ -364,7 +399,7 @@ The source's detach, called when mini.diff disables the buffer (:edit, unload).
 | --- | --- | --- |
 | `buf` | `integer` |  |
 
-Defined at line 583.
+Defined at line 606.
 
 ## Types
 
@@ -378,9 +413,11 @@ Defined at line 6.
 | --- | --- | --- |
 | `root?` | `string` | the working copy root, set once `svn info` answered |
 | `failed?` | `boolean` | not in a working copy: never asked again until the buffer is unloaded |
-| `blame?` | `table<integer, utils.svn.BlameLine>\|false` | BASE's blame by line, false when svn blame failed |
+| `blame?` | `vim.async.Task` | BASE's blame by line (false when svn blame failed), asked once and shared |
+| `blame_task?` | `vim.async.Task` | the current-line blame being drawn |
+| `tasks` | `table<vim.async.Task, true>` | the buffer's running svn work, closed when it detaches |
 
-Defined at line 12.
+Defined at line 14.
 
 ### `utils.svn.Watch`
 
@@ -390,7 +427,7 @@ Defined at line 12.
 | `timer` | `uv.uv_timer_t` |  |
 | `bufs` | `table<integer, true>` |  |
 
-Defined at line 22.
+Defined at line 24.
 
 ### `utils.svn.BlameLine`
 
@@ -400,4 +437,4 @@ Defined at line 22.
 | `author` | `string` |  |
 | `date` | `string` | ISO 8601, UTC, as svn writes it |
 
-Defined at line 197.
+Defined at line 226.
