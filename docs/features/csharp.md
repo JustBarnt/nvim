@@ -7,6 +7,10 @@ Studio does, C++/CLI references included.
 
 C# support is in the terminal only: in VSNeo, Visual Studio's own IntelliSense handles C#.
 
+easy-dotnet, with the debugger, loads when Neovim starts in or `:cd`s into a folder holding a `.sln`, `.slnx`,
+`.csproj`, `.fsproj` or `.vbproj` (Roslyn then starts before any file opens), when a C#, F#, VB or Razor file opens,
+or on `:Dotnet`. A project file further down, with no solution at the top, waits for the first C# file.
+
 Code: [`utils.dotnet`](../api/dotnet.md) (in `lua/utils/dotnet.lua`), the plugin spec in
 `lua/plugins/lsp/easy-dotnet.lua`, and `msbuild/cppcli-references.targets`.
 

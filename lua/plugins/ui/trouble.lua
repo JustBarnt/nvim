@@ -1,13 +1,23 @@
+-- Loads on its keys, :Trouble, or the picker's <C-t>: not with snacks at startup.
 return {
   "folke/trouble.nvim",
-  event = "VeryLazy",
+  cmd = "Trouble",
   specs = {
     {
       "folke/snacks.nvim",
       opts = function(_, opts)
         return vim.tbl_deep_extend("force", opts or {}, {
           picker = {
-            actions = require("trouble.sources.snacks").actions,
+            -- trouble's own action, required when it runs: requiring trouble.sources.snacks here, while snacks'
+            -- options are built at startup, loaded trouble with snacks.
+            actions = {
+              trouble_open = {
+                action = function(picker)
+                  return require("trouble.sources.snacks").actions.trouble_open.action(picker)
+                end,
+                desc = "smart-open-with-trouble",
+              },
+            },
             win = {
               input = {
                 keys = {

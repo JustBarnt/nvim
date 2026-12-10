@@ -52,6 +52,9 @@ Module                                  What it is
                                         loads, chosen once at startup from the
                                         projects in the folder Neovim opens
                                         in.
+`utils.exe` |config-api-exe|            Executable lookups remembered across
+                                        sessions, for checks that run at every
+                                        start.
 `utils.files` |config-api-files|        Line counts and line ranges of files
                                         on disk, read in chunks and never
                                         whole, for the picker's preview of

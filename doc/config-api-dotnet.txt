@@ -42,6 +42,24 @@ Parameter  Type      Description
 Defined at line 37.
 
 ------------------------------------------------------------------------------
+`is_dotnet_dir`                              *config-api-dotnet-is_dotnet_dir*
+
+`dotnet.is_dotnet_dir(dir)`
+
+Whether `dir` itself holds a solution or project file (.sln, .slnx, .csproj,
+.fsproj, .vbproj): one read of the folder, no deeper.
+lua/plugins/lsp/easy-dotnet.lua loads easy-dotnet at startup, and on :cd, only
+where this holds.
+
+Parameter  Type      Description
+---------  --------  -----------
+`dir`      `string`
+
+- Returns `boolean`
+
+Defined at line 53.
+
+------------------------------------------------------------------------------
 `projects`                                        *config-api-dotnet-projects*
 
 `dotnet.projects(dir)`
@@ -56,7 +74,7 @@ Parameter  Type      Description
 
 - Returns `string[]`
 
-Defined at line 53.
+Defined at line 70.
 
 ------------------------------------------------------------------------------
 `use_visual_studio`                      *config-api-dotnet-use_visual_studio*
@@ -75,7 +93,7 @@ Parameter  Type      Description
 
 - Returns `boolean`
 
-Defined at line 90.
+Defined at line 107.
 
 ------------------------------------------------------------------------------
 `roslyn_env`                                    *config-api-dotnet-roslyn_env*
@@ -103,7 +121,7 @@ Parameter  Type                     Description
 
 - Returns `table<string, string>`
 
-Defined at line 120.
+Defined at line 137.
 
 ------------------------------------------------------------------------------
 `wrap_roslyn`                                  *config-api-dotnet-wrap_roslyn*
@@ -123,24 +141,29 @@ Parameter  Type      Description
 
 - Returns `boolean`
 
-Defined at line 140.
+Defined at line 157.
 
 ------------------------------------------------------------------------------
 `preload_roslyn`                            *config-api-dotnet-preload_roslyn*
 
-`dotnet.preload_roslyn(lsp_opts)`
+`dotnet.preload_roslyn(name)`
 
-Starts Roslyn for the solution chosen for Neovim's folder, as easy-dotnet's
-own preload does. easy-dotnet preloads inside its setup, before M.wrap_roslyn
-can run, so its preload is turned off there and run here afterwards.
-easy-dotnet.roslyn.lsp's preload_roslyn is internal: when it is gone, nothing
+Starts Roslyn for the solution chosen for Neovim's folder, before any C# file
+opens, attached to no buffer. Not easy-dotnet's own preload: it preloads
+inside its setup, before M.wrap_roslyn can run, and its vim.lsp.start(config)
+attaches the current buffer. easy-dotnet loads at VimEnter or :cd in a .NET
+folder (lua/plugins/lsp/easy-dotnet.lua), where that is any file or the empty
+start buffer, and Roslyn then failed every diagnostic pull for it: "Failed to
+get language for textDocument/diagnostic" on each BufEnter. C# buffers attach
+through easy-dotnet's vim.lsp.enable, which reuses this client (same name and
+root). easy-dotnet.current_solution is internal: when it is gone, nothing
 preloads and Roslyn starts with the first C# file instead.
 
-Parameter   Type     Description
-----------  -------  ---------------------------
-`lsp_opts`  `table`  easy-dotnet's `lsp` options
+Parameter  Type      Description
+---------  --------  -------------------------------------------
+`name?`    `string`  the client's name, "easy_dotnet" by default
 
-Defined at line 165.
+Defined at line 185.
 
 ==============================================================================
 Internal functions                      *config-api-dotnet-internal-functions*
@@ -170,7 +193,7 @@ Settings and values                    *config-api-dotnet-settings-and-values*
 The MSBuild file that gives C# projects their C++/CLI references in Roslyn
 (its comment says how).
 
-Defined at line 108.
+Defined at line 125.
 
 ==============================================================================
 Types                                                *config-api-dotnet-types*

@@ -1,6 +1,7 @@
+-- Loads on its keys or :GrugFar, not after every start.
 return {
   "MagicDuck/grug-far.nvim",
-  event = "VeryLazy",
+  cmd = "GrugFar",
   keys = {
     {
       "<leader>frw",

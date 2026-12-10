@@ -4,7 +4,8 @@ return {
   "nvim-mini/mini.diff",
   event = { "BufReadPost", "BufNewFile" },
   -- enabled, not cond: a spec's cond replaces defaults.cond, which keeps plugins out of VSNeo (lua/user/lazy.lua).
-  enabled = vim.fn.executable("svn") == 1,
+  -- Utils.exe: specs are read at every start, and the PATH search for a missing svn costs about 26 ms.
+  enabled = Utils.exe.has("svn"),
   opts = function()
     return {
       source = Utils.svn.source(),

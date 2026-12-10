@@ -98,11 +98,15 @@ nvim-lspconfig in `lua/plugins/lsp/`, which both load at start-up. Each entry of
    blink.cmp's), sets up `:ClangdDatabase`, and calls `vim.lsp.enable` for each `lsp` in the table. Neovim merges each
    server's `after/lsp/<server>.lua` over lspconfig's `lsp/<server>.lua`.
 3. On `LspAttach`, [`enable_features`](api/lsp.md#enable_features) turns on what the server supports (omnifunc,
-   tagfunc, document colours, code lens, the highlight of the symbol under the cursor) and
+   tagfunc, document colours, code lens; snacks' `words` highlights the symbol under the cursor) and
    [`set_keymaps`](api/lsp.md#set_keymaps) sets the buffer's LSP keys.
 
 Not in the table: rust-analyzer, which comes from rustup and starts through rustaceanvim, and Roslyn, which
-easy-dotnet starts.
+easy-dotnet starts. easy-dotnet loads only where .NET is: Neovim started in, or `:cd` into, a folder that holds a
+solution or project file ([`is_dotnet_dir`](api/dotnet.md#is_dotnet_dir), which also preloads Roslyn there), a C#,
+F#, VB or Razor file, or `:Dotnet`. It brings nvim-dap and nvim-dap-ui, about 48 ms, so other folders start without
+them. blink lists easy-dotnet's NuGet completion only in `.csproj` and `.fsproj` files: blink loads a listed source's
+module before asking whether it's enabled, which would load easy-dotnet in every buffer.
 
 ### Function commands and :LspInfo
 

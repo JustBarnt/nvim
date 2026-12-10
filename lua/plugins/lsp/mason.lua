@@ -38,9 +38,11 @@ return {
         if tool.mason then
           ok, pkg = pcall(registry.get_package, tool.mason)
         end
-        if ok and pkg then
-          local on_path = tool.only_if_missing ~= nil and vim.fn.executable(tool.only_if_missing) == 1
-          if Utils.lsp.wants_install(tool, pkg:is_installed(), on_path) then
+        -- PATH is searched only for a package that isn't installed: the search takes 14 ms or more on Windows, and an
+        -- installed package needs no answer.
+        if ok and pkg and not pkg:is_installed() then
+          local on_path = tool.only_if_missing ~= nil and Utils.exe.has(tool.only_if_missing)
+          if Utils.lsp.wants_install(tool, false, on_path) then
             pkg:install()
           end
         end

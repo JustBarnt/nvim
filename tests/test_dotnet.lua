@@ -176,6 +176,82 @@ T["wrap_roslyn: the command starts as Neovim would start it, with the environmen
   eq(dotnet.wrap_roslyn("nvim_test_missing"), false)
 end
 
+T["is_dotnet_dir: a solution or project file in the folder itself, not deeper"] = function()
+  eq(dotnet.is_dotnet_dir(root), false)
+  write { ["src/App/App.csproj"] = sdk }
+  eq(dotnet.is_dotnet_dir(root), false)
+  write { ["App.SLN"] = "" }
+  eq(dotnet.is_dotnet_dir(root), true)
+end
+
+-- easy-dotnet loads only where .NET is: at startup it cost about 48 ms with nvim-dap and nvim-dap-ui.
+T["easy-dotnet loads on :cd into a .NET folder or a C# file, not elsewhere"] = function()
+  local H = dofile("tests/helpers.lua")
+  local child = MiniTest.new_child_neovim()
+  H.start(child)
+  write { ["plain/readme.txt"] = "", ["app/App.csproj"] = sdk, ["code/Program.cs"] = "class P {}" }
+  local loaded = [[return (function(name)
+    local p = require("lazy.core.config").plugins[name]
+    return p ~= nil and p._.loaded ~= nil
+  end)(...)]]
+  local function state()
+    return { dotnet = child.lua(loaded, { "easy-dotnet.nvim" }), dap = child.lua(loaded, { "nvim-dap" }) }
+  end
+  eq(state(), { dotnet = false, dap = false })
+  child.cmd("cd " .. vim.fn.fnameescape(root .. "/plain"))
+  eq(state(), { dotnet = false, dap = false })
+  child.cmd("cd " .. vim.fn.fnameescape(root .. "/app"))
+  eq(state(), { dotnet = true, dap = true })
+  child.stop()
+
+  H.start(child)
+  child.cmd("edit " .. vim.fn.fnameescape(root .. "/code/Program.cs"))
+  eq(child.lua(loaded, { "easy-dotnet.nvim" }), true)
+  child.stop()
+end
+
+-- blink loads a listed source's module before asking whether it's enabled: easy-dotnet's would load easy-dotnet.
+T["blink lists easy-dotnet's source only in project files"] = function()
+  -- lua/utils/blink.lua reads the Utils global, which init.lua sets.
+  _G.Utils = _G.Utils or require("utils")
+  local blink = dofile("lua/utils/blink.lua")
+  local function sources_for(name)
+    vim.cmd("enew")
+    vim.api.nvim_buf_set_name(0, vim.fs.joinpath(root, name))
+    local list = blink.sources.default()
+    vim.cmd("bwipeout!")
+    return vim.list_contains(list, "easy-dotnet")
+  end
+  eq({ sources_for("App.csproj"), sources_for("Lib.fsproj"), sources_for("data.xml"), sources_for("init.lua") }, {
+    true,
+    true,
+    false,
+    false,
+  })
+end
+
+-- vim.lsp.start attaches the current buffer unless told not to: a preload at VimEnter attached any file, or the empty
+-- start buffer, and Roslyn failed every diagnostic pull for it.
+T["preload_roslyn: starts Roslyn at the chosen solution's folder, attached to no buffer"] = function()
+  local start, saved_config = vim.lsp.start, vim.lsp.config["nvim_test_roslyn"]
+  local calls = {}
+  vim.lsp.start = function(config, opts)
+    table.insert(calls, { root_dir = config.root_dir, name = config.name, attach = (opts or {}).attach })
+  end
+  package.loaded["easy-dotnet.current_solution"] = {
+    try_get_selected_solution = function()
+      return "C:/work/App/App.slnx"
+    end,
+  }
+  vim.lsp.config("nvim_test_roslyn", { cmd = { "roslyn" }, name = "nvim_test_roslyn" })
+  local ok, err = pcall(dotnet.preload_roslyn, "nvim_test_roslyn")
+  vim.lsp.start = start
+  package.loaded["easy-dotnet.current_solution"] = nil
+  vim.lsp.config("nvim_test_roslyn", saved_config or {})
+  eq({ ok, err }, { true, nil })
+  eq(calls, { { root_dir = "C:/work/App", name = "nvim_test_roslyn", attach = false } })
+end
+
 T["the config wraps easy-dotnet's Roslyn command, and easy-dotnet's internal preload still exists"] = function()
   local H = dofile("tests/helpers.lua")
   local child = MiniTest.new_child_neovim()
@@ -186,7 +262,7 @@ T["the config wraps easy-dotnet's Roslyn command, and easy-dotnet's internal pre
       cmd = type(vim.lsp.config.easy_dotnet.cmd),
       -- Internal (lua/utils/dotnet.lua's preload_roslyn): a failure here after an easy-dotnet update means Roslyn
       -- no longer preloads, only starts with the first C# file.
-      preload = type(require("easy-dotnet.roslyn.lsp").preload_roslyn),
+      preload = type(require("easy-dotnet.current_solution").try_get_selected_solution),
     }
   ]])
   child.stop()

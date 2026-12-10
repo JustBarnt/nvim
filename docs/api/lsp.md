@@ -139,7 +139,7 @@ LSP keys for one buffer. Goto and symbol keys open snacks pickers; gra opens tin
 | `buf` | `integer` |  |
 | `client_name` | `string` |  |
 
-Defined at line 317.
+Defined at line 302.
 
 ## Internal functions
 
