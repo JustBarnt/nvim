@@ -93,56 +93,53 @@ function M.register_fetch_hook()
   })
 end
 
---- Fetches each language's grammar at the revision nvim-treesitter pins: one commit, no history. Runs in parallel
---- and calls on_done (scheduled) with the languages that failed.
+-- Grammar repos fetched at once. A fresh install fetches about 50, and every git process at work goes through the
+-- antivirus scan.
+local parallel_fetches = 4
+
+--- Fetches each language's grammar at the revision nvim-treesitter pins: one commit, no history, a few repos at a
+--- time. Returns a task whose result is the languages that failed; it completes on the main loop, so on_complete
+--- callbacks can call any API.
 ---@param langs string[]
----@param on_done fun(failed: string[])
-function M.fetch(langs, on_done)
+---@return vim.async.Task
+function M.fetch(langs)
   local parsers = require("nvim-treesitter.parsers")
-  local failed, pending, started = {}, 0, {}
-
-  local function finish()
-    pending = pending - 1
-    if pending == 0 then
-      vim.schedule(function()
-        on_done(failed)
-      end)
-    end
-  end
-
-  for _, lang in ipairs(langs) do
-    local info = parsers[lang] and parsers[lang].install_info
-    local dir = info and info.url and M.grammar_dir(info.url)
-    if dir and info.revision and not started[dir] and fetched_revision(dir) ~= info.revision then
-      started[dir] = true
-      pending = pending + 1
-      vim.fn.mkdir(dir, "p")
-      local steps = {
-        { "git", "-C", dir, "init", "--quiet" },
-        { "git", "-C", dir, "fetch", "--quiet", "--depth", "1", info.url, info.revision },
-        { "git", "-C", dir, "checkout", "--quiet", "--force", "FETCH_HEAD" },
-      }
-      local function run(i)
-        if i > #steps then
-          return finish()
-        end
-        vim.system(steps[i], { text = true }, function(r)
-          if r.code ~= 0 then
-            table.insert(failed, lang)
-            return finish()
-          end
-          run(i + 1)
-        end)
+  return vim.async.run(function()
+    local limit = vim.async.semaphore(parallel_fetches)
+    local failed, started, tasks = {}, {}, {}
+    for _, lang in ipairs(langs) do
+      local info = parsers[lang] and parsers[lang].install_info
+      local dir = info and info.url and M.grammar_dir(info.url)
+      if dir and info.revision and not started[dir] and fetched_revision(dir) ~= info.revision then
+        started[dir] = true
+        table.insert(
+          tasks,
+          vim.async.run(function()
+            limit:with(function()
+              vim.fs.mkdir(dir, { parents = true })
+              for _, step in ipairs {
+                { "git", "-C", dir, "init", "--quiet" },
+                { "git", "-C", dir, "fetch", "--quiet", "--depth", "1", info.url, info.revision },
+                { "git", "-C", dir, "checkout", "--quiet", "--force", "FETCH_HEAD" },
+              } do
+                -- pawait: vim.system throws when it can't start git.
+                local ok, result = vim.async.pawait(3, vim.system, step, { text = true })
+                if not (ok and result.code == 0) then
+                  table.insert(failed, lang)
+                  return
+                end
+              end
+            end)
+          end)
+        )
       end
-      run(1)
     end
-  end
-
-  if pending == 0 then
-    vim.schedule(function()
-      on_done(failed)
-    end)
-  end
+    for _, task in ipairs(tasks) do
+      vim.async.await(task)
+    end
+    vim.async.await(1, vim.schedule)
+    return failed
+  end)
 end
 
 --- 'foldexpr' for buffers with a parser: Treesitter folds when the language has a folds query, else no folds ("0")

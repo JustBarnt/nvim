@@ -22,7 +22,8 @@ local function info_xml(relative_url)
 end
 
 -- mini.diff from the tests' mini.nvim, set up with the plugin spec's own opts, and Utils.svn.run replaced by a stub
--- that answers from _G.svn_replies (by subcommand) and records each subcommand in _G.svn_calls.
+-- that answers from _G.svn_replies (by subcommand) after the reply's `delay` in ms, if any, and on the next loop turn,
+-- as svn would. It records each subcommand in _G.svn_calls when asked and in _G.svn_answered when it answers.
 local function start()
   child.restart { "-u", "NONE" }
   child.lua("vim.opt.rtp:prepend(...)", { H.root .. "/.tests/deps/mini.nvim" })
@@ -31,11 +32,16 @@ local function start()
     [=[
     vim.g.mapleader = " "
     _G.Utils = require("utils")
-    _G.svn_calls, _G.svn_replies = {}, {}
-    Utils.svn.run = function(args, cwd, on_done)
+    _G.svn_calls, _G.svn_answered, _G.svn_replies = {}, {}, {}
+    Utils.svn.run = function(args, cwd)
       table.insert(_G.svn_calls, args[1])
       local reply = _G.svn_replies[args[1]] or { code = 1, stdout = "" }
-      vim.schedule(function() on_done(reply) end)
+      if reply.delay then
+        vim.async.sleep(reply.delay)
+      end
+      vim.async.await(1, vim.schedule)
+      table.insert(_G.svn_answered, args[1])
+      return { code = reply.code, stdout = reply.stdout }
     end
     require("mini.diff").setup(dofile(... .. "/lua/plugins/git/svn.lua").opts())
   ]=],
@@ -117,6 +123,18 @@ T["an ignored file has no reference text"] = function()
   child.lua("vim.wait(2000, function() return vim.tbl_contains(_G.svn_calls, 'status') end)")
   child.lua("vim.wait(100, function() return false end)")
   eq(child.lua_get("MiniDiff.get_buf_data(0).ref_text"), vim.NIL)
+end
+
+T["wiping the buffer while svn runs stops that call, with no error"] = function()
+  edit {
+    info = { code = 0, stdout = info_xml("^/Project/trunk") },
+    cat = { code = 0, stdout = "a\nb\nc\n", delay = 300 },
+  }
+  child.lua("vim.wait(2000, function() return vim.tbl_contains(_G.svn_calls, 'cat') end)")
+  child.cmd("bwipeout!")
+  child.lua("vim.wait(600, function() return false end)")
+  eq(child.lua_get("_G.svn_answered"), { "info" })
+  eq(child.cmd_capture("messages"), "")
 end
 
 T["mini.diff maps nothing globally"] = function()

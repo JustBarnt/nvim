@@ -219,7 +219,7 @@ T["git grammars"]["build works before init and before :TSUpdate exists"] = funct
     pcall(vim.api.nvim_del_user_command, "TSUpdate")
     -- The fetch finishes at once, and the update only records its call.
     local calls = {}
-    Utils.treesitter.fetch = function(_, on_done) on_done({}) end
+    Utils.treesitter.fetch = function() return vim.async.run(function() return {} end) end
     require("nvim-treesitter").update = function(languages, opts)
       table.insert(calls, { languages = languages == nil and "all" or languages, opts = opts })
     end

@@ -8,7 +8,9 @@ local M = {}
 ---@class utils.svn.Buf
 ---@field root? string the working copy root, set once `svn info` answered
 ---@field failed? boolean not in a working copy: never asked again until the buffer is unloaded
----@field blame? table<integer, utils.svn.BlameLine>|false BASE's blame by line, false when svn blame failed
+---@field blame? vim.async.Task BASE's blame by line (false when svn blame failed), asked once and shared
+---@field blame_task? vim.async.Task the current-line blame being drawn
+---@field tasks table<vim.async.Task, true> the buffer's running svn work, closed when it detaches
 
 -- Buffers the source has tried. An entry stops mini.diff, which enables on every BufEnter, from running `svn info`
 -- again for a file outside a working copy, as its Git source does.
@@ -24,23 +26,50 @@ local bufs = {}
 ---@type table<string, utils.svn.Watch>
 local watches = {}
 
---- Runs svn with `args` in `cwd` and calls `on_done` on the main loop. Every svn call goes through here, so tests can
---- replace it. --non-interactive: a credential prompt would wait forever on a hidden stdin. text: \r\n becomes \n.
+--- Runs svn with `args` in `cwd` and returns its exit code and output, on the main loop. Async: call it inside a
+--- vim.async task, which waits here while svn runs; closing the task stops svn. Every svn call goes through here, so
+--- tests can replace it. --non-interactive: a credential prompt would wait forever on a hidden stdin. text: \r\n
+--- becomes \n.
+---@async
 ---@param args string[]
 ---@param cwd string
----@param on_done fun(result: { code: integer, stdout: string })
-function M.run(args, cwd, on_done)
+---@return { code: integer, stdout: string }
+function M.run(args, cwd)
   local cmd = vim.list_extend({ "svn", "--non-interactive" }, args)
-  local ok = pcall(vim.system, cmd, { cwd = cwd, text = true }, function(result)
-    vim.schedule(function()
-      on_done { code = result.code, stdout = result.stdout or "" }
-    end)
-  end)
+  -- pawait: vim.system throws when it can't start svn (not installed).
+  local ok, result = vim.async.pawait(3, vim.system, cmd, { cwd = cwd, text = true })
+  -- The task resumes in vim.system's callback, a fast context where the buffer API fails (E5560).
+  vim.async.await(1, vim.schedule)
   if not ok then
-    vim.schedule(function()
-      on_done { code = -1, stdout = "" }
-    end)
+    return { code = -1, stdout = "" }
   end
+  return { code = result.code, stdout = result.stdout or "" }
+end
+
+--- Runs `fn` as a task of the buffer's: detach closes it, and with it the svn it waits on. An error in it goes to
+--- :messages; closing is not one.
+---@param state utils.svn.Buf
+---@param fn async fun()
+---@return vim.async.Task
+local function spawn(state, fn)
+  -- Detached, so a task started from inside another (refresh from attach) is not closed with it.
+  local task = vim.async.run(fn):detach()
+  state.tasks[task] = true
+  task:on_complete(function(err)
+    state.tasks[task] = nil
+    if err ~= nil and err ~= "closed" then
+      vim.notify("SVN: " .. tostring(err), vim.log.levels.ERROR)
+    end
+  end)
+  return task
+end
+
+--- Whether the buffer still has this state: false once it detached, was unloaded or attached again.
+---@param buf integer
+---@param state utils.svn.Buf
+---@return boolean
+local function live(buf, state)
+  return bufs[buf] == state and vim.api.nvim_buf_is_valid(buf)
 end
 
 --- A path as svn reads it: a trailing @ is an empty peg revision, so an @ in the name stays part of the name.
@@ -123,20 +152,20 @@ function M.refresh(buf)
   state.blame = nil
   local path = buf_path(buf)
   local dir = vim.fs.dirname(path)
-  M.run({ "cat", "--", peg(path) }, dir, function(cat)
-    if bufs[buf] ~= state or not vim.api.nvim_buf_is_valid(buf) then
+  spawn(state, function()
+    local cat = M.run({ "cat", "--", peg(path) }, dir)
+    if not live(buf, state) then
       return
     end
     if cat.code == 0 then
       return set_ref(buf, cat.stdout)
     end
-    M.run({ "status", "--depth", "empty", "--", peg(path) }, dir, function(status)
-      if bufs[buf] ~= state or not vim.api.nvim_buf_is_valid(buf) then
-        return
-      end
-      local flag = status.code == 0 and status.stdout:sub(1, 1) or ""
-      set_ref(buf, (flag == "?" or flag == "A") and "" or nil)
-    end)
+    local status = M.run({ "status", "--depth", "empty", "--", peg(path) }, dir)
+    if not live(buf, state) then
+      return
+    end
+    local flag = status.code == 0 and status.stdout:sub(1, 1) or ""
+    set_ref(buf, (flag == "?" or flag == "A") and "" or nil)
   end)
 end
 
@@ -276,98 +305,73 @@ end
 
 local blame_ns = vim.api.nvim_create_namespace("barnt/svn_blame")
 
--- Log messages by "<root>@<rev>"; false when svn log failed.
----@type table<string, string|false>
+-- Log messages by "<root>@<rev>", as tasks: the message, or false when svn log failed.
+---@type table<string, vim.async.Task>
 local messages = {}
 
--- Callbacks waiting on an svn call already running, by key, so a key is asked once.
----@type table<string, fun(value: any)[]>
-local waiting = {}
-
---- Calls `on_value` with `cache[key]`, starting `fetch` the first time; callers that come while it runs wait for the
---- same answer.
+--- `cache[key]`, starting `fetch` as a task the first time. Every caller awaits that same task, so a key is asked once,
+--- and later callers get the answer at once. Async.
+---@async
 ---@param cache table
 ---@param key any
----@param wait_key string
----@param fetch fun(done: fun(value: any))
----@param on_value fun(value: any)
-local function cached(cache, key, wait_key, fetch, on_value)
-  if cache[key] ~= nil then
-    return on_value(cache[key])
+---@param fetch async fun(): any
+---@return any
+local function cached(cache, key, fetch)
+  if cache[key] == nil then
+    -- Detached: closing the caller's task (the cursor moved on) must not cancel an answer other callers wait for.
+    cache[key] = vim.async.run(fetch):detach()
   end
-  if waiting[wait_key] then
-    return table.insert(waiting[wait_key], on_value)
-  end
-  waiting[wait_key] = { on_value }
-  fetch(function(value)
-    cache[key] = value
-    local callbacks = waiting[wait_key]
-    waiting[wait_key] = nil
-    for _, callback in ipairs(callbacks) do
-      callback(value)
-    end
-  end)
+  return vim.async.await(cache[key])
 end
 
 --- The buffer's BASE blame: `svn blame` at the BASE peg, so line numbers match the reference text. Contacts the
---- server; false when it fails (offline), until BASE changes.
+--- server; false when it fails (offline), until BASE changes. Async.
+---@async
 ---@param buf integer
 ---@param state utils.svn.Buf
----@param on_blame fun(blame: table<integer, utils.svn.BlameLine>|false)
-local function get_blame(buf, state, on_blame)
-  cached(state, "blame", "blame:" .. buf, function(done)
+---@return table<integer, utils.svn.BlameLine>|false
+local function get_blame(buf, state)
+  return cached(state, "blame", function()
     local path = buf_path(buf)
-    M.run({ "blame", "--xml", "--", path .. "@BASE" }, vim.fs.dirname(path), function(result)
-      done(result.code == 0 and M.parse_blame(result.stdout) or false)
-    end)
-  end, function(blame)
-    if bufs[buf] == state then
-      on_blame(blame)
-    end
+    local result = M.run({ "blame", "--xml", "--", path .. "@BASE" }, vim.fs.dirname(path))
+    return result.code == 0 and M.parse_blame(result.stdout) or false
   end)
 end
 
---- The log message of a revision, from the file's history (it holds every revision its blame names).
+--- The log message of a revision, from the file's history (it holds every revision its blame names). Async.
+---@async
 ---@param buf integer
 ---@param state utils.svn.Buf
 ---@param rev string
----@param on_message fun(message: string|false)
-local function get_message(buf, state, rev, on_message)
-  local key = state.root .. "@" .. rev
-  cached(messages, key, "log:" .. key, function(done)
+---@return string|false
+local function get_message(buf, state, rev)
+  return cached(messages, state.root .. "@" .. rev, function()
     local path = buf_path(buf)
-    M.run({ "log", "--xml", "-r", rev, "--", path .. "@BASE" }, vim.fs.dirname(path), function(result)
-      local message = result.code == 0 and result.stdout:match("<msg>(.-)</msg>") or nil
-      done(message and vim.trim(unescape(message)) or false)
-    end)
-  end, on_message)
+    local result = M.run({ "log", "--xml", "-r", rev, "--", path .. "@BASE" }, vim.fs.dirname(path))
+    local message = result.code == 0 and result.stdout:match("<msg>(.-)</msg>") or nil
+    return message and vim.trim(unescape(message)) or false
+  end)
 end
 
---- What blame knows about a buffer line, then and as it fills in: `on_info(info)` with nil fields still unknown.
---- `pending` is true while svn has yet to answer.
+--- Where a buffer line came from: `{ uncommitted = true }` for a new or changed line, its BASE blame entry, or nil
+--- when that is unknown (no BASE text yet, blame failed, the buffer detached). Async.
+---@async
 ---@param buf integer
+---@param state utils.svn.Buf
 ---@param line integer
----@param on_info fun(info: { uncommitted?: boolean, entry?: utils.svn.BlameLine, message?: string|false, pending?: boolean })
-local function line_info(buf, line, on_info)
-  local state = bufs[buf]
-  local data = state and state.root and require("mini.diff").get_buf_data(buf)
+---@return { uncommitted?: boolean, entry?: utils.svn.BlameLine }?
+local function line_info(buf, state, line)
+  local data = require("mini.diff").get_buf_data(buf)
   if not (data and data.ref_text) then
-    return
+    return nil
   end
   local base = M.base_line(data.hunks, line)
   if not base then
-    return on_info { uncommitted = true }
+    return { uncommitted = true }
   end
-  get_blame(buf, state, function(blame)
-    local entry = blame and blame[base]
-    if not entry then
-      return
-    end
-    on_info { entry = entry, pending = true }
-    get_message(buf, state, entry.rev, function(message)
-      on_info { entry = entry, message = message }
-    end)
-  end)
+  local blame = get_blame(buf, state)
+  local entry = live(buf, state) and blame and blame[base]
+  return entry and { entry = entry } or nil
 end
 
 --- Whether current-line blame is on for the buffer: on unless <leader>ugb turned it off.
@@ -382,24 +386,19 @@ end
 ---@param buf integer
 function M.show_blame(buf)
   vim.api.nvim_buf_clear_namespace(buf, blame_ns, 0, -1)
-  if not blame_on(buf) or vim.api.nvim_get_current_buf() ~= buf then
+  local state = bufs[buf]
+  -- The previous line's blame, if svn is still answering for it: its line is no longer the cursor's.
+  if state and state.blame_task then
+    state.blame_task:close()
+  end
+  if not (state and state.root) or not blame_on(buf) or vim.api.nvim_get_current_buf() ~= buf then
     return
   end
   local line = vim.fn.line(".")
-  line_info(buf, line, function(info)
-    -- The cursor may have moved, or the buffer gone, while svn ran.
+  --- Draws `text` at the end of the line, unless the cursor moved or the buffer went while svn ran.
+  local function draw(text)
     if vim.api.nvim_get_current_buf() ~= buf or vim.fn.line(".") ~= line or not blame_on(buf) then
       return
-    end
-    local text
-    if info.uncommitted then
-      text = "Not committed yet"
-    else
-      local when = epoch(info.entry.date)
-      text = info.entry.author .. " | " .. (when and M.relative_time(when, os.time()) or info.entry.date)
-      if info.message then
-        text = text .. " - " .. vim.split(info.message, "\n", { plain = true })[1]
-      end
     end
     vim.api.nvim_buf_clear_namespace(buf, blame_ns, 0, -1)
     vim.api.nvim_buf_set_extmark(buf, blame_ns, line - 1, 0, {
@@ -407,27 +406,50 @@ function M.show_blame(buf)
       virt_text_pos = "eol",
       hl_mode = "combine",
     })
+  end
+  state.blame_task = spawn(state, function()
+    local info = line_info(buf, state, line)
+    if not info then
+      return
+    end
+    if info.uncommitted then
+      return draw("Not committed yet")
+    end
+    local when = epoch(info.entry.date)
+    local text = info.entry.author .. " | " .. (when and M.relative_time(when, os.time()) or info.entry.date)
+    -- Shown now, and again with the log summary once svn log answers.
+    draw(text)
+    local message = get_message(buf, state, info.entry.rev)
+    if message then
+      draw(text .. " - " .. vim.split(message, "\n", { plain = true })[1])
+    end
   end)
 end
 
 --- `<leader>hb`: the cursor line's revision, author, date and whole log message in a float.
 ---@param buf integer
 function M.blame_line(buf)
+  local state = bufs[buf]
+  if not (state and state.root) then
+    return
+  end
   local line = vim.fn.line(".")
-  line_info(buf, line, function(info)
-    if info.pending then
+  spawn(state, function()
+    local info = line_info(buf, state, line)
+    if not info then
       return
     end
     local lines
     if info.uncommitted then
       lines = { "Not committed yet" }
     else
+      local message = get_message(buf, state, info.entry.rev)
       local when = epoch(info.entry.date)
       lines = {
         ("r%s  %s  %s"):format(info.entry.rev, info.entry.author, when and os.date("%Y-%m-%d %H:%M", when) or ""),
         "",
       }
-      vim.list_extend(lines, info.message and vim.split(info.message, "\n", { plain = true }) or { "(no message)" })
+      vim.list_extend(lines, message and vim.split(message, "\n", { plain = true }) or { "(no message)" })
     end
     vim.lsp.util.open_floating_preview(lines, "", { border = "rounded", focus_id = "svn_blame" })
   end)
@@ -556,12 +578,13 @@ local function attach(buf)
   if path == "" then
     return false
   end
-  local state = {} ---@type utils.svn.Buf
+  local state = { tasks = {} } ---@type utils.svn.Buf
   bufs[buf] = state
   -- The folder, not the file: it is versioned even when the file is not.
   local dir = vim.fs.dirname(path)
-  M.run({ "info", "--xml", "--", peg(dir) }, dir, function(result)
-    if bufs[buf] ~= state or not vim.api.nvim_buf_is_valid(buf) then
+  spawn(state, function()
+    local result = M.run({ "info", "--xml", "--", peg(dir) }, dir)
+    if not live(buf, state) then
       return
     end
     local info = result.code == 0 and M.parse_info(result.stdout) or nil
@@ -583,6 +606,12 @@ end
 local function detach(buf)
   local state = bufs[buf]
   bufs[buf] = nil
+  if state then
+    -- Stops the svn calls still running for it. The shared blame and log tasks are detached and finish anyway.
+    for task in pairs(state.tasks) do
+      task:close()
+    end
+  end
   if state and state.root then
     unwatch(state.root, buf)
   end
