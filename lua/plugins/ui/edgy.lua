@@ -31,13 +31,6 @@ return {
         bottom = {
           "Trouble",
           { ft = "qf", title = "QuickFix" },
-          {
-            ft = "help",
-            size = { height = 20 },
-            filter = function(buf)
-              return vim.bo[buf].buftype == "help"
-            end,
-          },
         },
         left = {
           {
@@ -53,6 +46,13 @@ return {
         },
         right = {
           { title = "Grug Far", ft = "grug-far", size = { width = 0.4 } },
+          {
+            ft = "help",
+            size = { width = 0.4 },
+            filter = function(buf)
+              return vim.bo[buf].buftype == "help"
+            end,
+          },
         },
         keys = {
           ["<c-Right>"] = function(win)
