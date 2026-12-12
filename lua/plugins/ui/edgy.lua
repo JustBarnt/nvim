@@ -24,10 +24,6 @@ return {
     end,
     opts = function()
       local opts = {
-        animate = {
-          fps = 120,
-          cps = 1000,
-        },
         bottom = {
           "Trouble",
           { ft = "qf", title = "QuickFix" },
@@ -48,7 +44,7 @@ return {
           { title = "Grug Far", ft = "grug-far", size = { width = 0.4 } },
           {
             ft = "help",
-            size = { width = 0.4 },
+            size = { width = 82 },
             filter = function(buf)
               return vim.bo[buf].buftype == "help"
             end,
