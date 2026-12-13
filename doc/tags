@@ -473,6 +473,15 @@ config-api-msvc-utilsmsvcopts	config-api-msvc.txt	/*config-api-msvc-utilsmsvcopt
 config-api-msvc-vcvarsall	config-api-msvc.txt	/*config-api-msvc-vcvarsall*
 config-api-msvc-vswhere	config-api-msvc.txt	/*config-api-msvc-vswhere*
 config-api-msvc-wrap	config-api-msvc.txt	/*config-api-msvc-wrap*
+config-api-notes	config-api-notes.txt	/*config-api-notes*
+config-api-notes-has_vault	config-api-notes.txt	/*config-api-notes-has_vault*
+config-api-notes-note_id	config-api-notes.txt	/*config-api-notes-note_id*
+config-api-notes-public-functions	config-api-notes.txt	/*config-api-notes-public-functions*
+config-api-notes-settings-and-values	config-api-notes.txt	/*config-api-notes-settings-and-values*
+config-api-notes-setup_buffers	config-api-notes.txt	/*config-api-notes-setup_buffers*
+config-api-notes-types	config-api-notes.txt	/*config-api-notes-types*
+config-api-notes-utilsnotes	config-api-notes.txt	/*config-api-notes-utilsnotes*
+config-api-notes-vault	config-api-notes.txt	/*config-api-notes-vault*
 config-api-npp	config-api-npp.txt	/*config-api-npp*
 config-api-npp-before	config-api-npp.txt	/*config-api-npp-before*
 config-api-npp-build	config-api-npp.txt	/*config-api-npp-build*
@@ -955,6 +964,10 @@ config-npp-how-it-knows	config-npp.txt	/*config-npp-how-it-knows*
 config-npp-keys-and-commands	config-npp.txt	/*config-npp-keys-and-commands*
 config-npp-settings	config-npp.txt	/*config-npp-settings*
 config-npp-the-statusline	config-npp.txt	/*config-npp-the-statusline*
+config-obsidian	config-obsidian.txt	/*config-obsidian*
+config-obsidian-keys	config-obsidian.txt	/*config-obsidian-keys*
+config-obsidian-living-with-the-obsidian-app	config-obsidian.txt	/*config-obsidian-living-with-the-obsidian-app*
+config-obsidian-what-it-doesnt-do	config-obsidian.txt	/*config-obsidian-what-it-doesnt-do*
 config-qml	config-qml.txt	/*config-qml*
 config-qml-import-paths	config-qml.txt	/*config-qml-import-paths*
 config-qml-settings	config-qml.txt	/*config-qml-settings*

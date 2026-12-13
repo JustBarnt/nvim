@@ -16,7 +16,7 @@ Runs `fn` in a window that shows files: the current one when it does, else the p
 | --- | --- | --- |
 | `fn` | `fun()` |  |
 
-Defined at line 173.
+Defined at line 174.
 
 ## Internal functions
 
@@ -32,7 +32,7 @@ Whether a file buffer should open in the window: a normal window (not floating),
 
 - Returns `boolean`
 
-Defined at line 162.
+Defined at line 163.
 
 ## Settings and values
 
@@ -48,7 +48,7 @@ Defined at line 100.
 
 ### `kind_filter`
 
-Defined at line 122.
+Defined at line 123.
 
 ## Types
 
