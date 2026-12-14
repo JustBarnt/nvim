@@ -97,6 +97,11 @@ SVN |config-svn|            `config-svn`            gitsigns-like signs, hunk
                                                     keys, statusline counts
                                                     and blame for SVN working
                                                     copies
+Obsidian |config-obsidian|  `config-obsidian`       obsidian.nvim for the
+                                                    SecondBrain vault: daily
+                                                    notes, links, renames, and
+                                                    what keeps the vault as
+                                                    Obsidian writes it
 
 Installing the config, and the programs it needs, is in the repository's
 `README.md`.

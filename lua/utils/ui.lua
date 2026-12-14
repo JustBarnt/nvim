@@ -104,6 +104,7 @@ M.key_groups = {
   { "<leader>f", group = "Files / Find and Replace" },
   { "<leader>g", group = "Git" },
   { "<leader>h", group = "Git Hunks" },
+  { "<leader>n", group = "Notes" },
   { "<leader>o", group = "Overseer Tasks" },
   { "<leader>r", group = "Replace" },
   { "<leader>R", group = "Rust / Restart" },

@@ -123,6 +123,10 @@ opt.showmode = false
 opt.termguicolors = true
 
 -- Undo and History
+-- The backup 'writebackup' makes while a file is written goes to the state folder only, which Neovim creates when
+-- missing. The default starts with ".", so `<file>~` appeared beside the file for a moment: Obsidian and its Sync see
+-- it in the vault.
+opt.backupdir = vim.fn.stdpath("state") .. "/backup//"
 opt.undofile = true
 opt.undolevels = 10000
 

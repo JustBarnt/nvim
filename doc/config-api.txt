@@ -82,6 +82,14 @@ Module                                  What it is
                                         vcvarsall.bat, which Visual Studio and
                                         its Developer Command Prompt set up
                                         before running compilers.
+`utils.notes` |config-api-notes|        The Obsidian vault's side of
+                                        obsidian.nvim
+                                        (lua/plugins/notes/obsidian.lua):
+                                        where the vault is, how a new note is
+                                        named, and the buffer settings that
+                                        keep Obsidian and Obsidian Sync from
+                                        seeing anything Obsidian wouldn't
+                                        write.
 `utils.npp` |config-api-npp|            Notepad++ line numbers for log files.
 `utils.overseer` |config-api-overseer|  Overseer templates for what overseer
                                         cannot discover itself.

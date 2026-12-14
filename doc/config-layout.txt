@@ -85,6 +85,7 @@ formatting   conform
 git          neogit with diffview, codediff, gitsigns; mini.diff for SVN (SVN
              |config-svn|)
 dap          nvim-dap with nvim-dap-view
+notes        obsidian.nvim (Obsidian |config-obsidian|)
 (top level)  nvim-treesitter and its textobjects, in
              `lua/plugins/treesitter.lua`
 

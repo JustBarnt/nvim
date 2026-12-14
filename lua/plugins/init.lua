@@ -7,4 +7,5 @@ return {
   { import = "plugins.formatting" },
   { import = "plugins.git" },
   { import = "plugins.dap" },
+  { import = "plugins.notes" },
 }

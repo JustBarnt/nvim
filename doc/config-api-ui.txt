@@ -26,7 +26,7 @@ Parameter  Type     Description
 ---------  -------  -----------
 `fn`       `fun()`
 
-Defined at line 173.
+Defined at line 174.
 
 ==============================================================================
 Internal functions                          *config-api-ui-internal-functions*
@@ -48,7 +48,7 @@ Parameter  Type       Description
 
 - Returns `boolean`
 
-Defined at line 162.
+Defined at line 163.
 
 ==============================================================================
 Settings and values                        *config-api-ui-settings-and-values*
@@ -70,7 +70,7 @@ Defined at line 100.
 ------------------------------------------------------------------------------
 `kind_filter`                                      *config-api-ui-kind_filter*
 
-Defined at line 122.
+Defined at line 123.
 
 ==============================================================================
 Types                                                    *config-api-ui-types*

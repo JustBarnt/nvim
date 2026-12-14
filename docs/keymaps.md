@@ -64,6 +64,21 @@ Set in `lua/plugins/lsp/lspconfig.lua`:
 | --- | --- |
 | `<leader>cR` | Restart LSP |
 
+Set in `lua/plugins/notes/obsidian.lua`:
+
+| Key | What it does |
+| --- | --- |
+| `<leader>n#` | Tags |
+| `<leader>nD` | Daily Notes |
+| `<leader>nb` | Backlinks |
+| `<leader>nd` | Daily Note: Today |
+| `<leader>nf` | Find Note |
+| `<leader>ng` | Grep Notes |
+| `<leader>no` | Open in Obsidian |
+| `<leader>nr` | Rename Note (Fixes Links) |
+| `<leader>nt` | Daily Note: Tomorrow |
+| `<leader>ny` | Daily Note: Yesterday |
+
 Set in `lua/plugins/ui/bufferline.lua`:
 
 | Key | What it does |
