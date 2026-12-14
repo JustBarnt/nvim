@@ -177,7 +177,7 @@ end
 T["terminal sets it and the colorscheme"] = function()
   H.start(child)
   eq(child.lua_get([[vim.o.statusline:find("utils.statusline", 1, true) ~= nil]]), true)
-  eq(child.lua_get("vim.g.colors_name"), "tokyobones")
+  eq(child.lua_get("vim.g.colors_name"), "stormy-night")
 end
 
 T["lsp keys open snacks pickers"] = function()

@@ -72,7 +72,7 @@ Area         Plugins
 -----------  -----------------------------------------------------------------
 ui           snacks.nvim (pickers, explorer, notifications, input, terminal),
              which-key, trouble, edgy, bufferline, grug-far, mini.icons,
-             tokyobones (a zenbones flavor), blink.indent, numb, nvim-origami,
+             stormy-night (own theme), blink.indent, numb, nvim-origami,
              time-machine, tiny-code-action, tiny-inline-diagnostic,
              todo-comments
 editing      flash (a fork), nvim-autopairs, guess-indent, sort.nvim,
