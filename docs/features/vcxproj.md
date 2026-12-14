@@ -106,6 +106,83 @@ A notification gives the result: `VcxprojDatabase: 412 files from App.slnx (Debu
   (MIDL, Qt's moc, uic and rcc, or a `CustomBuild` whose outputs are headers or sources). Those files exist after one
   build, as in Visual Studio. A `CustomBuild` that only writes a `.stamp` file, as CMake's projects have, isn't counted.
 
+## An example
+
+One project, `App.vcxproj` in `D:\src\app\App`, with one file, `main.cpp`. Its project file sets only
+`<LanguageStandard>stdcpp20</LanguageStandard>`; the rest comes from the props files Visual Studio imports.
+
+For `Debug|x64`, the command runs MSBuild like this (paths shortened):
+
+```text
+MSBuild.exe D:\src\app\App\App.vcxproj -nologo -t:GetClCommandLines
+  -p:Configuration=Debug -p:Platform=x64
+  -p:SolutionDir=D:\src\app\ -p:SolutionPath=D:\src\app\App.slnx -p:SolutionName=App
+  -p:SolutionFileName=App.slnx -p:SolutionExt=.slnx
+  -getProperty:IncludePath -getProperty:VCToolsInstallDir -getProperty:PlatformTarget
+  -getProperty:IntDir -getProperty:ProjectDir
+  -getItem:ClCommandLines -getItem:CustomBuild -getItem:Midl -getItem:QtMoc -getItem:QtUic -getItem:QtRcc
+```
+
+- `-t:GetClCommandLines` evaluates the project as a build would, up to the point where `cl.exe`'s arguments are known,
+  and stops. Nothing is compiled; this project took 0.4 s.
+- `-getProperty` and `-getItem` make MSBuild print those values as JSON instead of a build log.
+- The `-p:Solution...` values are what Visual Studio sets when it builds through the solution.
+
+MSBuild prints:
+
+```json
+{
+  "Properties": {
+    "IncludePath": "C:\\...\\MSVC\\14.52.37025\\include;;C:\\...\\MSVC\\14.52.37025\\atlmfc\\include;;...;C:\\Program Files (x86)\\Windows Kits\\10\\Include\\10.0.26100.0\\ucrt;...",
+    "VCToolsInstallDir": "C:\\Program Files\\Microsoft Visual Studio\\18\\Community\\VC\\Tools\\MSVC\\14.52.37025\\",
+    "PlatformTarget": "x64",
+    "IntDir": "x64\\Debug\\",
+    "ProjectDir": "D:\\src\\app\\App\\"
+  },
+  "Items": {
+    "ClCommandLines": [
+      {
+        "Identity": "/c /W3 /WX- /D _UNICODE /D UNICODE /EHsc /MD /fp:precise /Zc:wchar_t /Zc:forScope /std:c++20 /permissive- /Fo\"x64\\Debug\\\\\" /external:W3 /Gd /TP /errorReport:queue",
+        "Files": "D:\\src\\app\\App\\main.cpp",
+        "WorkingDirectory": "D:\\src\\app\\App"
+      }
+    ]
+  }
+}
+```
+
+Each item in `ClCommandLines` is a group of files that share their flags: `Identity` holds the flags, `Files` the
+files (`;`-separated), and `WorkingDirectory` the folder `cl.exe` runs in. A file with its own settings, such as the
+one that creates a precompiled header (`/Yc`), gets a group of its own. `IncludePath` is "VC++ Directories". It isn't
+in the flags because MSBuild hands it to `cl.exe` through the `INCLUDE` environment variable, which is why the command
+asks for it separately. The empty entries (`;;`) in it are skipped.
+
+The project's entry in `compile_commands.json` is put together from those parts, in this order:
+
+```text
+"C:/.../MSVC/14.52.37025/bin/Hostx64/x64/cl.exe"
+-D__clang_analyzer__
+/c /W3 /WX- /D _UNICODE /D UNICODE /EHsc /MD ... /std:c++20 /permissive- ... /TP /errorReport:queue
+/I"D:\src\app\App\x64\Debug"
+/imsvc"C:\...\MSVC\14.52.37025\include"
+/imsvc"C:\...\MSVC\14.52.37025\atlmfc\include"
+/imsvc"C:\Program Files (x86)\Windows Kits\10\Include\10.0.26100.0\ucrt"
+...
+"D:\src\app\App\main.cpp"
+```
+
+1. `cl.exe` from `VCToolsInstallDir` and `PlatformTarget`. clangd reads the command as clang-cl because of the name,
+   and the path names the toolset, from which [clangd](clangd.md) sets up MSVC's environment. A `Win32` project gets
+   `-m32` here.
+2. `-D__clang_analyzer__`, for clangd only (see [What it writes](#what-it-writes)).
+3. `Identity`, unchanged: the defines, the language standard and the warning flags `cl.exe` would get.
+4. The intermediate folder, `ProjectDir` and `IntDir` joined, for the files `#import` writes.
+5. Each `IncludePath` folder as a system include (`/imsvc`).
+6. The file. A group with several files makes one entry per file, with the same flags.
+
+The entry's `directory` is `WorkingDirectory`, so relative paths such as `/Fo"x64\Debug\\"` resolve as they would for
+`cl.exe`; clangd ignores output flags anyway.
+
 ## Stale databases
 
 clangd's start checks the projects: when a project file is newer than the database, one notice per root and session

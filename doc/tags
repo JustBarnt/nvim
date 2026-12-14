@@ -1004,6 +1004,7 @@ config-tasks-running-a-task	config-tasks.txt	/*config-tasks-running-a-task*
 config-tasks-the-debuggers-tasks	config-tasks.txt	/*config-tasks-the-debuggers-tasks*
 config-tasks-the-templates	config-tasks.txt	/*config-tasks-the-templates*
 config-vcxproj	config-vcxproj.txt	/*config-vcxproj*
+config-vcxproj-an-example	config-vcxproj.txt	/*config-vcxproj-an-example*
 config-vcxproj-not-in-this-version	config-vcxproj.txt	/*config-vcxproj-not-in-this-version*
 config-vcxproj-running-it	config-vcxproj.txt	/*config-vcxproj-running-it*
 config-vcxproj-settings	config-vcxproj.txt	/*config-vcxproj-settings*
