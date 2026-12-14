@@ -50,7 +50,9 @@ return {
     templates = { folder = "Templates", date_format = "YYYY-MM-DD", time_format = "HH:mm" },
     daily_notes = {
       folder = "Daily",
-      date_format = "YYYY-MM-DD",
+      -- Daily/2026/Dec/2026-12-14.md. The folders are part of the format, as in Obsidian; the note's id and title are
+      -- the file name alone, and MMM comes from obsidian.nvim's own English month names, whatever the locale.
+      date_format = "YYYY/MMM/YYYY-MM-DD",
       template = "Daily.md",
       -- The template writes the tags; the default adds daily-notes.
       default_tags = {},

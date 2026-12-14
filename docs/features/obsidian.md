@@ -31,8 +31,9 @@ alone picks from every command.
 ## Living with the Obsidian app
 
 The settings match the vault's own (`.obsidian/daily-notes.json`, `templates.json`, `app.json`): daily notes in
-`Daily/` named `YYYY-MM-DD`, templates in `Templates/`, attachments in `Attachments/`, wiki links. A new note is named
-by its title, as Obsidian names it, without the characters Obsidian refuses in a file name.
+`Daily/YYYY/MMM/` named `YYYY-MM-DD` (`Daily/2026/Dec/2026-12-14.md`), templates in `Templates/`, attachments in
+`Attachments/`, wiki links. A note's title is its file name, so a daily note's H1 is `# 2026-12-14`. A new note is
+named by its title, as Obsidian names it, without the characters Obsidian refuses in a file name.
 
 Neovim leaves the vault as Obsidian would:
 
