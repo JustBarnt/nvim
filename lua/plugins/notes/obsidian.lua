@@ -67,5 +67,8 @@ return {
     checkbox = { order = { " ", "x" } },
     -- obsidian.nvim's statusline item only fills b:obsidian_status, which utils/statusline.lua doesn't show.
     statusline = { enabled = false },
+    -- vim.NIL, not {}: obsidian deep-merges ui into its defaults, so {} keeps its own colors over the theme's
+    -- Obsidian* groups. Its merge turns vim.NIL into "unset".
+    ui = { hl_groups = vim.NIL },
   },
 }

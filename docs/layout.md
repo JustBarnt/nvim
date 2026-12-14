@@ -48,7 +48,7 @@ there.
 
 | Area | Plugins |
 | --- | --- |
-| ui | snacks.nvim (pickers, explorer, notifications, input, terminal), which-key, trouble, edgy, bufferline, grug-far, mini.icons, tokyobones (a zenbones flavor), blink.indent, numb, nvim-origami, time-machine, tiny-code-action, tiny-inline-diagnostic, todo-comments |
+| ui | snacks.nvim (pickers, explorer, notifications, input, terminal), which-key, trouble, edgy, bufferline, grug-far, mini.icons, stormy-night (own theme), blink.indent, numb, nvim-origami, time-machine, tiny-code-action, tiny-inline-diagnostic, todo-comments |
 | editing | flash (a fork), nvim-autopairs, guess-indent, sort.nvim, nvim-surround, ts-comments |
 | coding | blink.cmp for completion, with blink.compat for Overseer's nvim-cmp source in task forms; overseer for tasks |
 | lsp | nvim-lspconfig, mason, lazydev, rustaceanvim and crates.nvim, easy-dotnet, SchemaStore, classlayout |
