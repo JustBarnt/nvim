@@ -71,10 +71,13 @@ after `user/keymaps.lua` and maps the vault's keys, each running an Obsidian com
 | `<leader>td`, `<leader>tx` | Edit the task under the cursor, toggle it done |
 | `<leader>ff`, `fg`, `ft`, `fb`, `<leader>p` | Quick switcher, vault search, task search, backlinks, command palette |
 | `gf` | Follow the link |
+| `<S-h>`, `<S-l>` | Previous and next tab (`workspace:previous-tab`, `workspace:next-tab`) |
 
 It also deletes `<leader>rw`, which would make a lone `<leader>r` wait for `timeoutlen`. The keys are set again once
-lazy.nvim has loaded the plugins that load late, so a plugin's own key cannot replace one of them. Untested in the
-app: whether `:Ob` or `:ob` runs these command ids, and whether a plugin-defined `<leader>f*` key of Vim Motions wins
+lazy.nvim has loaded the plugins that load late, so a plugin's own key cannot replace one of them, and which-key's
+groups `<leader>a`, `d`, `f` and `t` are renamed to Add task, Daily notes, Find and Tasks (the terminal names them
+Debug, Files and so on). Untested in the app: whether `:Ob` or `:ob` runs these command ids, whether the two tab ids
+exist, whether the renamed groups show in which-key, and whether a plugin-defined `<leader>f*` key of Vim Motions wins
 over the same key here.
 
 ## What it doesn't do

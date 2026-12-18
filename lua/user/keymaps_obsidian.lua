@@ -25,6 +25,18 @@ local keys = {
   { "<leader>fb", "backlink:open", "Backlinks" },
   { "<leader>p", "command-palette:open", "Command palette" },
   { "gf", "editor:follow-link", "Follow link" },
+  -- bufferline's keys in the terminal; unchecked ids, :Ob with no argument lists the real ones.
+  { "<S-h>", "workspace:previous-tab", "Previous tab" },
+  { "<S-l>", "workspace:next-tab", "Next tab" },
+}
+
+-- which-key names its groups from Utils.ui.key_groups, the terminal's meanings (<leader>d is Debug there).
+---@type table[]
+local groups = {
+  { "<leader>a", group = "Add task" },
+  { "<leader>d", group = "Daily notes" },
+  { "<leader>f", group = "Find" },
+  { "<leader>t", group = "Tasks" },
 }
 
 local function apply()
@@ -40,4 +52,17 @@ end
 apply()
 -- Again after lazy.nvim loads its VeryLazy plugins: one that maps a key above when it loads (which-key did with
 -- <leader>?) would otherwise replace ours.
-vim.api.nvim_create_autocmd("User", { pattern = "VeryLazy", once = true, callback = apply })
+vim.api.nvim_create_autocmd("User", {
+  pattern = "VeryLazy",
+  once = true,
+  callback = function()
+    apply()
+    -- which-key's setup loads its spec in a vim.schedule, and the last spec added wins: scheduling this too puts the
+    -- names after the terminal's. A missing which-key is not an error here.
+    vim.schedule(function()
+      pcall(function()
+        require("which-key").add(groups)
+      end)
+    end)
+  end,
+})

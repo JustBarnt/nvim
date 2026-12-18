@@ -109,7 +109,14 @@ T["obsidian keys run the Obsidian command and drop <leader>rw"] = function()
   H.start(child, { obsidian = true })
   child.lua([[vim.fn.maparg(" ff", "n", false, true).callback()]])
   child.lua([[vim.fn.maparg(" at", "n", false, true).callback()]])
-  eq(child.lua_get("_G.ob_calls"), { "switcher:open", "quickadd:choice:cap-task" })
+  child.lua([[vim.fn.maparg("H", "n", false, true).callback()]])
+  child.lua([[vim.fn.maparg("L", "n", false, true).callback()]])
+  eq(child.lua_get("_G.ob_calls"), {
+    "switcher:open",
+    "quickadd:choice:cap-task",
+    "workspace:previous-tab",
+    "workspace:next-tab",
+  })
   eq(child.lua_get([[vim.fn.maparg(" rw", "n")]]), "")
   -- user/keymaps.lua still loads in the host: j is its gj/gk map.
   eq(child.lua_get([[vim.fn.maparg("j", "n")]]), "v:count == 0 ? 'gj' : 'j'")
