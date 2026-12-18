@@ -16,7 +16,8 @@ require("user.filetypes")
 if vim.g.vsneo then
   require("user.vsneo")
   require("user.keymaps_vsneo")
-else
+elseif not vim.g.obsidian then
+  -- Obsidian runs this Neovim headless: no commands, diagnostics or windows of its own.
   require("user.keymaps_terminal")
   require("user.commands")
   require("user.diagnostics")
@@ -29,3 +30,7 @@ require("user.keymaps")
 require("user.autocmds")
 
 require("user.lazy").setup()
+
+if vim.g.obsidian then
+  require("user.keymaps_obsidian")
+end

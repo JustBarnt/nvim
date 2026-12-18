@@ -965,6 +965,7 @@ config-npp-keys-and-commands	config-npp.txt	/*config-npp-keys-and-commands*
 config-npp-settings	config-npp.txt	/*config-npp-settings*
 config-npp-the-statusline	config-npp.txt	/*config-npp-the-statusline*
 config-obsidian	config-obsidian.txt	/*config-obsidian*
+config-obsidian-inside-obsidian	config-obsidian.txt	/*config-obsidian-inside-obsidian*
 config-obsidian-keys	config-obsidian.txt	/*config-obsidian-keys*
 config-obsidian-living-with-the-obsidian-app	config-obsidian.txt	/*config-obsidian-living-with-the-obsidian-app*
 config-obsidian-what-it-doesnt-do	config-obsidian.txt	/*config-obsidian-what-it-doesnt-do*

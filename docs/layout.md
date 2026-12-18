@@ -81,6 +81,10 @@ return {
 The rule covers dependencies too: lazy.nvim asks of each plugin, dependencies included, whether it may load. A
 dependency of a VSNeo plugin needs `vsneo = true` as well, or it stays out and the plugin lacks it.
 
+Obsidian's Vim Motions plugin runs the same config as a second restricted host (`vim.g.obsidian`, set by
+`obsidian-host.lua`), with the same rule under the name `obsidian = true`;
+[Inside Obsidian](features/obsidian.md#inside-obsidian) has it.
+
 What stays out of VSNeo, and why: Visual Studio owns files, rendering, insert mode and the debugger, so LSP,
 formatters, DAP, completion, autopairs, UI plugins and session plugins are terminal only.
 
