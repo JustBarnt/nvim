@@ -31,6 +31,7 @@ return {
   { lsp = "svelte", mason = "svelte-language-server" },
   { lsp = "taplo", mason = "taplo" },
   { lsp = "tailwindcss", mason = "tailwindcss-language-server" },
+  { lsp = "tombi", mason = "tombi" },
   -- TypeScript 7's native LSP. lspconfig only accepts a tsc that reports version 7 or newer.
   { lsp = "tsc", mason = "tsc" },
   { lsp = "yamlls", mason = "yaml-language-server" },
