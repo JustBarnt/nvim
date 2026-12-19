@@ -51,6 +51,35 @@ Neovim leaves the vault as Obsidian would:
 Rename a note in Neovim with `<leader>nr`. Obsidian fixes links only for renames made in Obsidian; a file renamed in
 the explorer or the shell breaks every link to it.
 
+## Inside Obsidian
+
+Obsidian's Vim Motions plugin can run this config's Neovim headless, as its editing engine. Set its "Neovim
+configuration path" to `~/.config/nvim/obsidian-host.lua`, the same value on every machine. That file sets
+`vim.g.obsidian`, puts this folder back on the runtimepath (the plugin starts Neovim with `--clean`) and runs
+`init.lua`, so the host shares the config and the data folder with the terminal.
+
+The host is a second restricted host, like VSNeo: a plugin loads in it only when its spec sets `obsidian = true`, which
+which-key and flash do, and nothing is installed or checked for updates, lazy.nvim included. obsidian.nvim, Mason, the
+language servers and the pickers stay out: Obsidian owns the notes and the window. `user/keymaps_obsidian.lua` loads
+after `user/keymaps.lua` and maps the vault's keys, each running an Obsidian command with `:Ob`:
+
+| Keys | Obsidian command |
+| --- | --- |
+| `<leader>h`, `<leader>j`, `<leader>r`, `<leader>n` | Home, journal, read later, new note (QuickAdd) |
+| `<leader>dd`, `dp`, `dn`, `df`, `du` | Today's daily note, previous, next, pull tasks forward, undo |
+| `<leader>at`, `ab`, `af`, `ap`, `ad` | Add a work, blocking, due-date, personal or detour task (QuickAdd) |
+| `<leader>td`, `<leader>tx` | Edit the task under the cursor, toggle it done |
+| `<leader>ff`, `fg`, `ft`, `fb`, `<leader>p` | Quick switcher, vault search, task search, backlinks, command palette |
+| `gf` | Follow the link |
+| `<S-h>`, `<S-l>` | Previous and next tab (`workspace:previous-tab`, `workspace:next-tab`) |
+
+It also deletes `<leader>rw`, which would make a lone `<leader>r` wait for `timeoutlen`. The keys are set again once
+lazy.nvim has loaded the plugins that load late, so a plugin's own key cannot replace one of them, and which-key's
+groups `<leader>a`, `d`, `f` and `t` are renamed to Add task, Daily notes, Find and Tasks (the terminal names them
+Debug, Files and so on). Untested in the app: whether `:Ob` or `:ob` runs these command ids, whether the two tab ids
+exist, whether the renamed groups show in which-key, and whether a plugin-defined `<leader>f*` key of Vim Motions wins
+over the same key here.
+
 ## What it doesn't do
 
 Not every Obsidian feature has a Neovim side. These stay in the app:

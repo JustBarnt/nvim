@@ -60,7 +60,7 @@ T["vsneo cond also gates an unmarked dependency"] = function()
     local root = ...
     local lazy = require("user.lazy")
     assert(lazy.bootstrap(true), "lazy.nvim missing from the test data folder")
-    local opts = lazy.opts(true)
+    local opts = lazy.opts("vsneo")
     opts.spec = {
       {
         dir = root .. "/tests/fixtures/fixture-a",
@@ -75,6 +75,58 @@ T["vsneo cond also gates an unmarked dependency"] = function()
     { H.root }
   )
   eq(H.loaded_plugins(child), { "fixture-a" })
+end
+
+T["obsidian start has no errors"] = function()
+  H.start(child, { obsidian = true })
+  expect_clean_start()
+end
+
+T["obsidian start loads only obsidian = true plugins"] = function()
+  H.start(child, { obsidian = true })
+  local not_opted_in = child.lua_get([[
+    vim.tbl_map(function(p) return p.name end, vim.tbl_filter(function(p)
+      return p._.loaded ~= nil and p.name ~= "lazy.nvim" and p.obsidian ~= true
+    end, require("lazy").plugins()))
+  ]])
+  eq(not_opted_in, {})
+end
+
+-- The host shares the terminal's data folder: installing from it would write there from inside Obsidian.
+T["a host never installs or checks for updates"] = function()
+  H.start(child)
+  local opts = child.lua_get([[
+    (function()
+      local lazy = require("user.lazy")
+      local pick = function(o) return { o.install.missing, o.checker.enabled, o.change_detection.enabled } end
+      return { terminal = pick(lazy.opts()), vsneo = pick(lazy.opts("vsneo")), obsidian = pick(lazy.opts("obsidian")) }
+    end)()
+  ]])
+  eq(opts, { terminal = { true, true, true }, vsneo = { false, false, false }, obsidian = { false, false, false } })
+end
+
+T["obsidian keys run the Obsidian command and drop <leader>rw"] = function()
+  H.start(child, { obsidian = true })
+  child.lua([[vim.fn.maparg(" ff", "n", false, true).callback()]])
+  child.lua([[vim.fn.maparg(" at", "n", false, true).callback()]])
+  child.lua([[vim.fn.maparg("H", "n", false, true).callback()]])
+  child.lua([[vim.fn.maparg("L", "n", false, true).callback()]])
+  eq(child.lua_get("_G.ob_calls"), {
+    "switcher:open",
+    "quickadd:choice:cap-task",
+    "workspace:previous-tab",
+    "workspace:next-tab",
+  })
+  eq(child.lua_get([[vim.fn.maparg(" rw", "n")]]), "")
+  -- user/keymaps.lua still loads in the host: j is its gj/gk map.
+  eq(child.lua_get([[vim.fn.maparg("j", "n")]]), "v:count == 0 ? 'gj' : 'j'")
+end
+
+T["obsidian-host.lua starts the normal config as the host"] = function()
+  child.restart { "-u", H.root .. "/obsidian-host.lua" }
+  eq(child.lua_get("vim.g.obsidian"), true)
+  eq(child.lua_get([[package.loaded["user.keymaps_obsidian"] ~= nil]]), true)
+  expect_clean_start()
 end
 
 return T

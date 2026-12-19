@@ -1,6 +1,7 @@
 -- which-key: shows what a pending key can become, and names the <leader> groups. One meaning per prefix.
 return {
   "folke/which-key.nvim",
+  obsidian = true,
   event = "VeryLazy",
   keys = {
     {

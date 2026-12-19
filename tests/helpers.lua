@@ -8,8 +8,10 @@ H.root = vim.fs.normalize(vim.fn.getcwd())
 --- Every vim.keymap.set call is logged in `_G.keymap_log` ({ lhs, desc, source }), so tests can check descriptions.
 --- With `vsneo = true`, `_G.vsneo` is a stub that logs each call in `_G.vsneo_calls` as { name, args... }, and the
 --- :Sethandler and :Vsc commands exist as no-ops. Both only exist inside VSNeo.
+--- With `obsidian = true`, `vim.g.obsidian` is set as obsidian-host.lua sets it, and `:Ob` (which only exists inside
+--- Obsidian's Vim Motions plugin) logs each call's argument in `_G.ob_calls`.
 ---@param child MiniTest.child
----@param opts? { vsneo?: boolean }
+---@param opts? { vsneo?: boolean, obsidian?: boolean }
 function H.start(child, opts)
   opts = opts or {}
   child.restart { "-u", "NONE" }
@@ -36,6 +38,15 @@ function H.start(child, opts)
       })
       vim.api.nvim_create_user_command("Sethandler", function() end, { nargs = "*" })
       vim.api.nvim_create_user_command("Vsc", function() end, { nargs = "*" })
+    ]])
+  end
+  if opts.obsidian then
+    child.lua([[
+      vim.g.obsidian = true
+      _G.ob_calls = {}
+      vim.api.nvim_create_user_command("Ob", function(o)
+        table.insert(_G.ob_calls, o.args)
+      end, { nargs = "*" })
     ]])
   end
   child.lua("dofile(...)", { H.root .. "/init.lua" })

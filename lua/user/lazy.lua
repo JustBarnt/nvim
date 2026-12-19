@@ -1,18 +1,36 @@
 local M = {}
 
+---@alias user.Host "vsneo"|"obsidian"
+
 ---@return boolean
 function M.is_vsneo()
   return vim.g.vsneo ~= nil
 end
 
+--- Obsidian's Vim Motions plugin runs this Neovim headless, started through obsidian-host.lua.
+---@return boolean
+function M.is_obsidian()
+  return vim.g.obsidian ~= nil
+end
+
+--- The host that runs a restricted Neovim: only specs with `<host> = true` load, and nothing is installed. nil in the
+--- terminal. VSNeo wins when both are set.
+---@return user.Host?
+function M.host()
+  if M.is_vsneo() then
+    return "vsneo"
+  end
+  return M.is_obsidian() and "obsidian" or nil
+end
+
 --- Puts lazy.nvim on the runtimepath, cloning it first in the terminal.
----@param is_vsneo boolean
+---@param is_guest boolean A host that shares the terminal's data folder and never installs into it
 ---@return boolean ok
-function M.bootstrap(is_vsneo)
+function M.bootstrap(is_guest)
   local lazypath = vim.fn.stdpath("data") .. "/lazy/lazy.nvim"
   if not vim.uv.fs_stat(lazypath) then
-    if is_vsneo then
-      -- VSNeo shares the terminal's data folder and must never install into it.
+    if is_guest then
+      -- VSNeo and Obsidian share the terminal's data folder and must never install into it.
       vim.notify("lazy.nvim is not installed: start the terminal Neovim once", vim.log.levels.ERROR)
       return false
     end
@@ -34,20 +52,22 @@ function M.bootstrap(is_vsneo)
 end
 
 --- Kept separate from setup() so tests can run lazy.nvim with these options and their own specs.
----@param is_vsneo boolean
+---@param host? user.Host
 ---@return LazyConfig
-function M.opts(is_vsneo)
+function M.opts(host)
+  local is_guest = host ~= nil
   return {
     spec = { { import = "plugins" } },
     defaults = {
-      -- VSNeo loads only specs that opt in. Visual Studio owns files, UI, insert mode and the debugger.
-      cond = is_vsneo and function(plugin)
-        return plugin.vsneo == true
+      -- A host loads only specs that opt in (`vsneo = true`, `obsidian = true`). Visual Studio owns files, UI,
+      -- insert mode and the debugger; Obsidian owns the window, so nothing there may draw or write on its own.
+      cond = host and function(plugin)
+        return plugin[host] == true
       end or nil,
     },
-    install = { missing = not is_vsneo, colorscheme = { "stormy-night", "habamax" } },
-    checker = { enabled = not is_vsneo, notify = false },
-    change_detection = { enabled = not is_vsneo },
+    install = { missing = not is_guest, colorscheme = { "stormy-night", "habamax" } },
+    checker = { enabled = not is_guest, notify = false },
+    change_detection = { enabled = not is_guest },
     rocks = { enabled = false },
     ui = { border = "rounded", backdrop = 25 },
     -- The lockfile lives in the config folder, which is this repo, so test and check runs rewrote it. Under
@@ -57,11 +77,11 @@ function M.opts(is_vsneo)
 end
 
 function M.setup()
-  local is_vsneo = M.is_vsneo()
-  if not M.bootstrap(is_vsneo) then
+  local host = M.host()
+  if not M.bootstrap(host ~= nil) then
     return
   end
-  require("lazy").setup(M.opts(is_vsneo))
+  require("lazy").setup(M.opts(host))
 end
 
 return M

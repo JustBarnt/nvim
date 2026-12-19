@@ -4,6 +4,7 @@ local flash_inc_select = { actions = { ["<c-space>"] = "next", ["<BS>"] = "prev"
 
 return {
   "justbarnt/flash.nvim",
+  obsidian = true,
   event = "VeryLazy",
   ---@type Flash.Config
   opts = {},
