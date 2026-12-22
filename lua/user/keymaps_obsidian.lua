@@ -66,3 +66,13 @@ vim.api.nvim_create_autocmd("User", {
     end)
   end,
 })
+
+-- Not a key, but the host's only other setting. The plugin gives every buffer its own 'textwidth' (80 by default), and
+-- the 't' and 'c' flags would split lines at it while you type, inside a bullet too. The FileType autocmd runs after
+-- Neovim's Markdown ftplugin, which adds both flags back for the buffer.
+vim.api.nvim_create_autocmd("FileType", {
+  desc = "No hard wrap in the Obsidian host",
+  callback = function()
+    vim.opt_local.formatoptions:remove { "t", "c" }
+  end,
+})
