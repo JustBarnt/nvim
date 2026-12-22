@@ -122,6 +122,20 @@ T["obsidian keys run the Obsidian command and drop <leader>rw"] = function()
   eq(child.lua_get([[vim.fn.maparg("j", "n")]]), "v:count == 0 ? 'gj' : 'j'")
 end
 
+T["obsidian host does not hard wrap typed text at the plugin's textwidth"] = function()
+  H.start(child, { obsidian = true })
+  child.lua([[
+    local file = vim.fn.tempname() .. ".md"
+    vim.fn.writefile({ "- first item" }, file)
+    vim.cmd.edit(vim.fn.fnameescape(file))
+    -- The plugin sets this in the buffer it opens.
+    vim.bo.textwidth = 80
+  ]])
+  child.type_keys("A", (" word"):rep(40), "<Esc>")
+  eq(child.lua_get("vim.api.nvim_buf_line_count(0)"), 1)
+  eq(child.lua_get([[vim.bo.formatoptions:find("[tc]") == nil]]), true)
+end
+
 T["obsidian-host.lua starts the normal config as the host"] = function()
   child.restart { "-u", H.root .. "/obsidian-host.lua" }
   eq(child.lua_get("vim.g.obsidian"), true)
