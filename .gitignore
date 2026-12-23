@@ -1,1 +1,3 @@
 .tests/
+# Names a workplace: see docs/features/jira.md
+jira.local.json

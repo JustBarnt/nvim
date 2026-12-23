@@ -12,6 +12,7 @@
 ---@field files utils.files
 ---@field format utils.format
 ---@field git utils.git
+---@field jira utils.jira
 ---@field lsp utils.lsp
 ---@field msvc utils.msvc
 ---@field npp utils.npp

@@ -39,6 +39,7 @@ Visual Studio has its own Solution Explorer.
 | [Focus mode](features/focus.md) | `config-focus` | Fading the code outside the data flow of the value under the cursor, `<leader>uf` |
 | [Cheat sheet](features/cheatsheet.md) | `config-cheatsheet` | `<leader>sk`: a float of keymap cards, one per which-key group |
 | [SVN](features/svn.md) | `config-svn` | gitsigns-like signs, hunk keys, statusline counts and blame for SVN working copies |
+| [Jira links](features/jira.md) | `config-jira` | Bare issue keys in Markdown become links as you leave insert mode |
 | [Obsidian](features/obsidian.md) | `config-obsidian` | obsidian.nvim for the SecondBrain vault: daily notes, links, renames, and what keeps the vault as Obsidian writes it |
 
 Installing the config, and the programs it needs, is in the repository's `README.md`.
