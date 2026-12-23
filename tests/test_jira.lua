@@ -136,6 +136,15 @@ T["other filetypes are left alone"] = function()
   eq(lines(), { "BUG-1" })
 end
 
+T["links in the Obsidian host, in a note as its plugin sets it up"] = function()
+  H.start(child, { obsidian = true })
+  child.g.jira_config = settings
+  child.cmd("edit " .. dir .. "/note.md")
+  child.bo.buftype = "acwrite"
+  child.type_keys("i", "BUG-1", "<Esc>")
+  eq(lines(), { link("BUG-1") })
+end
+
 T["nothing happens without a settings file"] = function()
   record_notes()
   child.g.jira_config = dir .. "/missing.json"

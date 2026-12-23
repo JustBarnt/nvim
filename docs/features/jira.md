@@ -3,7 +3,7 @@
 Leaving insert mode in a Markdown file turns a bare issue key that you typed, such as `BUG-1234`, into
 `[BUG-1234](<base>/browse/BUG-1234)`.
 
-The terminal only. It is off in VSNeo, where Visual Studio owns insert mode, and in the Obsidian host.
+In the terminal and in the Obsidian host. It is off in VSNeo, where Visual Studio owns insert mode.
 
 Code: [`utils.jira`](../api/jira.md) (`lua/utils/jira.lua`), and the autocmds in `lua/user/autocmds.lua`.
 
