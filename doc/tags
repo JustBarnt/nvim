@@ -435,6 +435,14 @@ config-api-git-hunk_motion	config-api-git.txt	/*config-api-git-hunk_motion*
 config-api-git-public-functions	config-api-git.txt	/*config-api-git-public-functions*
 config-api-git-types	config-api-git.txt	/*config-api-git-types*
 config-api-git-utilsgit	config-api-git.txt	/*config-api-git-utilsgit*
+config-api-jira	config-api-jira.txt	/*config-api-jira*
+config-api-jira-config	config-api-jira.txt	/*config-api-jira-config*
+config-api-jira-inside	config-api-jira.txt	/*config-api-jira-inside*
+config-api-jira-internal-functions	config-api-jira.txt	/*config-api-jira-internal-functions*
+config-api-jira-link	config-api-jira.txt	/*config-api-jira-link*
+config-api-jira-public-functions	config-api-jira.txt	/*config-api-jira-public-functions*
+config-api-jira-skip_ranges	config-api-jira.txt	/*config-api-jira-skip_ranges*
+config-api-jira-stands_alone	config-api-jira.txt	/*config-api-jira-stands_alone*
 config-api-lsp	config-api-lsp.txt	/*config-api-lsp*
 config-api-lsp-capabilities	config-api-lsp.txt	/*config-api-lsp-capabilities*
 config-api-lsp-enable_features	config-api-lsp.txt	/*config-api-lsp-enable_features*
@@ -932,6 +940,10 @@ config-focus-while-you-edit	config-focus.txt	/*config-focus-while-you-edit*
 config-index	config-index.txt	/*config-index*
 config-index-pages	config-index.txt	/*config-index-pages*
 config-index-the-two-hosts	config-index.txt	/*config-index-the-two-hosts*
+config-jira	config-jira.txt	/*config-jira*
+config-jira-settings	config-jira.txt	/*config-jira-settings*
+config-jira-what-is-left-alone	config-jira.txt	/*config-jira-what-is-left-alone*
+config-jira-which-lines	config-jira.txt	/*config-jira-which-lines*
 config-json	config-json.txt	/*config-json*
 config-json-adding-a-schema	config-json.txt	/*config-json-adding-a-schema*
 config-json-other-settings	config-json.txt	/*config-json-other-settings*

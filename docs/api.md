@@ -23,6 +23,7 @@ One page per module in `lua/utils/`, generated from the code's comments: what ea
 | [`utils.format`](api/format.md) | :FormatAs [filetype] and grF: format the selected lines as another filetype, for example XML or JSON inside a log file. |
 | [`utils.git`](api/git.md) | Git keys: hunk motions that leave diff mode's ]c and [c alone, and the gitsigns keys set per buffer. |
 | [`utils`](api/utils.md) | `Utils.<name>` loads lua/utils/\<name>.lua on first use. |
+| [`utils.jira`](api/jira.md) | Turns bare issue keys in Markdown into links. |
 | [`utils.lsp`](api/lsp.md) | LSP helpers: what each server was started with, the :LspInfo report built from it, the tools mason installs, and the client capabilities every server gets. |
 | [`utils.msvc`](api/msvc.md) | The MSVC toolchain environment from vcvarsall.bat, which Visual Studio and its Developer Command Prompt set up before running compilers. |
 | [`utils.notes`](api/notes.md) | The Obsidian vault's side of obsidian.nvim (lua/plugins/notes/obsidian.lua): where the vault is, how a new note is named, and the buffer settings that keep Obsidian and Obsidian Sync from seeing anything Obsidian wouldn't write. |

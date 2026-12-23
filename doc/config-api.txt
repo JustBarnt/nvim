@@ -73,6 +73,8 @@ Module                                  What it is
                                         gitsigns keys set per buffer.
 `utils` |config-api-utils|              `Utils.<name>` loads
                                         lua/utils/<name>.lua on first use.
+`utils.jira` |config-api-jira|          Turns bare issue keys in Markdown into
+                                        links.
 `utils.lsp` |config-api-lsp|            LSP helpers: what each server was
                                         started with, the :LspInfo report
                                         built from it, the tools mason

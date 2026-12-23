@@ -97,6 +97,9 @@ SVN |config-svn|            `config-svn`            gitsigns-like signs, hunk
                                                     keys, statusline counts
                                                     and blame for SVN working
                                                     copies
+Jira links |config-jira|    `config-jira`           Bare issue keys in
+                                                    Markdown become links as
+                                                    you leave insert mode
 Obsidian |config-obsidian|  `config-obsidian`       obsidian.nvim for the
                                                     SecondBrain vault: daily
                                                     notes, links, renames, and

@@ -43,6 +43,36 @@ autocmd("VimLeavePre", {
   end,
 })
 
+-- Not in Obsidian: an edit made under its plugin would cloud the open synchronisation error.
+if not vim.g.obsidian then
+  local jira_links = augroup("barnt/jira_links", { clear = true })
+  autocmd("InsertEnter", {
+    group = jira_links,
+    desc = "Remember the buffer's state before the insert",
+    callback = function(event)
+      vim.b[event.buf].jira_tick = vim.api.nvim_buf_get_changedtick(event.buf)
+    end,
+  })
+  autocmd("InsertLeave", {
+    group = jira_links,
+    desc = "Link the issue keys typed in Markdown",
+    callback = function(event)
+      local bo = vim.bo[event.buf]
+      if bo.filetype ~= "markdown" or bo.buftype ~= "" or not bo.modifiable then
+        return
+      end
+      -- Without a change, '[ and '] still mark an earlier one.
+      if vim.b[event.buf].jira_tick == vim.api.nvim_buf_get_changedtick(event.buf) then
+        return
+      end
+      local first, last = vim.fn.line("'["), vim.fn.line("']")
+      if first > 0 and last >= first then
+        Utils.jira.link(event.buf, first, last)
+      end
+    end,
+  })
+end
+
 autocmd("TextYankPost", {
   group = augroup("barnt/yank", { clear = true }),
   desc = "Highlight yanked text",
