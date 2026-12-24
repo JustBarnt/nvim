@@ -21,7 +21,6 @@ elseif not vim.g.obsidian then
   require("user.keymaps_terminal")
   require("user.commands")
   require("user.diagnostics")
-  Utils.focus.setup()
   Utils.vcxproj.setup()
 end
 

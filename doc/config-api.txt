@@ -29,25 +29,6 @@ Module                                  What it is
                                         the breakpoint margin click, and the
                                         adapters and launch configs per
                                         language (C, C++ and PHP here).
-`utils.dataflow.core`                   The parts of pass 1 every language
-|config-api-dataflow.core|              shares: units, variables, occurrences,
-                                        writes, and the helpers the language
-                                        rules build on.
-`utils.dataflow.cpp`                    C++ rules for the data flow analysis.
-|config-api-dataflow.cpp|
-`utils.dataflow.cs`                     C# rules for the data flow analysis.
-|config-api-dataflow.cs|
-`utils.dataflow` |config-api-dataflow|  Information flow inside one function:
-                                        which parts of it feed the value under
-                                        the cursor, or are fed by it.
-`utils.dataflow.js`                     JavaScript and TypeScript rules for
-|config-api-dataflow.js|                the data flow analysis (the
-                                        javascript, typescript and tsx
-                                        grammars share them).
-`utils.dataflow.lua`                    Lua rules for the data flow analysis:
-|config-api-dataflow.lua|               what each construct reads and writes.
-`utils.dataflow.php`                    PHP rules for the data flow analysis.
-|config-api-dataflow.php|
 `utils.dotnet` |config-api-dotnet|      Which MSBuild easy-dotnet's server
                                         loads, chosen once at startup from the
                                         projects in the folder Neovim opens
@@ -60,10 +41,6 @@ Module                                  What it is
                                         whole, for the picker's preview of
                                         files too big to load
                                         (lua/plugins/ui/snacks.lua).
-`utils.focus` |config-api-focus|        Focus mode: fades the parts of a
-                                        function that neither feed nor are fed
-                                        by the value under the cursor, so the
-                                        code that matters stands out.
 `utils.format` |config-api-format|      :FormatAs [filetype] and grF: format
                                         the selected lines as another
                                         filetype, for example XML or JSON
