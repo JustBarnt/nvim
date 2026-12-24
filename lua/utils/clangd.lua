@@ -482,7 +482,7 @@ end
 ---@param solution string a .sln, .slnx or .vcxproj
 ---@return boolean
 local function has_dotnet(solution)
-  for _, project in ipairs(require("utils.solution").projects(solution)) do
+  for _, project in ipairs(require("slnview").projects(solution)) do
     if project.type == "csharp" or project.type == "vb" or project.type == "fsharp" then
       return true
     end

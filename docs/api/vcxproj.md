@@ -12,7 +12,7 @@ Source: `lua/utils/vcxproj.lua`. Generated from its comments by `scripts/docs/ap
 
 `vcxproj.projects(path)`
 
-The .vcxproj files of a solution (.sln or .slnx), or the project itself. Absolute, normalized paths, in the order the solution's tree shows them (lua/utils/solution.lua).
+The .vcxproj files of a solution (.sln or .slnx), or the project itself. Absolute, normalized paths, in the order the solution's tree shows them (slnview.nvim).
 
 | Parameter | Type | Description |
 | --- | --- | --- |
@@ -276,7 +276,7 @@ Writes the database for a solution and Configuration|Platform: every project que
 | `solution` | `string` |  |
 | `config` | `string` |  |
 
-Defined at line 521.
+Defined at line 510.
 
 ### `finish`
 
@@ -291,7 +291,7 @@ Once every project's query is back: merges their entries (a file in two projects
 | `results` | `utils.vcxproj.Result[]` |  |
 | `notes` | `string[]` |  |
 
-Defined at line 570.
+Defined at line 559.
 
 ### `root`
 
@@ -305,7 +305,7 @@ The clangd root a solution's files get: their root marker, as after/lsp/clangd.l
 
 - Returns `string`
 
-Defined at line 604.
+Defined at line 593.
 
 ### `stale`
 
@@ -319,7 +319,7 @@ Projects changed since the database in `dir` was written, when it came from this
 
 - Returns `string[]`
 
-Defined at line 615.
+Defined at line 604.
 
 ### `command`
 
@@ -332,7 +332,7 @@ Defined at line 615.
 | `arg` | `string` |  |
 | `ask` | `boolean` |  |
 
-Defined at line 635.
+Defined at line 624.
 
 ### `setup`
 
@@ -340,7 +340,7 @@ Defined at line 635.
 
 :VcxprojDatabase and \<leader>cV. Terminal only (init.lua calls it outside VSNeo): Visual Studio has its own IntelliSense, and VSNeo runs no clangd.
 
-Defined at line 681.
+Defined at line 670.
 
 ## Internal functions
 

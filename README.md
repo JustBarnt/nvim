@@ -34,7 +34,7 @@ feature, the keymaps and a reference for the code.
    parsers from `nvim-data` and never installs them, so run the terminal Neovim first.
 
 ## Features
-- The explorer shows a Visual Studio solution as Solution Explorer does: [docs/solution-view.md](docs/solution-view.md)
+- The explorer shows a Visual Studio solution as Solution Explorer does ([slnview.nvim](https://github.com/JustBarnt/slnview.nvim)): [docs/solution-view.md](docs/solution-view.md)
 - Focus mode ([throughline.nvim](https://github.com/JustBarnt/throughline.nvim)) fades the code outside the data flow of the value under the cursor: [docs/features/focus.md](docs/features/focus.md)
 - Compilation databases and toolchains for clangd, from CMake or from `.vcxproj` projects:
   [docs/features/clangd.md](docs/features/clangd.md), [docs/features/vcxproj.md](docs/features/vcxproj.md)

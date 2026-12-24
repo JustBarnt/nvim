@@ -43,7 +43,7 @@ local function read(path)
 end
 
 --- The .vcxproj files of a solution (.sln or .slnx), or the project itself. Absolute, normalized paths, in the order
---- the solution's tree shows them (lua/utils/solution.lua).
+--- the solution's tree shows them (slnview.nvim).
 ---@param path string
 ---@return string[]
 function M.projects(path)
@@ -52,7 +52,7 @@ function M.projects(path)
     return { path }
   end
   local found = {}
-  for _, project in ipairs(require("utils.solution").projects(path)) do
+  for _, project in ipairs(require("slnview").projects(path)) do
     if project.type == "cpp" then
       table.insert(found, project.path)
     end
@@ -500,18 +500,7 @@ end
 ---@param dir string
 ---@return string[] candidates in the nearest folder that has any
 function M.find(dir)
-  for _, kind in ipairs { "%.slnx?$", "%.vcxproj$" } do
-    local found = vim.fs.find(function(name)
-      return name:lower():match(kind) ~= nil
-    end, { path = dir, upward = true, limit = math.huge })
-    if #found > 0 then
-      local nearest = vim.fs.dirname(found[1])
-      return vim.tbl_filter(function(path)
-        return vim.fs.dirname(path) == nearest
-      end, vim.tbl_map(vim.fs.normalize, found))
-    end
-  end
-  return {}
+  return require("slnview").find(dir)
 end
 
 --- Writes the database for a solution and Configuration|Platform: every project queried at once, entries merged (a
