@@ -36,6 +36,13 @@ end
 
 vim.opt.rtp:prepend(mini_path)
 vim.opt.rtp:prepend(root)
+-- slnview.nvim, which utils.vcxproj and utils.clangd require: its checkout, else the copy lazy.nvim cloned for a child.
+for _, path in ipairs { "D:/Personal/Github/slnview.nvim", cache .. "/xdg/data/nvim-data/lazy/slnview.nvim" } do
+  if vim.uv.fs_stat(path) then
+    vim.opt.rtp:append(path)
+    break
+  end
+end
 -- Set by scripts/check.ps1: the real data folder's site, for parsers Neovim doesn't bundle (PHP). Appended, so it only
 -- adds what the test folders lack; nothing is installed there.
 if vim.env.NVIM_TEST_PARSERS and vim.env.NVIM_TEST_PARSERS ~= "" then

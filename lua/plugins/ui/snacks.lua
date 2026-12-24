@@ -130,13 +130,44 @@ local function preview_with_line_count(ctx)
   return Snacks.picker.preview.file(ctx)
 end
 
+--- The sources of slnview.nvim (:h slnview) with this config's settings over them: the line count in the preview title,
+--- ignored files in the explorer, and "A" for a new .NET item.
+---@param sources table<string, snacks.picker.Config> picker.sources, changed in place
+local function add_slnview(sources)
+  local slnview = require("slnview.snacks").sources {
+    explorer_actions = {
+      -- "A" in the explorer: a new .NET item (class, interface, ...) through easy-dotnet, in the folder under the
+      -- cursor, then select it.
+      explorer_add_dotnet = function(picker)
+        local dir = picker:dir()
+        require("easy-dotnet").create_new_item(dir, function(item_path)
+          local tree = require("snacks.explorer.tree")
+          local actions = require("snacks.explorer.actions")
+          tree:open(dir)
+          tree:refresh(dir)
+          actions.update(picker, { target = item_path })
+          picker:focus()
+        end)
+      end,
+    },
+  }
+  local mine = {
+    solution_files = { preview = preview_with_line_count },
+    solution_grep = { preview = preview_with_line_count },
+    explorer = { ignored = true, win = { list = { keys = { ["A"] = "explorer_add_dotnet" } } } },
+  }
+  for name, source in pairs(slnview) do
+    sources[name] = vim.tbl_deep_extend("force", source, mine[name])
+  end
+end
+
 -- stylua: ignore
 local keys = {
   -- Most used
   { "<leader>.",  function() Snacks.scratch.open() end,              desc = "Scratch Buffer" },
   { "<leader>e",  function() Snacks.explorer() end,                  desc = "File Explorer" },
   { "<leader>:",  function() Snacks.picker.command_history() end,    desc = "Command History" },
-  { "g/",         function() Utils.solution_files.grep() end,        desc = "Grep (solution or folder)" },
+  { "g/",         "<Plug>(SlnviewGrep)",                             desc = "Grep (solution or folder)" },
   { "[[",         function() Snacks.words.jump(-vim.v.count1) end,   desc = "Previous Reference" },
   { "]]",         function() Snacks.words.jump(vim.v.count1) end,    desc = "Next Reference" },
 
@@ -145,7 +176,7 @@ local keys = {
   { "<leader>bo", function() Snacks.bufdelete.other() end,           desc = "Delete Other Buffers" },
 
   -- Find
-  { "<leader>ff", function() Utils.solution_files.files() end,       desc = "Files (solution or folder)" },
+  { "<leader>ff", "<Plug>(SlnviewFiles)",                            desc = "Files (solution or folder)" },
   { "<leader>fp", function() Snacks.picker.projects() end,           desc = "Projects" },
 
   -- Git
@@ -156,7 +187,7 @@ local keys = {
   { "<leader>s/", function() Snacks.picker.search_history() end,     desc = "Search History" },
   { "<leader>sl", function() Snacks.picker.lines() end,              desc = "Buffer Lines" },
   { "<leader>sb", function() Snacks.picker.grep_buffers() end,       desc = "Grep Buffers" },
-  { "<leader>sw", function() Utils.solution_files.grep_word() end,   desc = "Grep Word (solution or folder)" },
+  { "<leader>sw", "<Plug>(SlnviewGrepWord)",                         desc = "Grep Word (solution or folder)" },
   { "<leader>sd", function() Snacks.picker.diagnostics_buffer() end, desc = "Buffer Diagnostics" },
   { "<leader>sh", function() Snacks.picker.help() end,               desc = "Help Pages" },
   { "<leader>sH", function() Snacks.picker.highlights() end,         desc = "Highlights" },
@@ -182,6 +213,7 @@ return {
   priority = 1000,
   lazy = false,
   keys = keys,
+  dependencies = { "justbarnt/slnview.nvim" },
   ---@type snacks.Config
   opts = {
     animate = { enabled = true },
@@ -231,84 +263,6 @@ return {
         grep = { preview = preview_with_line_count },
         grep_word = { preview = preview_with_line_count },
         grep_buffers = { preview = preview_with_line_count },
-        -- <leader>ff when a solution is loaded: the solution's files (lua/utils/solution_files.lua). <A-s> or S switch
-        -- to the folder view, the files picker. show_project: each row ends with its projects' names, which typing
-        -- matches too.
-        solution_files = {
-          show_project = true,
-          -- Projects load after the picker opens, so it often starts with no rows; Snacks closes an empty picker
-          -- ("No results") unless this is set, as its own files source does.
-          show_empty = true,
-          finder = function(opts, ctx)
-            return Utils.solution_files.finder(opts, ctx)
-          end,
-          format = function(item, picker)
-            return Utils.solution_files.format(item, picker)
-          end,
-          preview = preview_with_line_count,
-          win = Utils.solution_files.win,
-          actions = Utils.solution_files.actions,
-        },
-        -- g/ and <leader>sw when a solution is loaded: grep in the solution's files only, waiting until every project
-        -- is read. Rows as Snacks' grep draws them, no project names. ignored and hidden: the solution lists a file
-        -- deliberately, git-ignored (a generated header) or not; transform drops whatever it doesn't list.
-        solution_grep = {
-          finder = function(opts, ctx)
-            return Utils.solution_files.grep_finder(opts, ctx)
-          end,
-          transform = function(item, ctx)
-            return Utils.solution_files.keep(item, ctx)
-          end,
-          format = "file",
-          preview = preview_with_line_count,
-          regex = true,
-          live = true,
-          supports_live = true,
-          show_empty = true,
-          ignored = true,
-          hidden = true,
-          win = Utils.solution_files.win,
-          actions = Utils.solution_files.actions,
-        },
-        -- The explorer has a second mode, the solution view (lua/utils/solution_view.lua): S switches. Its finder,
-        -- formatter, config hook and actions run Snacks' own in the file view and the solution view's otherwise.
-        explorer = {
-          ignored = true,
-          finder = function(opts, ctx)
-            return require("utils.solution_view").finder(opts, ctx)
-          end,
-          format = function(item, picker)
-            return require("utils.solution_view").format(item, picker)
-          end,
-          config = function(opts)
-            return require("utils.solution_view").config(opts)
-          end,
-          win = {
-            list = {
-              keys = {
-                ["A"] = "explorer_add_dotnet",
-                ["S"] = "solution_toggle_mode",
-                -- Which solution, when the folder holds several.
-                ["gs"] = "solution_choose",
-              },
-            },
-          },
-          actions = require("utils.solution_view").actions {
-            -- "A" in the explorer: a new .NET item (class, interface, ...) through easy-dotnet, in the folder
-            -- under the cursor, then select it.
-            explorer_add_dotnet = function(picker)
-              local dir = picker:dir()
-              require("easy-dotnet").create_new_item(dir, function(item_path)
-                local tree = require("snacks.explorer.tree")
-                local actions = require("snacks.explorer.actions")
-                tree:open(dir)
-                tree:refresh(dir)
-                actions.update(picker, { target = item_path })
-                picker:focus()
-              end)
-            end,
-          },
-        },
       },
       win = {
         preview = {
@@ -339,4 +293,9 @@ return {
     },
     words = { enabled = true },
   },
+  -- The plugin's sources can only be required once it is on the runtimepath, so they join the options here.
+  config = function(_, opts)
+    add_slnview(opts.picker.sources)
+    require("snacks").setup(opts)
+  end,
 }

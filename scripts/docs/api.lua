@@ -15,7 +15,7 @@ local M = {}
 
 ---@class docs.api.Entry
 ---@field kind "function"|"value"|"type"
----@field name string as shown: "solution.read", "read", "solution.max_scan", "utils.solution.Node"
+---@field name string as shown: "cmake.read", "read", "cmake.presets", "utils.cmake.Preset"
 ---@field args? string a function's parameter list
 ---@field public boolean
 ---@field desc string[] description lines (a blank one between paragraphs, "  "-led ones verbatim)
@@ -25,8 +25,8 @@ local M = {}
 ---@field line integer
 
 ---@class docs.api.Module
----@field name string require path: "utils.solution"
----@field short string what its public names start with: "solution"
+---@field name string require path: "utils.cmake"
+---@field short string what its public names start with: "cmake"
 ---@field file string path from the repo root, with /
 ---@field intro string[]
 ---@field entries docs.api.Entry[]
@@ -164,7 +164,7 @@ end
 
 --- Reads one module.
 ---@param root string
----@param rel string "lua/utils/solution.lua"
+---@param rel string "lua/utils/cmake.lua"
 ---@return docs.api.Module
 function M.read(root, rel)
   local lines = vim.fn.readfile(root .. "/" .. rel)

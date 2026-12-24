@@ -234,7 +234,7 @@ What the command does for its user is on [Visual Studio projects for clangd](fea
 1. The solution: the argument, else [`find`](api/vcxproj.md#find) from the current file's folder (or the working
    directory): the nearest folder at or above it with a `.slnx` or `.sln`, else the nearest at or above it with a
    `.vcxproj`. Several: a picker.
-2. Its C++ projects, in the solution's order, from `Utils.solution`, the solution view's reader.
+2. Its C++ projects, in the solution's order, from `require("slnview")`, the solution view's reader.
 3. The configuration: the one remembered for the solution, by its path, else by its file name. Otherwise a picker of
    the projects' `Configuration|Platform` pairs, remembered both ways. `!` asks again.
 4. MSBuild from the newest Visual Studio, found with `vswhere` ([`msbuild`](api/vcxproj.md#msbuild)).
@@ -277,95 +277,15 @@ generates while it builds exist only after one build, as in Visual Studio; the c
 
 ## The solution view
 
-What the view does for its user is on [Solution view](solution-view.md). It has three layers:
+It is the plugin [slnview.nvim](https://github.com/JustBarnt/slnview.nvim), whose `docs/architecture.md` says how it
+reads solutions, keeps the view's state and uses Snacks' internals. What it does for its user is on
+[Solution view](solution-view.md).
 
-| Layer | Code | Holds |
-| --- | --- | --- |
-| Reading | [`utils.solution`](api/solution.md) | Solutions and project items as a tree of nodes, from the files as text |
-| State and rows | [`utils.solution_view`](api/solution_view.md), first half | Open nodes per solution, the rows the picker shows, the way to a file |
-| Mode switch | [`utils.solution_view`](api/solution_view.md), from "The mode switch" on | The finder, formatter, actions and config hook Snacks' explorer calls |
+This config depends on it in two places:
 
-`lua/plugins/ui/snacks.lua` points the explorer's `finder`, `format` and `config` at the module, wraps its actions,
-and maps `S` and `gs`.
-
-### Reading solutions and projects
-
-[`read`](api/solution.md#read) parses a `.sln` (its `Project(...)` lines and the `NestedProjects` section, where a
-project of type `2150E333-...` is a solution folder) or a `.slnx` (`Folder` names, whose paths give the nesting).
-Project types come from the file extension. Node ids are stable between reads, so the open nodes survive a re-read.
-
-[`items`](api/solution.md#items) reads what one project holds when the view first opens it: filters for a
-`.vcxproj`, folders for C#, VB and F#. It is cached while the project file (and its `.filters`) keep their
-modification time, read to the nanosecond so two saves in one second still count. An SDK project's folder is
-scanned every time, since its files are the folder's; the scan stops at `max_scan` files.
-
-### State and rows
-
-[`state`](api/solution_view.md#state) keeps one state per solution for the session: the tree, the open node ids, the
-file last followed, which projects were read. A changed solution file is read again, and the open ids carry over.
-[`items`](api/solution_view.md#items) turns the open part of the tree into rows shaped as Snacks' tree formatter
-reads them (`parent`, `last`, `open`, `dir`, `file`). [`reveal`](api/solution_view.md#reveal) opens the way to a file
-and records the project's own spelling of its path, so Snacks' reveal, which compares `item.file` exactly, finds the
-row.
-
-### The mode switch
-
-Each explorer picker has a mode, `file` or `solution`, and a solution, kept in a table with weak keys by picker
-([`picker_state`](api/solution_view.md#picker_state)) and worked out again when its working directory changes.
-
-- [`finder`](api/solution_view.md#finder): Snacks' explorer finder in file mode; the solution's rows in solution mode.
-  It also starts the explorer's `follow_file` autocmds (`get_state`), follows the main window's file, starts the git
-  read, and during a search returns the whole tree and loads the unread projects.
-- [`actions`](api/solution_view.md#actions): every explorer action wrapped, running ours in solution mode and Snacks'
-  otherwise; plus `solution_toggle_mode` (`S`) and `solution_choose` (`gs`).
-- [`config`](api/solution_view.md#config): Snacks' own config hook first, which sets `actions.confirm`, then ours over
-  it.
-
-Every solution-mode call into Snacks runs inside [`guard`](api/solution_view.md#guard), a `pcall`. The first failure
-sets `M.broken`: one warning names the step and points at Snacks' changelog and `lua/snacks/explorer/`, and from then
-on every wrapper falls through to Snacks' own code for the session. The Snacks internals used are listed at the top of
-the mode switch, and the test "Snacks internals the solution view uses" checks each one still exists.
-
-### Marks and redraws
-
-Snacks keeps git status and diagnostics on its file tree, which covers only the working directory, and a solution's
-files can lie outside it. So the view keeps its own:
-
-- Git: [`git_update`](api/solution_view.md#git_update) runs `git status` per repository in the background, with the
-  arguments Snacks' explorer uses (`--porcelain=v1 --ignored=matching -z -unormal`), when the last read is older than
-  `git_ttl` (30 s) or marked dirty by a save inside the repository or the focus coming back.
-  [`parse_git_status`](api/solution_view.md#parse_git_status) skips the old path that follows a rename.
-- Diagnostics: [`severities`](api/solution_view.md#severities) walks `vim.diagnostic.get()` once per redraw, not per
-  row.
-
-`BufWritePost`, `FocusGained` and `DiagnosticChanged` restart one 200 ms timer, so a burst is one redraw. In insert
-mode the redraw waits for `InsertLeave`.
-
-During a search, [`load_all`](api/solution_view.md#load_all) reads the projects not read yet, `load_slice_ms` (10 ms)
-at a time and at least one project per slice, with a 1 ms timer between slices.
-
-When the folder holds several solutions and none was chosen, the finder asks which, after the explorer settles: it
-checks every 20 ms whether the explorer is done and focused, and asks after 50 checks whatever the state.
-
-Measured with every project loaded: wxWidgets' `wx_vc17.sln`, 26 projects and 2,008 files, in 750 ms; its
-`samples_vc18.slnx`, 130 projects and 2,270 files, in 1.7 s. Opening one project costs 13 to 29 ms, so projects are
-read when they are opened.
-
-Decisions:
-
-| Chosen | Why |
-| --- | --- |
-| One picker with two modes, its finder and actions dispatching on the mode | One window that swaps its contents, as Visual Studio's Switch Views does. A new explorer would have redone Snacks' file operations, watcher, git and diagnostics; two pickers swapped flashed on every switch |
-| Snacks internals allowed, each listed and guarded | Snacks rarely changes them, and a Snacks update must never take the explorer down |
-| Read only | Rewriting `.vcxproj` and `.filters` without upsetting Visual Studio needs its own design |
-| Project files read as text, no MSBuild | The view opens at once, even for 130 projects |
-| A question for several solutions, remembered per folder | Tried first: the first in the folder's listing, which picked one silently |
-| Search rows skip the "(not on disk)" check | 2,270 file checks were 130 of the 157 ms a search took to start on the wxWidgets samples; now 22 ms |
-| Background loading on a timer, not `vim.schedule` | Callbacks scheduled while Neovim runs its queue run in the same pass: the whole load ran without a turn for keys (218 ms). A timer gives the event loop a turn; now 25 ms at most |
-| The question asked once the explorer settles | Asked at once, Snacks' select opened while the explorer was still opening; the explorer then took the focus and the question closed as if cancelled |
-| Matches keep their parents only while searching | With `keep_parents` on, the matcher moves the cursor to the first match when it finishes, which undid every cursor move after a redraw |
-| One project icon in the language's colour, ` (Project)` after the name | A language icon read as a file |
-| The project highlight copied from `SnacksPickerDirectory` when the first row is drawn | A link can't add bold, and the module loads before Snacks defines its groups |
+- `lua/plugins/ui/snacks.lua` merges `require("slnview.snacks").sources()` into `picker.sources`, with its own preview,
+  `ignored = true` and the `A` action.
+- [`utils.vcxproj`](api/vcxproj.md) and [`utils.clangd`](api/clangd.md) read solutions through `require("slnview")`.
 
 ## Overseer templates
 

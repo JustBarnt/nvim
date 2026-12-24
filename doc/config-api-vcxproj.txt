@@ -27,7 +27,7 @@ Public functions                         *config-api-vcxproj-public-functions*
 
 The .vcxproj files of a solution (.sln or .slnx), or the project itself.
 Absolute, normalized paths, in the order the solution's tree shows them
-(lua/utils/solution.lua).
+(slnview.nvim).
 
 Parameter  Type      Description
 ---------  --------  -----------
@@ -351,7 +351,7 @@ Parameter   Type      Description
 `solution`  `string`
 `config`    `string`
 
-Defined at line 521.
+Defined at line 510.
 
 ------------------------------------------------------------------------------
 `finish`                                           *config-api-vcxproj-finish*
@@ -371,7 +371,7 @@ Parameter   Type                      Description
 `results`   `utils.vcxproj.Result[]`
 `notes`     `string[]`
 
-Defined at line 570.
+Defined at line 559.
 
 ------------------------------------------------------------------------------
 `root`                                               *config-api-vcxproj-root*
@@ -388,7 +388,7 @@ Parameter   Type      Description
 
 - Returns `string`
 
-Defined at line 604.
+Defined at line 593.
 
 ------------------------------------------------------------------------------
 `stale`                                             *config-api-vcxproj-stale*
@@ -404,7 +404,7 @@ Parameter  Type      Description
 
 - Returns `string[]`
 
-Defined at line 615.
+Defined at line 604.
 
 ------------------------------------------------------------------------------
 `command`                                         *config-api-vcxproj-command*
@@ -419,7 +419,7 @@ Parameter  Type       Description
 `arg`      `string`
 `ask`      `boolean`
 
-Defined at line 635.
+Defined at line 624.
 
 ------------------------------------------------------------------------------
 `setup`                                             *config-api-vcxproj-setup*
@@ -429,7 +429,7 @@ Defined at line 635.
 :VcxprojDatabase and <leader>cV. Terminal only (init.lua calls it outside
 VSNeo): Visual Studio has its own IntelliSense, and VSNeo runs no clangd.
 
-Defined at line 681.
+Defined at line 670.
 
 ==============================================================================
 Internal functions                     *config-api-vcxproj-internal-functions*
