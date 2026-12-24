@@ -90,7 +90,7 @@ end
 
 T["components"]["branch: gitsigns' in git, the SVN branch and mini.diff's counts in SVN, nothing elsewhere"] = function()
   eq(component("branch"), vim.NIL)
-  child.lua([[vim.b.svn_branch = "feature-x"; vim.b.minidiff_summary = { add = 2, change = 0, delete = 1 }]])
+  child.lua([[vim.b.svnsigns_branch = "feature-x"; vim.b.minidiff_summary = { add = 2, change = 0, delete = 1 }]])
   eq(component("branch"):match("feature%-x.*$"), "feature-x +2 -1")
   child.lua([[vim.b.gitsigns_head = "main"; vim.b.gitsigns_status_dict = { added = 1, changed = 3, removed = 0 }]])
   eq(component("branch"):match("main.*$"), "main +1 ~3")

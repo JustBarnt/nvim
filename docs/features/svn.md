@@ -1,22 +1,14 @@
 # SVN
 
 Files in an SVN working copy get what gitsigns gives files in a Git repository: signs for added, changed and deleted
-lines, hunk keys, the branch and counts in the statusline, and the current line's blame. The changes are measured
-against BASE, the copy svn keeps under `.svn`, so everything but blame works without the server.
+lines, hunk keys, the branch and counts in the statusline, and the current line's blame.
+[svn-signs.nvim](https://github.com/justbarnt/svn-signs.nvim) does the SVN side, as a source for mini.diff;
+`:h svnsigns` has its commands, options, blame and Lua API.
 
 The terminal only, and only where `svn` is on the `PATH`. Git files stay with gitsigns.
 
-Code: [`utils.svn`](../api/svn.md) (`lua/utils/svn.lua`), the mini.diff spec in `lua/plugins/git/svn.lua`, and the
-statusline's branch item in [`utils.statusline`](../api/statusline.md).
-
-## Signs
-
-mini.diff draws the signs in the same column and with the same `▎` as gitsigns. A file svn doesn't know yet
-(`?` in `svn status`) or has scheduled for adding (`A`) shows every line as added; an ignored file shows nothing. A new
-file gets its signs once it is written.
-
-The signs follow `svn update`, `svn commit` and `svn revert`, from Neovim or from outside it (TortoiseSVN included):
-each of them writes `.svn\wc.db`, and a change there reads BASE again for every open file of that working copy.
+The config's part: `lua/plugins/git/svn.lua` sets mini.diff up and maps the keys, and the statusline's branch item is in
+[`utils.statusline`](../api/statusline.md).
 
 ## Keys
 
@@ -37,14 +29,4 @@ The same keys as in a Git buffer, set on the buffer. SVN has no index, so there 
 ## Statusline
 
 The branch item shows the working copy's branch and the buffer's `+` added, `~` changed and `-` removed line counts,
-as it does for Git. With the `^/<Project>/trunk`, `branches/<name>`, `tags/<name>` layout, in any case, the branch is
-`trunk`, the branch's name, or `tags/<name>`; any other layout shows the repository path.
-
-## Blame
-
-The current line's blame shows at its end when the cursor rests, as gitsigns' does:
-`<author> | <time ago> - <first line of the log message>`. A line that differs from BASE shows `Not committed yet`.
-
-Blame asks the server: the first time in each buffer, `svn blame` runs for the whole file, and `svn log` for each
-revision as its line is reached. Both answers are kept until BASE changes. When the server can't be reached, committed
-lines show no blame; the signs and `Not committed yet` still work.
+as it does for Git.
