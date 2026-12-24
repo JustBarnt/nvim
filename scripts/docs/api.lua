@@ -171,8 +171,8 @@ function M.read(root, rel)
   local name = rel:gsub("^lua/", ""):gsub("%.lua$", ""):gsub("/init$", ""):gsub("/", ".")
   local short = name:match("([^.]+)$")
   local module = { name = name, short = short, file = rel, intro = intro_of(lines), entries = {} }
-  -- The module's table is whatever it returns: M almost everywhere, R in the dataflow language rules, whose R.variable
-  -- and R.body are the interface the analysis calls.
+  -- The module's table is whatever it returns: M almost everywhere, but a module may name it for what it holds (R for
+  -- a table of rules).
   local mod = "M"
   for i = #lines, 1, -1 do
     local returned = lines[i]:match("^return ([%a_][%w_]*)%s*$")

@@ -7,10 +7,8 @@ map("n", "<leader>|", "<C-w>v", { desc = "Split Window Right" })
 -- Lazy
 map("n", "<leader>l", "<CMD>Lazy<CR>", { desc = "Lazy" })
 
--- Focus mode (lua/utils/focus.lua): on by default, this turns it off and on everywhere.
-map("n", "<leader>uf", function()
-  Utils.focus.toggle()
-end, { desc = "Toggle: Focus Mode" })
+-- Focus mode (throughline.nvim): on by default, this turns it off and on everywhere.
+map("n", "<leader>uf", "<Plug>(ThroughlineToggle)", { desc = "Toggle: Focus Mode" })
 
 -- The cheat sheet (lua/utils/cheatsheet.lua): every key with a description, on a card per which-key group.
 map("n", "<leader>sk", function()
