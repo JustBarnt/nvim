@@ -109,6 +109,9 @@ autocmd("FileType", {
     "help", "lspinfo", "notify",
   },
   callback = function(event)
+    if event.match == "help" and vim.bo[event.buf].buftype ~= "help" then
+      return
+    end
     vim.bo[event.buf].buflisted = false
     vim.schedule(function()
       vim.keymap.set("n", "q", function()
