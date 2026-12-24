@@ -73,6 +73,7 @@ return {
       callback = function()
         vim.schedule(function()
           pcall(nvim_bufferline)
+          vim.cmd.redrawtabline()
         end)
       end,
     })
