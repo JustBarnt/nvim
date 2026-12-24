@@ -134,8 +134,8 @@ Defined at line 177.
 `components.branch()`
 
 The branch and the buffer's added, changed and removed counts, from buffer
-variables: gitsigns' in a git repository, else the SVN source's branch and
-mini.diff's summary (lua/utils/svn.lua). No call of its own, and nothing
+variables: gitsigns' in a git repository, else svn-signs.nvim's branch and
+mini.diff's summary (:h svnsigns-variables). No call of its own, and nothing
 outside a repository or working copy. A count of 0 is left out.
 
 Defined at line 185.

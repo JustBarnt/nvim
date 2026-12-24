@@ -180,12 +180,12 @@ function components.mode()
 end
 
 --- The branch and the buffer's added, changed and removed counts, from buffer variables: gitsigns' in a git
---- repository, else the SVN source's branch and mini.diff's summary (lua/utils/svn.lua). No call of its own, and
+--- repository, else svn-signs.nvim's branch and mini.diff's summary (:h svnsigns-variables). No call of its own, and
 --- nothing outside a repository or working copy. A count of 0 is left out.
 function components.branch()
   local head, diff = vim.b.gitsigns_head, vim.b.gitsigns_status_dict or {}
   if not head or head == "" then
-    head = vim.b.svn_branch
+    head = vim.b.svnsigns_branch
     local summary = vim.b.minidiff_summary or {}
     diff = { added = summary.add, changed = summary.change, removed = summary.delete }
   end
