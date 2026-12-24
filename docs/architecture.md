@@ -503,34 +503,9 @@ Decisions:
 
 ## Notepad++ lines
 
-What the user sees is on [Notepad++ line numbers](features/npp.md). The code is `lua/utils/npp.lua`.
-
-Notepad++ ends a line at every CRLF, LF or lone CR. Neovim reads a file with one line ending, so a lone CR inside a
-line is a character, and each one puts Neovim's line numbers one behind. The module maps between the two without
-changing the buffer:
-
-1. On `BufReadPost` of a `.log` file, [`build`](api/npp.md#build) runs `rg` on the file on disk, in the background:
-   a CR not followed by LF (a PCRE2 lookahead), with `--text` so binary bytes don't stop it. The output is the sorted
-   list of Neovim lines that hold a lone CR, one entry per CR, parsed in plain Lua as it arrives in chunks.
-2. [`npp_line`](api/npp.md#npp_line): the Notepad++ line of a position is its Neovim line, plus the lone CRs on earlier
-   lines (a binary search in the list), plus those before the cursor in its own line.
-3. [`position`](api/npp.md#position) goes the other way, for `:NppLine`, with a binary search over Neovim lines.
-4. A write rebuilds the index; a wiped buffer forgets it. The statusline item has score 75 in `Utils.statusline`'s
-   layout.
-
-The index is used only while the buffer is unmodified ([`ready`](api/npp.md#ready)). Under `fileformat=unix`, a CR at
-the end of a line is part of a CRLF and ends the line in Notepad++ too, so it doesn't count.
-
-Measured on a 0.83 GB log: the index in 1.1 s, the longest freeze 48 ms, the statusline item 0.002 ms.
-
-Decisions:
-
-| Chosen | Why |
-| --- | --- |
-| Map the numbers, keep the buffer as read | Changing the line endings would change the file |
-| `rg` on the file, in the background | Logs run to several GB; Neovim never scans the text |
-| `modified`, not `b:changedtick`, says the index still fits | Plugins bump the tick after a read without changing the text |
-| `.log` files only | Logs are the files whose Notepad++ line numbers get passed on |
+The code is its own plugin, npp-lines.nvim ([Notepad++ line numbers](features/npp.md)); `:h npplines-index` says how it
+finds the lines. Why the numbers are mapped and the buffer left as read: changing the line endings would change the
+file. Measured on a 0.83 GB log: the index in 1.1 s, the longest freeze 48 ms, the statusline item 0.002 ms.
 
 ## Focus mode and the data flow analysis
 

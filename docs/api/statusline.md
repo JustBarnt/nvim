@@ -29,7 +29,7 @@ Defined at line 49.
 
 The whole line, as 'statusline' evaluates it: every component built and measured, M.fit choosing what fits the window's width by score, then the sections joined with %= between them. A component that errors shows nothing (pcall), so one broken component never takes the statusline down.
 
-Defined at line 406.
+Defined at line 408.
 
 ### `setup`
 
@@ -37,7 +37,7 @@ Defined at line 406.
 
 Highlights, and the redraws Neovim doesn't do on its own: after git signs update, when a macro starts or stops, and on LSP progress. Terminal only; lua/user/options.lua points 'statusline' at M.render.
 
-Defined at line 435.
+Defined at line 437.
 
 ## Internal functions
 
@@ -196,9 +196,9 @@ Defined at line 342.
 
 `components.npp()`
 
-The cursor's Notepad++ line in a log whose line numbers differ from Notepad++'s (lua/utils/npp.lua).
+The cursor's Notepad++ line in a log whose line numbers differ from Notepad++'s (npp-lines.nvim). Nothing on a machine without the plugin.
 
-Defined at line 354.
+Defined at line 355.
 
 ### `components.position`
 
@@ -206,7 +206,7 @@ Defined at line 354.
 
 Where the cursor is: TOP, BOT or a percentage, then line:column. The column is the screen column (virtcol), so a tab or a wide character counts as wide as it looks.
 
-Defined at line 361.
+Defined at line 363.
 
 ### `components.clock`
 
@@ -214,7 +214,7 @@ Defined at line 361.
 
 The time, in the mode's colour so the right end matches the mode block on the left.
 
-Defined at line 368.
+Defined at line 370.
 
 ### `serialize`
 
@@ -228,7 +228,7 @@ Segments as a statusline string: each in its highlight group (%#Group#), with % 
 
 - Returns `string`
 
-Defined at line 384.
+Defined at line 386.
 
 ### `width`
 
@@ -242,7 +242,7 @@ Display width of a statusline string: highlight codes count 0, icons and wide ch
 
 - Returns `integer`
 
-Defined at line 399.
+Defined at line 401.
 
 ## Settings and values
 
@@ -256,7 +256,7 @@ Defined at line 13.
 
 Default: `components`
 
-Defined at line 373.
+Defined at line 375.
 
 ## Types
 

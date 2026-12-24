@@ -15,7 +15,6 @@
 ---@field jira utils.jira
 ---@field lsp utils.lsp
 ---@field msvc utils.msvc
----@field npp utils.npp
 ---@field overseer utils.overseer
 ---@field qml utils.qml
 ---@field solution utils.solution
