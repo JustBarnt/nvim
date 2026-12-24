@@ -22,7 +22,6 @@ elseif not vim.g.obsidian then
   require("user.commands")
   require("user.diagnostics")
   Utils.focus.setup()
-  Utils.npp.setup()
   Utils.vcxproj.setup()
 end
 

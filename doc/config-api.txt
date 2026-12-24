@@ -92,7 +92,6 @@ Module                                  What it is
                                         keep Obsidian and Obsidian Sync from
                                         seeing anything Obsidian wouldn't
                                         write.
-`utils.npp` |config-api-npp|            Notepad++ line numbers for log files.
 `utils.overseer` |config-api-overseer|  Overseer templates for what overseer
                                         cannot discover itself.
 `utils.qml` |config-api-qml|            qmlls for QML: Waku shells (Brent's

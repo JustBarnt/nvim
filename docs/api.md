@@ -27,7 +27,6 @@ One page per module in `lua/utils/`, generated from the code's comments: what ea
 | [`utils.lsp`](api/lsp.md) | LSP helpers: what each server was started with, the :LspInfo report built from it, the tools mason installs, and the client capabilities every server gets. |
 | [`utils.msvc`](api/msvc.md) | The MSVC toolchain environment from vcvarsall.bat, which Visual Studio and its Developer Command Prompt set up before running compilers. |
 | [`utils.notes`](api/notes.md) | The Obsidian vault's side of obsidian.nvim (lua/plugins/notes/obsidian.lua): where the vault is, how a new note is named, and the buffer settings that keep Obsidian and Obsidian Sync from seeing anything Obsidian wouldn't write. |
-| [`utils.npp`](api/npp.md) | Notepad++ line numbers for log files. |
 | [`utils.overseer`](api/overseer.md) | Overseer templates for what overseer cannot discover itself. |
 | [`utils.qml`](api/qml.md) | qmlls for QML: Waku shells (Brent's Waku, a Windows shell with a Quickshell-compatible QML API), later Qt apps. |
 | [`utils.solution`](api/solution.md) | Visual Studio solutions as a tree: the solution, its solution folders, its projects and its solution items, read from the .sln or .slnx as text (no MSBuild). |

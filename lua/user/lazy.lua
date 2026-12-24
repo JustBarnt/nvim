@@ -58,6 +58,8 @@ function M.opts(host)
   local is_guest = host ~= nil
   return {
     spec = { { import = "plugins" } },
+    -- Plugins of my own: loaded from their checkout when it is here, else cloned from GitHub like any other.
+    dev = { path = "D:/Personal/Github", fallback = true },
     defaults = {
       -- A host loads only specs that opt in (`vsneo = true`, `obsidian = true`). Visual Studio owns files, UI,
       -- insert mode and the debugger; Obsidian owns the window, so nothing there may draw or write on its own.

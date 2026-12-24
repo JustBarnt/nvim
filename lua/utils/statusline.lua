@@ -350,9 +350,11 @@ function components.build()
   end
 end
 
---- The cursor's Notepad++ line in a log whose line numbers differ from Notepad++'s (lua/utils/npp.lua).
+--- The cursor's Notepad++ line in a log whose line numbers differ from Notepad++'s (npp-lines.nvim).
+--- Nothing on a machine without the plugin.
 function components.npp()
-  local text = require("utils.npp").status()
+  local ok, npp = pcall(require, "npplines")
+  local text = ok and npp.status()
   return text and { { text = text, hl = "StatusLineDim" } } or nil
 end
 
