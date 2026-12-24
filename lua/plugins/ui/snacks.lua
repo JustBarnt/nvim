@@ -202,7 +202,7 @@ return {
     },
     styles = {
       -- snacks cuts long lines by default; the notifier sizes its window for wrapped ones.
-      notification = { wo = { wrap = true } },
+      notification = { wo = { wrap = true, winblend = 0 } },
     },
     picker = {
       enabled = true,
