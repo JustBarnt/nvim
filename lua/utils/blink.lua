@@ -134,7 +134,14 @@ M.sources = {
     },
     path = {
       opts = {
-        get_cwd = function(_)
+        ignore_root_slash = true,
+        get_cwd = function(context)
+          -- a quoted "/..." in a project with a static folder
+          local before = context.line:sub(1, context.cursor[2])
+          if before:match([=[["']/[^"']*$]=]) then
+            local root = vim.fs.root(context.bufnr, "static")
+            return root and (root .. "/static") or ""
+          end
           return vim.fn.getcwd()
         end,
       },
