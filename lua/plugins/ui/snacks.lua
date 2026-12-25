@@ -29,6 +29,7 @@ local function toggle_terminal(position, opts)
   return function()
     Snacks.terminal.toggle(opts.cmd, {
       cwd = opts.here and vim.fn.getcwd() or project_root(),
+      env = { NVIM_TERM_POSITION = position },
       -- These are interactive shells: `exit` means done, so the window closes with the shell. (Builds, whose output
       -- should stay readable, are overseer's job in 5d.)
       auto_close = true,

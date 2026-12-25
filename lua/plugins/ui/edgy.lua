@@ -84,7 +84,7 @@ return {
         -- Snacks terminal
         table.insert(opts[pos], {
           ft = "snacks_terminal",
-          size = { height = 0.4 },
+          size = { height = 0.4, width = 0.4 },
           title = "%{b:snacks_terminal.id}: %{b:term_title}",
           filter = function(_buf, win)
             return vim.w[win].snacks_win
