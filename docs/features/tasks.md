@@ -67,6 +67,11 @@ CMake and MSBuild tasks send their output to the quickfix list and open it. When
 whole output again to catch errors that span lines, and that moves the quickfix cursor to the first entry. The
 `user.qf_keep_cursor` component puts it back where it was, or at the end when it was at the end.
 
+Any other quickfix list (a picker, `:ClangdCheck`, git hunks) opens in Trouble instead of the quickfix window. A task's
+list stays in the window, because Trouble would not see the output added while the task runs. The autocmd is in
+`lua/user/autocmds.lua`. In Trouble, `dd` hides an entry and stops auto-refresh; `r` refreshes once and `R` turns
+auto-refresh back on.
+
 ## The debugger's tasks
 
 The debugger uses one of these tasks (`lua/utils/dap.lua`): the CMake target configuration builds the target you pick

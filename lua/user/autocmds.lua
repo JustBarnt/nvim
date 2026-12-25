@@ -159,6 +159,27 @@ autocmd("BufWritePre", {
   end,
 })
 
+autocmd("FileType", {
+  group = augroup("barnt/trouble_qflist", { clear = true }),
+  desc = "Show the quickfix list in Trouble",
+  pattern = "qf",
+  callback = function()
+    -- Scheduled: whoever opened the window is still running, and may set the list only after this.
+    vim.schedule(function()
+      local list = vim.fn.getqflist { winid = 0, context = 0 }
+      -- No window for a location list. A number as context is an Overseer task id: its output keeps arriving through
+      -- setqflist(), which fires no event Trouble refreshes on, so builds stay in the quickfix window.
+      if list.winid == 0 or type(list.context) == "number" or vim.fn.exists(":Trouble") ~= 2 then
+        return
+      end
+      local focus = vim.api.nvim_get_current_win() == list.winid
+      vim.cmd("cclose")
+      require("trouble").open { mode = "qflist", focus = focus }
+      require("trouble").refresh { mode = "qflist" }
+    end)
+  end,
+})
+
 autocmd({ "InsertLeave", "WinEnter" }, {
   group = augroup("barnt/cursorline_active", { clear = true }),
   desc = "Show cursor line only in active window",

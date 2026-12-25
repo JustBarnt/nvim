@@ -115,4 +115,63 @@ T["help opens where edgy puts it, no wincmd L"] = function()
   eq(child.lua_get([[pcall(vim.api.nvim_get_autocmds, { group = "barnt/help_split" })]]), false)
 end
 
+-- The text of this tab's Trouble window once it shows `want`, or what it shows after the wait.
+local function trouble_text(want)
+  return child.lua(
+    [[
+      local want, text = ..., ""
+      vim.wait(2000, function()
+        for _, win in ipairs(vim.api.nvim_tabpage_list_wins(0)) do
+          local buf = vim.api.nvim_win_get_buf(win)
+          if vim.bo[buf].filetype == "trouble" then
+            text = table.concat(vim.api.nvim_buf_get_lines(buf, 0, -1, false), "\n")
+          end
+        end
+        return text:find(want, 1, true) ~= nil
+      end)
+      return text
+    ]],
+    { want }
+  )
+end
+
+local function qf_winid()
+  return child.lua_get("vim.fn.getqflist({ winid = 0 }).winid")
+end
+
+T["the quickfix window opens as Trouble, and a later list replaces it"] = function()
+  child.lua([[
+    vim.fn.setqflist({ { filename = "a.txt", lnum = 1, text = "first_entry" } })
+    vim.cmd("copen")
+  ]])
+  eq(trouble_text("first_entry"):find("first_entry", 1, true) ~= nil, true)
+  eq(qf_winid(), 0)
+  eq(child.lua_get("vim.bo.filetype"), "trouble")
+
+  child.lua([[
+    vim.fn.setqflist({ { filename = "b.txt", lnum = 1, text = "second_entry" } })
+    vim.cmd("copen")
+  ]])
+  local text = trouble_text("second_entry")
+  eq(text:find("second_entry", 1, true) ~= nil, true)
+  eq(text:find("first_entry", 1, true), nil)
+end
+
+T["Overseer's lists and location lists keep their own window"] = function()
+  child.lua([[
+    vim.fn.setqflist({}, " ", { context = 7, items = { { filename = "a.txt", lnum = 1, text = "build" } } })
+    vim.cmd("copen")
+    vim.wait(200)
+  ]])
+  eq(qf_winid() ~= 0, true)
+
+  child.lua([[
+    vim.cmd("cclose")
+    vim.fn.setloclist(0, { { filename = "a.txt", lnum = 1, text = "local" } })
+    vim.cmd("lopen")
+    vim.wait(200)
+  ]])
+  eq(child.lua_get("vim.fn.getloclist(0, { winid = 0 }).winid ~= 0"), true)
+end
+
 return T
