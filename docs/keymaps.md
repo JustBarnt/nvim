@@ -56,7 +56,17 @@ Set in `lua/plugins/git/git.lua`:
 
 | Key | What it does |
 | --- | --- |
+| `<leader>gb` | Compare Branch |
+| `<leader>gd` | Diff Working Tree |
 | `<leader>gg` | Show Neogit |
+| `<leader>gh` | File History |
+| `<leader>gq` | Close Diff View |
+
+Set in `lua/plugins/git/svn.lua`:
+
+| Key | What it does |
+| --- | --- |
+| `<leader>gv` | SVN Changes |
 
 Set in `lua/plugins/lsp/lspconfig.lua`:
 

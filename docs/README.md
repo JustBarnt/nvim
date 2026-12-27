@@ -38,6 +38,7 @@ Visual Studio has its own Solution Explorer.
 | [JSON](features/json.md) | `config-json` | jsonls with SchemaStore and the extra schemas |
 | [Focus mode](features/focus.md) | `config-focus` | Fading the code outside the data flow of the value under the cursor, `<leader>uf` |
 | [Cheat sheet](features/cheatsheet.md) | `config-cheatsheet` | `<leader>sk`: a float of keymap cards, one per which-key group |
+| [Git](features/git.md) | `config-git` | diffview-plus: diffs, file history, branch comparison and merge conflicts |
 | [SVN](features/svn.md) | `config-svn` | gitsigns-like signs, hunk keys, statusline counts and blame for SVN working copies |
 | [Jira links](features/jira.md) | `config-jira` | Bare issue keys in Markdown become links as you leave insert mode |
 | [Obsidian](features/obsidian.md) | `config-obsidian` | obsidian.nvim for the SecondBrain vault: daily notes, links, renames, and what keeps the vault as Obsidian writes it |

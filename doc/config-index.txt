@@ -93,6 +93,9 @@ Focus mode |config-focus|   `config-focus`          Fading the code outside
 Cheat sheet                 `config-cheatsheet`     `<leader>sk`: a float of
 |config-cheatsheet|                                 keymap cards, one per
                                                     which-key group
+Git |config-git|            `config-git`            diffview-plus: diffs, file
+                                                    history, branch comparison
+                                                    and merge conflicts
 SVN |config-svn|            `config-svn`            gitsigns-like signs, hunk
                                                     keys, statusline counts
                                                     and blame for SVN working

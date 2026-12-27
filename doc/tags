@@ -503,6 +503,9 @@ config-csharp-without-solutiondir-files-in-miscellaneous-files	config-csharp.txt
 config-focus	config-focus.txt	/*config-focus*
 config-focus-in-this-config	config-focus.txt	/*config-focus-in-this-config*
 config-focus-keys	config-focus.txt	/*config-focus-keys*
+config-git	config-git.txt	/*config-git*
+config-git-keys	config-git.txt	/*config-git-keys*
+config-git-merge-conflicts	config-git.txt	/*config-git-merge-conflicts*
 config-index	config-index.txt	/*config-index*
 config-index-pages	config-index.txt	/*config-index-pages*
 config-index-the-two-hosts	config-index.txt	/*config-index-the-two-hosts*
@@ -555,6 +558,7 @@ config-solution-view	config-solution-view.txt	/*config-solution-view*
 config-solution-view-in-this-config	config-solution-view.txt	/*config-solution-view-in-this-config*
 config-solution-view-keys	config-solution-view.txt	/*config-solution-view-keys*
 config-svn	config-svn.txt	/*config-svn*
+config-svn-changes-and-conflicts	config-svn.txt	/*config-svn-changes-and-conflicts*
 config-svn-keys	config-svn.txt	/*config-svn-keys*
 config-svn-statusline	config-svn.txt	/*config-svn-statusline*
 config-tasks	config-tasks.txt	/*config-tasks*
