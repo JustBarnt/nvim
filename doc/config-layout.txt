@@ -82,8 +82,8 @@ coding       blink.cmp for completion, with blink.compat for Overseer's
 lsp          nvim-lspconfig, mason, lazydev, rustaceanvim and crates.nvim,
              easy-dotnet, SchemaStore, classlayout
 formatting   conform
-git          neogit with diffview, codediff, gitsigns; mini.diff for SVN (SVN
-             |config-svn|)
+git          neogit with diffview-plus (Git |config-git|), gitsigns; mini.diff
+             for SVN (SVN |config-svn|)
 dap          nvim-dap with nvim-dap-view
 notes        obsidian.nvim (Obsidian |config-obsidian|)
 (top level)  nvim-treesitter and its textobjects, in

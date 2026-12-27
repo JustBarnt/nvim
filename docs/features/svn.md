@@ -26,6 +26,24 @@ The same keys as in a Git buffer, set on the buffer. SVN has no index, so there 
 | `<leader>hb` | The line's revision, author, date and whole log message in a float |
 | `<leader>ugb` | Current-line blame off for the buffer, and on again |
 
+## Changes and conflicts
+
+`<leader>gv` lists the working copy's changed files. It works with no file open. A modified file opens in a new tab
+beside its BASE text, and a conflicted one in the conflict view: yours on the left, the file with its markers in the
+middle, the incoming one on the right. `:tabclose` closes it. Tree conflicts are only reported.
+
+| Key | What it does |
+| --- | --- |
+| `<leader>gv` | Pick a changed file of the working copy |
+| `<leader>hc` | The conflict view of the current file |
+| `]x` `[x` | Next and previous conflict |
+| `<leader>co` `<leader>ct` | Take mine, or theirs, for the conflict under the cursor |
+| `<leader>cb` `<leader>ca` | Take the common ancestor, or both |
+| `<leader>cx` | Mark the saved file resolved (`svn resolve --accept=working`) |
+
+The `]x` to `<leader>cx` keys are set on the middle buffer of the conflict view. The take keys match diffview's for Git
+([Git](git.md)).
+
 ## Statusline
 
 The branch item shows the working copy's branch and the buffer's `+` added, `~` changed and `-` removed line counts,
