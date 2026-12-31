@@ -87,6 +87,13 @@ T["vsneo keys"] = MiniTest.new_set {
   },
 }
 
+T["vsneo keys"]["a sequence waits for its next key, and Escape leaves the cursor"] = function()
+  child.lua([[vim.api.nvim_buf_set_lines(0, 0, -1, false, { "abc" })]])
+  child.type_keys("<Space>", "<Esc>")
+  eq(child.lua_get("vim.o.timeout"), false)
+  eq(child.lua_get("vim.api.nvim_win_get_cursor(0)"), { 1, 0 })
+end
+
 T["vsneo keys"]["grn renames in Visual Studio"] = function()
   eq(H.vsneo_calls_for(child, "n", "grn"), { { "cmd", "Refactor.Rename" } })
 end

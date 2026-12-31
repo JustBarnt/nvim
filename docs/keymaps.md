@@ -343,6 +343,7 @@ Set in `lua/user/keymaps_vsneo.lua`:
 
 | Key | What it does |
 | --- | --- |
+| `<Space>` | Leader |
 | `<leader>ff` | Find Files (Seeky) |
 | `gO` | Outline (Seeky) |
 | `g/` | Grep (Seeky) |
@@ -435,6 +436,7 @@ Set in `lua/user/keymaps_vsneo.lua`:
 
 | Key | What it does |
 | --- | --- |
+| `<Space>` | Leader |
 | `gc` | Toggle comment |
 
 ### VSNeo, operator-pending mode

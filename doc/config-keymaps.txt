@@ -361,6 +361,7 @@ Set in `lua/user/keymaps_vsneo.lua`:
 
 Key           What it does
 ------------  -----------------------------
+`<Space>`     Leader
 `<leader>ff`  Find Files (Seeky)
 `gO`          Outline (Seeky)
 `g/`          Grep (Seeky)
@@ -454,9 +455,10 @@ Key           What it does
 
 Set in `lua/user/keymaps_vsneo.lua`:
 
-Key   What it does
-----  --------------
-`gc`  Toggle comment
+Key        What it does
+---------  --------------
+`<Space>`  Leader
+`gc`       Toggle comment
 
 ------------------------------------------------------------------------------
 VSNeo, operator-pending mode      *config-keymaps-vsneo-operator-pending-mode*

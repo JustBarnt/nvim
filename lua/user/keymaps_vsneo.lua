@@ -6,6 +6,12 @@ for _, k in ipairs { "gi", "gr" } do
   pcall(vim.keymap.del, "n", k)
 end
 
+-- VSNeo's which-key popup shows after 450 ms, later than 'timeoutlen', so Neovim had already dropped the keys. Wait
+-- for the whole sequence, as which-key does in the terminal.
+vim.opt.timeout = false
+-- Without this, <leader><Esc> moves the cursor right: the unfinished <Space> runs as a motion.
+map({ "n", "x" }, "<Space>", "<Nop>", { desc = "Leader" })
+
 ---@param lhs string
 ---@param command string Visual Studio command name, as in Tools > Options > Keyboard
 ---@param desc string
