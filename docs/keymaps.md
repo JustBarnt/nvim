@@ -345,6 +345,7 @@ Set in `lua/user/keymaps_vsneo.lua`:
 | --- | --- |
 | `<leader>ff` | Find Files (Seeky) |
 | `gO` | Outline (Seeky) |
+| `g/` | Grep (Seeky) |
 | `gc` | Toggle comment |
 | `gcc` | Toggle comment line |
 | `<C-r>` | Redo Change |

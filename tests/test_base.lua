@@ -93,6 +93,7 @@ end
 
 T["vsneo keys"]["gO opens the Seeky outline"] = function()
   eq(H.vsneo_calls_for(child, "n", "gO"), { { "seeky", "outline" } })
+  eq(H.vsneo_calls_for(child, "n", "g/"), { { "seeky", "grep" } })
 end
 
 T["replace word"] = MiniTest.new_set {
