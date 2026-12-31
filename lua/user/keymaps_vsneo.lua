@@ -36,6 +36,9 @@ end, { desc = "Find Files (Seeky)" })
 map("n", "gO", function()
   vsneo.seeky("outline")
 end, { desc = "Outline (Seeky)" })
+map("n", "g/", function()
+  vsneo.seeky("grep")
+end, { desc = "Grep (Seeky)" })
 
 -- I want gc and gcc to behave the same way in visual studio as it does in vim
 -- vim._comment is private (nightly may change it): it is the operator behind Neovim's own gc.
